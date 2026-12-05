@@ -544,8 +544,8 @@ def lock_competency_rating_template(template):
 
 def _coerce_competency_scores(template, raw_scores):
     """Validate that every competency on the sheet has an in-range score and return
-    an ordered ``{competency: int}`` mapping. ``raw_scores`` may be keyed by either
-    the competency instance or its id."""
+    an ordered ``{competency: Decimal}`` mapping. Scores may have up to two decimals
+    (3.25). ``raw_scores`` may be keyed by either the competency instance or its id."""
     by_id = {}
     for key, value in (raw_scores or {}).items():
         competency_id = getattr(key, "pk", key)
@@ -556,9 +556,14 @@ def _coerce_competency_scores(template, raw_scores):
         if competency.id not in by_id or by_id[competency.id] in (None, ""):
             raise ValueError(f"Score every competency before saving (missing: {competency.name}).")
         try:
-            score = int(by_id[competency.id])
-        except (TypeError, ValueError):
-            raise ValueError(f"Enter a whole-number score for {competency.name}.")
+            raw = Decimal(str(by_id[competency.id]).strip())
+            score = raw.quantize(Decimal("0.01")) if raw.is_finite() else None
+        except (TypeError, ValueError, ArithmeticError):
+            score = None
+        if score is None or score != raw:
+            raise ValueError(
+                f"Enter a number with up to two decimals for {competency.name}, like 3.25."
+            )
         if score < template.scale_min or score > template.scale_max:
             raise ValueError(
                 f"Scores must be between {template.scale_min} and {template.scale_max} "
@@ -716,7 +721,7 @@ def save_interview_rating(application, actor, cleaned_data):
             "encoded_on_behalf": actor.id != rated_by.id,
             "rating_score": str(interview_rating.rating_score),
             "competency_scores": {
-                competency.name: score
+                competency.name: str(score)
                 for competency, score in scores_by_competency.items()
             },
             "has_justification": bool(interview_rating.justification),

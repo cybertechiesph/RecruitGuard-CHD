@@ -336,8 +336,9 @@ class InterviewRatingView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, Vi
             if template is not None and any(name.startswith("score_") for name in form.errors):
                 problems.insert(
                     0,
-                    f"Score every competency ({template.competencies.count()}) from 1 to "
-                    f"{template.scale_max}.",
+                    f"Score every competency ({template.competencies.count()}) from "
+                    f"{template.scale_min} to {template.scale_max}, with up to two decimals "
+                    "(like 3.25).",
                 )
             messages.error(request, "The rating wasn't saved: " + " ".join(problems))
         return redirect("application-detail", pk=pk)

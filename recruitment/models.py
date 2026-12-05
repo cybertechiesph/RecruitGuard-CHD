@@ -3025,7 +3025,9 @@ class CompetencyScore(TimestampedModel):
         on_delete=models.CASCADE,
         related_name="scores",
     )
-    score = models.PositiveSmallIntegerField()
+    # Up to two decimals, like 3.25 (HRMU request, December 2026); the range is the
+    # sheet's scale, normally 1 to 4.
+    score = models.DecimalField(max_digits=4, decimal_places=2)
 
     class Meta:
         ordering = ["competency__order", "id"]

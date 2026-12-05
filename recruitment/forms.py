@@ -2484,15 +2484,21 @@ class InterviewRatingForm(DeferredModelValidationMixin, BootstrapFormMixin, form
                 for score in self.instance.competency_scores.all()
             }
         for competency in self.competencies:
-            field = forms.IntegerField(
+            field = forms.DecimalField(
                 label=competency.name,
                 min_value=self.template.scale_min,
                 max_value=self.template.scale_max,
+                max_digits=4,
+                decimal_places=2,
+                error_messages={
+                    "max_decimal_places": "Use up to two decimals, like 3.25.",
+                    "invalid": "Enter a number, like 3 or 3.25.",
+                },
                 widget=forms.NumberInput(
                     attrs={
                         "min": self.template.scale_min,
                         "max": self.template.scale_max,
-                        "step": "1",
+                        "step": "0.01",
                         "class": "rg-competency-score-input",
                         "data-weight": str(competency.weight),
                     }
@@ -2559,7 +2565,7 @@ class InterviewRatingForm(DeferredModelValidationMixin, BootstrapFormMixin, form
         for competency in self.competencies:
             value = cleaned.get(self.score_field_name(competency))
             if value is None:
-                # The per-field IntegerField already flags the missing/out-of-range
+                # The per-field DecimalField already flags the missing/out-of-range
                 # value; just don't compute a partial score.
                 continue
             scores[competency] = value

@@ -2751,3 +2751,59 @@ class InterviewCompetencyScoringTests(BaseRecruitmentTestCase):
         self.assertEqual(rating.competency_scores.count(), template.competencies.count())
         template.refresh_from_db()
         self.assertEqual(template.status, CompetencyRatingTemplate.Status.LOCKED)
+
+    def test_scores_with_two_decimals_are_saved_and_counted(self):
+        # HRMU request: competency scores may have up to two decimals, like 3.25.
+        application = self._setup_interview()
+        template = self.publish_competency_rating_sheet(self.level1_position)
+        comps = list(template.competencies.all())
+        rating = save_interview_rating(
+            application=application,
+            actor=self.hrmpsb,
+            cleaned_data={
+                "competency_scores": {c: "3.25" for c in comps},
+                "rating_notes": "",
+                "justification": "",
+            },
+        )
+        self.assertEqual(str(rating.rating_score), "81.25")
+        self.assertTrue(
+            all(score.score == Decimal("3.25") for score in rating.competency_scores.all())
+        )
+
+    def test_scores_with_more_than_two_decimals_are_refused(self):
+        application = self._setup_interview()
+        template = self.publish_competency_rating_sheet(self.level1_position)
+        comps = list(template.competencies.all())
+        with self.assertRaisesMessage(ValueError, "up to two decimals"):
+            save_interview_rating(
+                application=application,
+                actor=self.hrmpsb,
+                cleaned_data={
+                    "competency_scores": {c: "3.333" for c in comps},
+                    "rating_notes": "",
+                    "justification": "",
+                },
+            )
+
+    def test_rating_view_accepts_two_decimal_scores_and_refuses_three(self):
+        application = self._setup_interview()
+        template = self.publish_competency_rating_sheet(self.level1_position)
+        client = Client()
+        self.force_login_with_mfa(client, self.hrmpsb)
+        url = reverse("interview-rating", kwargs={"pk": application.pk})
+        data = {"rated_by": self.hrmpsb.pk, "rating_notes": "", "justification": ""}
+
+        refused = dict(data)
+        for competency in template.competencies.all():
+            refused[f"score_{competency.id}"] = "3.333"
+        response = client.post(url, refused, follow=True)
+        self.assertContains(response, "with up to two decimals (like 3.25).")
+        self.assertFalse(InterviewRating.objects.filter(application=application).exists())
+
+        for competency in template.competencies.all():
+            data[f"score_{competency.id}"] = "3.32"
+        response = client.post(url, data)
+        self.assertEqual(response.status_code, 302)
+        rating = InterviewRating.objects.get(application=application, rated_by=self.hrmpsb)
+        self.assertEqual(str(rating.rating_score), "83.00")
