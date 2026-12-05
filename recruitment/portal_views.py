@@ -458,7 +458,6 @@ class ApplicantPrivacyConsentView(ApplicantOpenVacancyMixin, View):
             "entry": self.entry,
             "form": form,
             "retention_years": settings.RECORD_RETENTION_YEARS,
-            "already_agreed": _privacy_consent_time(self.request, self.entry) is not None,
         }
         return render(self.request, "recruitment/applicant_privacy.html", context, status=status)
 

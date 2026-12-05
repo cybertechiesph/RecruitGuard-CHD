@@ -2135,9 +2135,14 @@ class StepByStepApplicantIntakeTests(BaseRecruitmentTestCase):
         self.assertGreaterEqual(application.privacy_consent_at, before)
         self.assertLessEqual(application.privacy_consent_at, timezone.now())
 
-        # Coming back to the privacy page shows the box already ticked.
+        # Coming back to the privacy page shows the box empty again: it is never ticked for
+        # the applicant (client decision, December 2026).
         response = client.get(reverse("applicant-intake", kwargs={"pk": self.cos_position.pk}))
-        self.assertTrue(response.context["already_agreed"])
+        self.assertContains(response, 'id="id_privacy_consent"')
+        self.assertNotRegex(
+            response.content.decode("utf-8"),
+            r'<input[^>]*id="id_privacy_consent"[^>]*\bchecked\b',
+        )
 
     def test_agreeing_for_one_vacancy_does_not_cover_another(self):
         client = Client()
