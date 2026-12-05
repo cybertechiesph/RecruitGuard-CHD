@@ -9,8 +9,6 @@ and a code is only emailed to an address that has at least one, so the page can'
 to find out who applied or to send mail to strangers.
 """
 
-import hashlib
-import hmac
 import logging
 import secrets
 import smtplib
@@ -23,6 +21,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.translation import gettext
 
+from . import one_time_codes
 from .email_branding import email_branding_context
 from .models import ApplicantEmailCode, RecruitmentApplication
 from .services import normalize_applicant_email
@@ -41,9 +40,12 @@ def applications_for_email(email):
     )
 
 
+def _material(email, code):
+    return f"hub|{email}|{code}|{settings.APPLICATION_OTP_HASH_SECRET}"
+
+
 def _hash(email, code):
-    payload = f"hub|{email}|{code}|{settings.APPLICATION_OTP_HASH_SECRET}"
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    return one_time_codes.hash_code(_material(email, code))
 
 
 def issue_hub_code(email):
@@ -107,7 +109,7 @@ def verify_hub_code(email, code):
     max_attempts = settings.APPLICATION_OTP_MAX_ATTEMPTS
     if record.attempt_count >= max_attempts:
         raise ValueError(gettext("Too many invalid verification attempts. Request a new code."))
-    if not hmac.compare_digest(record.code_hash, _hash(email, (code or "").strip())):
+    if not one_time_codes.code_matches(record.code_hash, _material(email, (code or "").strip())):
         record.attempt_count += 1
         record.save(update_fields=["attempt_count", "updated_at"])
         if record.attempt_count >= max_attempts:

@@ -107,7 +107,7 @@ class InternalMFAChallenge(TimestampedModel):
         related_name="mfa_challenges",
     )
     challenge_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
-    otp_hash = models.CharField(max_length=64)
+    otp_hash = models.CharField(max_length=128)
     sent_to_email = models.EmailField()
     requested_at = models.DateTimeField(default=timezone.now)
     expires_at = models.DateTimeField()
@@ -1000,7 +1000,7 @@ class RecruitmentApplication(TimestampedModel):
     checklist_information_certified = models.BooleanField(default=False)
     cover_letter = models.TextField(blank=True)
     qualification_summary = models.TextField()
-    otp_hash = models.CharField(max_length=64, blank=True)
+    otp_hash = models.CharField(max_length=128, blank=True)
     otp_requested_at = models.DateTimeField(blank=True, null=True)
     otp_expires_at = models.DateTimeField(blank=True, null=True)
     otp_verified_at = models.DateTimeField(blank=True, null=True)
@@ -5148,7 +5148,7 @@ class ApplicantEmailCode(TimestampedModel):
     listing every application made with it. Only a hash of the code is stored."""
 
     email = models.EmailField(unique=True)
-    code_hash = models.CharField(max_length=64, blank=True)
+    code_hash = models.CharField(max_length=128, blank=True)
     expires_at = models.DateTimeField(blank=True, null=True)
     requested_at = models.DateTimeField(blank=True, null=True)
     attempt_count = models.PositiveSmallIntegerField(default=0)

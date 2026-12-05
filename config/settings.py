@@ -147,6 +147,16 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# Passwords are stored as Argon2id hashes (requested by the office's IT department).
+# The other hashers stay listed only so a password saved before the switch still works;
+# Django re-saves it as Argon2id the next time that person signs in.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
+
 AUTH_USER_MODEL = "recruitment.RecruitmentUser"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"

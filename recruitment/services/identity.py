@@ -3,7 +3,6 @@ change verification and the MFA challenge.
 """
 
 import hashlib
-import hmac
 import logging
 import secrets
 from datetime import timedelta
@@ -16,6 +15,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from .. import one_time_codes
 from ..email_branding import email_branding_context
 from ..models import (
     AuditLog,
@@ -585,19 +585,25 @@ def _generate_internal_mfa_code():
     return f"{secrets.randbelow(900000) + 100000:06d}"
 
 
-def _hash_internal_mfa_otp(challenge, otp_code):
-    payload = "|".join(
+def _internal_mfa_otp_material(challenge, otp_code):
+    return "|".join(
         [
             str(challenge.user_id),
             str(challenge.challenge_token),
             otp_code,
+            settings.INTERNAL_MFA_OTP_HASH_SECRET,
         ]
     )
-    return hmac.new(
-        settings.INTERNAL_MFA_OTP_HASH_SECRET.encode("utf-8"),
-        payload.encode("utf-8"),
-        hashlib.sha256,
-    ).hexdigest()
+
+
+def _hash_internal_mfa_otp(challenge, otp_code):
+    return one_time_codes.hash_code(_internal_mfa_otp_material(challenge, otp_code))
+
+
+def _internal_mfa_otp_matches(challenge, otp_code):
+    return one_time_codes.code_matches(
+        challenge.otp_hash, _internal_mfa_otp_material(challenge, otp_code)
+    )
 
 
 def _send_internal_mfa_email(challenge, otp_code):
@@ -795,8 +801,7 @@ def verify_internal_mfa_challenge(user, challenge_token, otp_code, request=None)
             error_to_raise = generic_error
 
         if challenge is not None and error_to_raise is None:
-            expected_hash = _hash_internal_mfa_otp(challenge, otp_code)
-            if not hmac.compare_digest(challenge.otp_hash, expected_hash):
+            if not _internal_mfa_otp_matches(challenge, otp_code):
                 challenge.attempt_count += 1
                 update_fields = ["attempt_count", "updated_at"]
                 locked = challenge.attempt_count >= settings.INTERNAL_MFA_MAX_ATTEMPTS

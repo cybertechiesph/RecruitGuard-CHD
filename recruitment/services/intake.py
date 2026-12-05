@@ -2,8 +2,6 @@
 document uploads and resubmission, contact updates, withdrawal and candidate codes.
 """
 
-import hashlib
-import hmac
 import logging
 import secrets
 import smtplib
@@ -22,6 +20,7 @@ from django.utils import timezone, translation
 from django.utils.formats import date_format
 from django.utils.translation import gettext, ngettext
 
+from .. import one_time_codes
 from ..email_branding import email_branding_context
 from ..applicant_contact import normalize_philippine_mobile_number
 from ..models import (
@@ -762,8 +761,8 @@ def _archive_applicant_document_key(application, document_key, actor, archive_ta
     return evidence_items
 
 
-def _hash_application_otp(application, otp_code):
-    payload = "|".join(
+def _application_otp_material(application, otp_code):
+    return "|".join(
         [
             str(application.public_token),
             application.applicant_email.lower(),
@@ -771,7 +770,16 @@ def _hash_application_otp(application, otp_code):
             settings.APPLICATION_OTP_HASH_SECRET,
         ]
     )
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _hash_application_otp(application, otp_code):
+    return one_time_codes.hash_code(_application_otp_material(application, otp_code))
+
+
+def _application_otp_matches(application, otp_code):
+    return one_time_codes.code_matches(
+        application.otp_hash, _application_otp_material(application, otp_code)
+    )
 
 
 def _generate_otp_code():
@@ -1206,8 +1214,7 @@ def verify_application_otp(application, otp_code, actor=None, purpose="editing")
         _record_application_otp_failure(application, actor, reason="attempt_limit", locked=True)
         raise ValueError(locked_error)
 
-    expected_hash = _hash_application_otp(application, otp_code)
-    if not hmac.compare_digest(application.otp_hash, expected_hash):
+    if not _application_otp_matches(application, otp_code):
         application.otp_attempt_count += 1
         application.save(update_fields=["otp_attempt_count", "updated_at"])
         locked = application.otp_attempt_count >= _application_otp_max_attempts()
