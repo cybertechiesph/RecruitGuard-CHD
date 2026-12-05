@@ -7,6 +7,7 @@ from datetime import timedelta
 from django.urls import reverse
 from django.utils import timezone
 
+from .. import blinding
 from ..models import (
     Notification,
     RecruitmentApplication,
@@ -297,7 +298,7 @@ def emit_car_finalized_panel_notifications(report):
         recommendation = "The board recommended none of the candidates."
     elif report.recommended_case_id:
         recommendation = (
-            f"Recommended: Candidate {report.recommended_case.application.candidate_code_label}."
+            f"Recommended: {blinding.shared_label(report.recommended_case.application)}."
         )
     else:
         recommendation = ""
@@ -315,7 +316,7 @@ def emit_vacancy_decided_panel_notifications(entry, *, selected_application=None
     """AA review P2-4: tell the vacancy's panel how the vacancy it ranked was decided: the
     selected candidate's code, or that no appointment was made. Candidate codes only."""
     if selected_application is not None:
-        outcome = f"Candidate {selected_application.candidate_code_label} was selected."
+        outcome = f"{blinding.shared_label(selected_application)} was selected."
     else:
         outcome = "No appointment was made from the CAR."
     return create_in_app_notifications(

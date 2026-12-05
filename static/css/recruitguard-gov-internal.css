@@ -373,3 +373,7 @@ html .internal-portal-body .rg-display-menu .rg-textsize__btn { border-radius: 3
 
 /* Batch interview: the absence note box was too narrow to show its own hint. */
 html .internal-portal-body td.col-actions input[type="text"].form-control-sm { min-width: 13rem; }
+
+/* Applicant name under the case number in lists (shown unless the Office Policy hides names) */
+html .internal-portal-body .rg-list-name { margin-top: 2px; font-size: 0.8125rem; font-weight: 600; color: var(--rg-ink, #1f2937); }
+html[data-theme="dark"] .internal-portal-body .rg-list-name { color: #e5e7eb; }

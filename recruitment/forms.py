@@ -1723,6 +1723,7 @@ class OfficePolicyForm(BootstrapFormMixin, forms.ModelForm):
             "rescind_cutoff",
             "cos_positions_multi_slot_allowed",
             "require_reason_for_suspend_close",
+            "hide_applicant_names",
             "core_panel_members",
         ]
         widgets = {"core_panel_members": forms.CheckboxSelectMultiple}
@@ -1757,6 +1758,7 @@ class OfficePolicyForm(BootstrapFormMixin, forms.ModelForm):
             "require_reason_for_suspend_close": (
                 "Suspend and Close require a reason"
             ),
+            "hide_applicant_names": "Hide applicant names",
         }
         for field_name, label in labels.items():
             self.fields[field_name].label = label

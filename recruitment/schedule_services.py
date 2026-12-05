@@ -23,6 +23,7 @@ import calendar as pycalendar
 from django.urls import reverse
 from django.utils import timezone
 
+from . import blinding
 from .models import (
     CompletionRecord,
     DeliberationRecord,
@@ -105,10 +106,12 @@ def scoped_application_ids(user):
 
 
 def _case_label(user, application):
-    # Mirrors the queue: HRMPSB members see the candidate code, never the case number.
-    if user.role == RecruitmentUser.Role.HRMPSB_MEMBER:
-        return f"Candidate {application.candidate_code_label}"
-    return application.reference_label
+    # Mirrors the queue: the case number, plus the name unless the Office Policy hides names
+    # (then the HRMPSB panel sees the candidate code only).
+    if blinding.is_blind_viewer(user):
+        return blinding.candidate_label(application)
+    name = blinding.name_for(application, user)
+    return f"{application.reference_label} — {name}" if name else application.reference_label
 
 
 def _case_has_ended(application):

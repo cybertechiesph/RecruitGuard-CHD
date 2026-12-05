@@ -222,6 +222,8 @@ class EvidenceVaultTests(BaseRecruitmentTestCase):
         )
 
     def test_car_artifact_is_blinded_and_hrmpsb_decrypt_is_denied_and_audited(self):
+        # Blind review only applies while the Office Policy hides names (off by default).
+        self.hide_applicant_names()
         from pypdf import PdfReader
 
         application = self.make_application(self.level1_position)
@@ -690,6 +692,8 @@ class ViewAndExportTests(BaseRecruitmentTestCase):
         self.assertNotContains(response, "{# Contextual banner partial.")
 
     def test_hrmpsb_queue_leads_with_candidate_code_not_case_number(self):
+        # Blind review only applies while the Office Policy hides names (off by default).
+        self.hide_applicant_names()
         # RD-5: REV-B's case-header rule applied to the queue — evaluators never
         # see the sequential case number (it weakly leaks submission order);
         # their rows lead with the vacancy code + candidate code.

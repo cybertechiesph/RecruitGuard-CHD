@@ -1,13 +1,34 @@
-"""One rule for the HRMPSB blind review (REV-B / RD-5): a panel member sees the candidate
-code, never the applicant's name, email address or case number. Every other role sees the
-real identity. Pages, dialogs and in-app notices all go through these helpers so a new screen
-cannot quietly forget the rule."""
+"""Who sees applicant names.
 
-from .models import RecruitmentUser
+By default everyone sees applicant names (client request, December 2026: "do not censor any
+names"). The HRM Chief can switch names off on the Office Policy page
+(`OfficePolicy.hide_applicant_names`). With names off, the blind review recommended at the
+thesis defense comes back: staff pages identify an applicant by case number (the Ronel
+revision) and the HRMPSB panel by candidate code only (REV-B / RD-5), never by name, email
+address or case number.
+
+Pages, dialogs and in-app notices all go through these helpers so a new screen cannot quietly
+forget the rule.
+"""
+
+from .models import OfficePolicy, RecruitmentUser
+
+
+def applicant_names_hidden():
+    """True when the Office Policy switch "Hide applicant names" is on."""
+    return bool(
+        OfficePolicy.objects.filter(pk=OfficePolicy.SINGLETON_PK)
+        .values_list("hide_applicant_names", flat=True)
+        .first()
+    )
 
 
 def is_blind_viewer(user):
-    return getattr(user, "role", None) == RecruitmentUser.Role.HRMPSB_MEMBER
+    """The HRMPSB panel while names are hidden: candidate codes only."""
+    return (
+        getattr(user, "role", None) == RecruitmentUser.Role.HRMPSB_MEMBER
+        and applicant_names_hidden()
+    )
 
 
 def candidate_label(application):
@@ -21,16 +42,31 @@ def identity_for(application, user):
     return application.applicant_display_name
 
 
+def name_for(application, user):
+    """The applicant's name to show beside the case number, or "" while names are hidden."""
+    if applicant_names_hidden():
+        return ""
+    return application.applicant_display_name
+
+
+def shared_label(application):
+    """How an applicant is named on what every role shares, like the CAR and the panel's
+    notices: the candidate code while names are hidden, otherwise the name."""
+    if applicant_names_hidden():
+        return candidate_label(application)
+    return application.applicant_display_name
+
+
 def case_ref_for(application, user):
-    """The case reference to show to this viewer (the candidate code for the panel)."""
+    """The case reference to show to this viewer (the candidate code for the blind panel)."""
     if is_blind_viewer(user):
         return candidate_label(application)
     return application.reference_label
 
 
 def actor_for(entry, user):
-    """Who did a case-history entry, as this viewer may see it: the person and their role for
-    staff, the role alone for the panel (the actor may be the applicant)."""
+    """Who did a case-history entry, as this viewer may see it: the person and their role, or
+    the role alone for the blind panel (the actor may be the applicant)."""
     actor = getattr(entry, "actor", None)
     role = getattr(entry, "actor_role", "") or ""
     if is_blind_viewer(user):

@@ -11,6 +11,9 @@ from recruitment.blinding import (
     case_ref_for as _case_ref_for,
     identity_for as _identity_for,
     is_blind_viewer,
+    applicant_names_hidden as _names_hidden,
+    name_for as _name_for,
+    shared_label as _shared_label,
 )
 from recruitment.models import (
     audit_action_label as resolve_audit_action_label,
@@ -58,8 +61,33 @@ def actor_for(entry, user):
 
 @register.filter
 def case_ref_for(application, user):
-    """Case reference for staff; the candidate code for HRMPSB members (blind review)."""
+    """Case reference; the candidate code for the HRMPSB panel while names are hidden."""
     return _case_ref_for(application, user)
+
+
+@register.simple_tag
+def applicant_names_hidden():
+    """True while the Office Policy switch "Hide applicant names" is on."""
+    return _names_hidden()
+
+
+@register.filter
+def panel_is_blind(user):
+    """True for an HRMPSB member while the Office Policy hides applicant names."""
+    return is_blind_viewer(user)
+
+
+@register.filter
+def applicant_name_for(application, user):
+    """The applicant's name to show beside the case number, or "" while names are hidden."""
+    return _name_for(application, user)
+
+
+@register.filter
+def shared_label(application):
+    """The applicant's name on shared pages like the CAR; the candidate code while names
+    are hidden."""
+    return _shared_label(application)
 
 # Apps that open links in their own built-in browser (Facebook, Messenger, Instagram, LINE,
 # WeChat, TikTok). Vacancies are shared on Facebook, so many applicants arrive this way, and

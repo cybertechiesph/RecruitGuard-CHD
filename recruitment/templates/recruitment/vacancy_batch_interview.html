@@ -111,7 +111,7 @@
                         <tr>
                             <td>
                                 <div class="fw-bold" style="font-size:0.8rem;">{{ candidate.application|identity_for:request.user }}</div>{% include "internal_includes/case_flags.html" with application=candidate.application %}
-                                {% if request.user.role != "hrmpsb_member" %}<div class="rg-imeta mt-1">{{ candidate.application.reference_label }}</div>{% endif %}
+                                {% if not request.user|panel_is_blind %}<div class="rg-imeta mt-1">{{ candidate.application.reference_label }}</div>{% endif %}
                             </td>
                             <td>
                                 {% if candidate.session and candidate.session.scheduled_for %}
@@ -206,7 +206,7 @@
                             <tr>
                                 <td>
                                     <div class="fw-bold" style="font-size:0.8rem;">{{ candidate.application|identity_for:request.user }}</div>{% include "internal_includes/case_flags.html" with application=candidate.application %}
-                                    {% if request.user.role != "hrmpsb_member" %}<div class="rg-imeta mt-1">{{ candidate.application.reference_label }}</div>{% endif %}
+                                    {% if not request.user|panel_is_blind %}<div class="rg-imeta mt-1">{{ candidate.application.reference_label }}</div>{% endif %}
                                     {% if candidate.session and candidate.session.scheduled_for %}
                                         <div class="rg-imeta mt-1">{{ candidate.session.scheduled_for|date:"M d, H:i" }}</div>
                                     {% else %}

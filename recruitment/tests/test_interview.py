@@ -426,6 +426,8 @@ class VacancyBatchInterviewTests(BaseRecruitmentTestCase):
             self.assertEqual(get_current_workflow_section(application), "interview")
 
     def test_batch_schedule_sends_one_panel_digest_per_member(self):
+        # Blind review only applies while the Office Policy hides names (off by default).
+        self.hide_applicant_names()
         # WF-14: batch-scheduling N candidates yields exactly one digest email per panel
         # member (listing all N) and N applicant notices — not one panel email per session.
         first, second = self._two_plantilla_at_interview()

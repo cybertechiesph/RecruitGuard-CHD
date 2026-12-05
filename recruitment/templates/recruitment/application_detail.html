@@ -1,14 +1,14 @@
 {% extends "internal_base.html" %}
 {% load recruitment_ui %}
 
-{% block internal_title %}{% if request.user.role == "hrmpsb_member" %}Candidate {{ application.candidate_code_label }}{% else %}{{ application.reference_label }}{% endif %}{% endblock %}
+{% block internal_title %}{% if request.user|panel_is_blind %}Candidate {{ application.candidate_code_label }}{% else %}{{ application.reference_label }}{% endif %}{% endblock %}
 {% block workspace_body_class %}rg-cws-page{% endblock %}
 
 {% block breadcrumb %}
 <span class="rg-breadcrumb-sep">&rsaquo;</span>
 <a href="{% url 'workflow-queue' %}">My Queue</a>
 <span class="rg-breadcrumb-sep">&rsaquo;</span>
-<span class="rg-breadcrumb-current">{% if request.user.role == "hrmpsb_member" %}Candidate {{ application.candidate_code_label }}{% else %}{{ application.reference_label }}{% endif %}</span>
+<span class="rg-breadcrumb-current">{% if request.user|panel_is_blind %}Candidate {{ application.candidate_code_label }}{% else %}{{ application.reference_label }}{% endif %}</span>
 {% endblock %}
 
 {% block content %}
@@ -19,7 +19,7 @@
 
 {% if next_batch_case %}
 <div class="alert alert-info d-flex flex-wrap align-items-center gap-2 mt-2 mb-0" role="status">
-    <span>Next in this batch: <strong>{% if request.user.role == "hrmpsb_member" %}Candidate {{ next_batch_case.candidate_code_label }}{% else %}{{ next_batch_case.reference_label }}{% endif %}</strong>{% if next_batch_case_in_screening %}, still in screening{% endif %}</span>
+    <span>Next in this batch: <strong>{% if request.user|panel_is_blind %}Candidate {{ next_batch_case.candidate_code_label }}{% else %}{{ next_batch_case.reference_label }}{% with applicant_name=next_batch_case|applicant_name_for:request.user %}{% if applicant_name %} &mdash; {{ applicant_name }}{% endif %}{% endwith %}{% endif %}</strong>{% if next_batch_case_in_screening %}, still in screening{% endif %}</span>
     <a class="btn btn-rg-primary btn-sm" href="{% url 'application-detail' next_batch_case.pk %}?from=batch">Open next case</a>
 </div>
 {% endif %}

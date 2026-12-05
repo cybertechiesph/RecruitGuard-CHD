@@ -161,9 +161,10 @@
                         {% for candidate in candidates %}
                             <tr>
                                 <td>
-                                    {% comment %} Ronel revision: identify candidates by case
-                                       number, not name, to reduce selection bias. {% endcomment %}
+                                    {% comment %} The case number, then the applicant's name unless
+                                       the Office Policy hides names (the Ronel revision). {% endcomment %}
                                     <div class="fw-bold" style="font-size:0.8rem;">{{ candidate.application.reference_label }}</div>
+                                    {% with applicant_name=candidate.application|applicant_name_for:request.user %}{% if applicant_name %}<div class="rg-list-name">{{ applicant_name }}</div>{% endif %}{% endwith %}
                                     {% include "internal_includes/case_flags.html" with application=candidate.application %}
                                 </td>
                                 <td>

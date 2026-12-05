@@ -76,7 +76,7 @@ generator.
     </p>
     <ul class="mb-0">
         {% for rating in current_interview_fallback_ratings %}
-            <li>{% if request.user.role == "hrmpsb_member" %}Panel member {{ forloop.counter }}{% else %}{{ rating.rated_by.get_full_name|default:rating.rated_by.username }}{% endif %} &mdash; {{ rating.rating_score }}</li>
+            <li>{% if request.user|panel_is_blind %}Panel member {{ forloop.counter }}{% else %}{{ rating.rated_by.get_full_name|default:rating.rated_by.username }}{% endif %} &mdash; {{ rating.rating_score }}</li>
         {% endfor %}
     </ul>
 </section>

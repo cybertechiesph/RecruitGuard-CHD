@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views import View
 
+from .. import blinding
 from ..forms import ComparativeAssessmentReportForm, DeliberationRecordForm
 from ..models import AuditLog, PositionPosting, RecruitmentApplication
 from ..permissions import WorkflowProcessorRequiredMixin
@@ -50,7 +51,7 @@ class ComparativeAssessmentPrintView(LoginRequiredMixin, WorkflowProcessorRequir
             return redirect("application-detail", pk=application.pk)
         items = list(get_comparative_assessment_report_items_for_report(report))
         for item in items:
-            item.candidate_label = item.application.candidate_code_label
+            item.candidate_label = blinding.shared_label(item.application)
         return render(
             request,
             "recruitment/car_print.html",

@@ -7,6 +7,7 @@ those two steps (they share the CAR and deliberation records).
 
 from types import SimpleNamespace
 
+from .. import blinding
 from ..forms import ComparativeAssessmentReportForm, DeliberationRecordForm
 from ..models import (
     PositionPosting,
@@ -40,7 +41,7 @@ def build(context, request, application):
         SimpleNamespace(
             recruitment_case_id=pool_case.id,
             application=pool_case.application,
-            candidate_label=pool_case.application.candidate_code_label,
+            candidate_label=blinding.shared_label(pool_case.application),
         )
         for pool_case in section["car_readiness"].get("draft_candidate_cases", [])
     ]

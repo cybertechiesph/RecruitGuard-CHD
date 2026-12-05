@@ -25,6 +25,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
+from .. import blinding
 from ..models import (
     AuditLog,
     ComparativeAssessmentReport,
@@ -379,7 +380,11 @@ def decrypt_evidence_bytes(evidence, actor, *, application=None):
             application=application,
             reason="applicant_file_restricted_for_hrmpsb",
         )
-        raise ValueError("HRMPSB members review candidates blind and cannot open this file.")
+        raise ValueError(
+            "HRMPSB members review candidates blind and cannot open this file."
+            if blinding.applicant_names_hidden()
+            else "HRMPSB members cannot open the applicant's own files."
+        )
     plaintext = _decrypt_evidence_bytes(evidence)
     audit.record_audit_event(
         application=context_application,
@@ -1232,9 +1237,13 @@ def _build_comparative_assessment_report_pdf(
     ]
     if summary_notes:
         lines.extend(["Summary Notes:", summary_notes, ""])
+    names_hidden = blinding.applicant_names_hidden()
     for row in candidate_rows:
         candidate_code = row["application"].candidate_code
-        if not candidate_code:
+        if not names_hidden:
+            # The Office Policy shows names (the default): the filed sheet names the applicant.
+            candidate_code = row["application"].applicant_display_name
+        elif not candidate_code:
             logger.warning(
                 "CAR artifact candidate application_id=%s has no candidate code; using fallback.",
                 row["application"].pk,

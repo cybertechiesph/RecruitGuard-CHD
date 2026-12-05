@@ -171,6 +171,8 @@ class SecretariatEssentialsTests(BatchExamHelpers, BaseRecruitmentTestCase):
 
     # P1-1: the panel never sees who a candidate is
     def test_the_panel_never_sees_the_applicants_identity(self):
+        # Blind review only applies while the Office Policy hides names (off by default).
+        self.hide_applicant_names()
         first, _second = self._plantilla_at_interview()
         with self.captureOnCommitCallbacks(execute=True):
             save_vacancy_interview_schedule(
@@ -637,6 +639,8 @@ class SecretariatRoundATests(BatchExamHelpers, BaseRecruitmentTestCase):
 
     # F6: the panel's interview email is blind like its pages
     def test_panel_interview_email_shows_candidate_codes_not_names(self):
+        # Blind review only applies while the Office Policy hides names (off by default).
+        self.hide_applicant_names()
         from recruitment.notification_services import _render_notification_html
 
         first, second = self._two_qualified(self.level1_position)
@@ -1282,6 +1286,8 @@ class HrmpsbRoundCTests(InterviewSessionHelpers, BaseRecruitmentTestCase):
 
     # P1-1: a closed case's timeline must not name the applicant to the panel.
     def test_closed_case_timeline_does_not_name_the_applicant_to_the_panel(self):
+        # Blind review only applies while the Office Policy hides names (off by default).
+        self.hide_applicant_names()
         application = self._submitted()
         # Round G (G3): a member's past records are their own vacancies.
         application.position.panel_end_users.add(self.hrmpsb)
@@ -1296,6 +1302,8 @@ class HrmpsbRoundCTests(InterviewSessionHelpers, BaseRecruitmentTestCase):
         self.assertContains(staff_page, application.applicant_last_name)
 
     def test_selected_appointee_is_blinded_in_the_locked_case_summary(self):
+        # Blind review only applies while the Office Policy hides names (off by default).
+        self.hide_applicant_names()
         winner = self._submitted()
         selection = SimpleNamespace(
             selected_application=winner,
@@ -1364,6 +1372,8 @@ class HrmpsbRoundCTests(InterviewSessionHelpers, BaseRecruitmentTestCase):
 
     # P2-5: the panel is told when its CAR is finalized.
     def test_panel_is_notified_when_the_car_is_finalized(self):
+        # Blind review only applies while the Office Policy hides names (off by default).
+        self.hide_applicant_names()
         application = self._named()
         with self.captureOnCommitCallbacks(execute=True):
             self.move_application_to_appointing_review(application)
@@ -1462,6 +1472,8 @@ class HrmpsbRoundCTimingTests(InterviewSessionHelpers, BaseRecruitmentTestCase):
 
     # P2-4: the panel's printout names the applicant only from the interview time.
     def test_printed_sheet_names_the_applicant_to_the_panel_only_once_the_interview_starts(self):
+        # Blind review only applies while the Office Policy hides names (off by default).
+        self.hide_applicant_names()
         application = self._awaiting_ratings()
         url = reverse("interview-rating-sheet-print", args=[application.pk])
         before = self._client_for(self.hrmpsb).get(url)
@@ -1540,6 +1552,8 @@ class AppointingAuthorityRoundDTests(BaseRecruitmentTestCase):
 
     # P2-4: the panel is told when its vacancy is decided.
     def test_panel_is_told_the_vacancy_was_decided(self):
+        # Blind review only applies while the Office Policy hides names (off by default).
+        self.hide_applicant_names()
         application = self._selected()
         notice = Notification.objects.filter(
             recipient=self.hrmpsb, kind=Notification.Kind.VACANCY_DECIDED

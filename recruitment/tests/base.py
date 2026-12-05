@@ -187,6 +187,15 @@ class BaseRecruitmentTestCase(TestCase):
         session.save()
         return client
 
+    def hide_applicant_names(self, hidden=True):
+        """Turn the Office Policy switch on: case numbers for staff, candidate codes for the
+        HRMPSB panel (the blind review; names are shown by default)."""
+        from ..models import OfficePolicy
+
+        policy, _created = OfficePolicy.objects.get_or_create(pk=OfficePolicy.SINGLETON_PK)
+        policy.hide_applicant_names = hidden
+        policy.save()
+
     def force_login_with_mfa(self, client, user):
         client.force_login(user)
         if getattr(user, "is_internal_user", False):

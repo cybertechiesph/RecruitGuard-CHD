@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static recruitment_ui %}<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -135,7 +135,7 @@
             <h2>Recommendation</h2>
             <p>{{ report.recommendation_notes|linebreaksbr }}</p>
             {% if report.recommended_case %}
-            <p>Recommended candidate: <strong>{{ report.recommended_case.application.candidate_code_label }}</strong></p>
+            <p>Recommended candidate: <strong>{{ report.recommended_case.application|shared_label }}</strong></p>
             {% endif %}
         </div>
         {% endif %}
@@ -153,11 +153,11 @@
             {{ weights.exam_technical_weight|floatformat:"-1" }}%.
         </p>
 
+        {% applicant_names_hidden as names_hidden %}
         <p class="blind-note">
-            ETE: Education, Training and Experience. Candidates are identified by their
-            assigned candidate codes; the office form lists surnames here — this system
-            deliberately blinds the deliberation copy, and the code-to-person mapping is
-            kept in the case records.
+            ETE: Education, Training and Experience.{% if names_hidden %} Candidates are identified
+            by their assigned candidate codes because the Office Policy hides applicant names;
+            the code-to-person mapping is kept in the case records.{% endif %}
         </p>
 
         <div class="doc-meta" style="margin-top:20px;">

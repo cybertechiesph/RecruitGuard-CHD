@@ -6,6 +6,7 @@ the stage records every step reads. case.py adds the current step's keys on top.
 from django.urls import reverse
 from django.utils import timezone
 
+from .. import blinding
 from ..forms import (
     ReminderNotificationForm,
     RequirementChecklistNotificationForm,
@@ -228,9 +229,9 @@ def build(application, user):
         )
     )
     for item in comparative_assessment_items:
-        # REV-B: CAR surfaces are blinded — rows are identified by the
-        # per-vacancy candidate code, never by name or case number.
-        item.candidate_label = item.application.candidate_code_label
+        # REV-B: while the Office Policy hides names, CAR rows are identified by the
+        # per-vacancy candidate code; otherwise by the applicant's name.
+        item.candidate_label = blinding.shared_label(item.application)
     context["current_comparative_assessment_report_items"] = comparative_assessment_items
     # WF-11: with ETE blank the sort fallback produces an alphabetical pseudo-ranking —
     # suppress ordinals on the draft until every row carries a real assessment score.

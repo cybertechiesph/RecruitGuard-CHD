@@ -7,6 +7,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.db import transaction
 from django.utils import timezone
 
+from .. import blinding
 from ..models import (
     ApplicationETERating,
     AuditLog,
@@ -363,9 +364,9 @@ def apply_car_ete_ratings(application, actor, posted):
         )
         if case is None:
             continue
-        # REV-B: this error renders on the blinded CAR screen — identify the
-        # row by candidate code, not name.
-        candidate_name = case.application.candidate_code_label
+        # REV-B: this error renders on the CAR screen — identify the row the way the screen
+        # does (candidate code while names are hidden, otherwise the name).
+        candidate_name = blinding.shared_label(case.application)
         missing_scores = [label for label in ETE_COMPONENT_LABELS if not scores_raw[label]]
         if missing_scores:
             raise ValueError(

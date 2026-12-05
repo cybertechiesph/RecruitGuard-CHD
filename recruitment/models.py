@@ -1896,6 +1896,17 @@ class OfficePolicy(TimestampedModel):
             "Require the user to record a reason before suspending or closing a vacancy."
         ),
     )
+    # Off by default (client request, December 2026: "do not censor any names"). On brings
+    # back the blind review recommended at the thesis defense (REV-B and the case-number
+    # rule): staff pages identify applicants by case number and the HRMPSB panel by
+    # candidate code.
+    hide_applicant_names = models.BooleanField(
+        default=False,
+        help_text=(
+            "On: staff pages show case numbers instead of applicant names, and the HRMPSB panel "
+            "sees candidate codes (like C-01). Off: everyone sees applicant names."
+        ),
+    )
     # 4a (decided 2026-11-02): the HRMPSB's standing members (chair, vice chair, HR) sit on
     # every vacancy's panel; end-user members are added per vacancy. Empty, together with a
     # vacancy that has no end users, means every active HRMPSB member is the panel.
