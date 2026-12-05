@@ -283,10 +283,27 @@ class BaseRecruitmentTestCase(TestCase):
             )
         return uploaded_evidence
 
+    def agree_to_privacy_notice(self, client, position):
+        """The privacy page that opens after "Apply" (client fix, December 2026)."""
+        return client.post(
+            reverse("applicant-intake", kwargs={"pk": position.pk}),
+            {"privacy_consent": "on"},
+        )
+
+    def open_portal_details_page(self, client, position, **kwargs):
+        """Agree to the privacy notice, then open the "Your details" page."""
+        self.agree_to_privacy_notice(client, position)
+        return client.get(reverse("applicant-intake-details", kwargs={"pk": position.pk}), **kwargs)
+
     def post_portal_intake(self, client, position, payload, **kwargs):
+        """Agree to the privacy notice (when the payload says "privacy_consent": "on"), then
+        send the "Your details" page."""
+        payload = dict(payload)
+        if payload.pop("privacy_consent", None):
+            self.agree_to_privacy_notice(client, position)
         with self.captureOnCommitCallbacks(execute=True):
             return client.post(
-                reverse("applicant-intake", kwargs={"pk": position.pk}),
+                reverse("applicant-intake-details", kwargs={"pk": position.pk}),
                 payload,
                 **kwargs,
             )

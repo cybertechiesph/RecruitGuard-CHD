@@ -29,7 +29,7 @@ msgstr "Sign-in ng Staff"
 msgid "Department of Health &ndash; Center for Health Development CALABARZON (Region IV-A)"
 msgstr "Department of Health &ndash; Center for Health Development CALABARZON (Region IV-A)"
 
-#: templates/applicant_base.html recruitment/templates/recruitment/applicant_application.html recruitment/templates/recruitment/applicant_help.html recruitment/templates/recruitment/applicant_my_applications.html recruitment/templates/recruitment/applicant_otp.html recruitment/templates/recruitment/applicant_pds_guide.html recruitment/templates/recruitment/applicant_receipt.html recruitment/templates/recruitment/applicant_resubmission.html recruitment/templates/recruitment/applicant_start.html recruitment/templates/recruitment/applicant_status_lookup.html recruitment/templates/recruitment/applicant_vacancy_detail.html recruitment/templates/recruitment/includes/applicant_masthead.html
+#: templates/applicant_base.html recruitment/templates/recruitment/applicant_application.html recruitment/templates/recruitment/applicant_help.html recruitment/templates/recruitment/applicant_my_applications.html recruitment/templates/recruitment/applicant_otp.html recruitment/templates/recruitment/applicant_pds_guide.html recruitment/templates/recruitment/applicant_privacy.html recruitment/templates/recruitment/applicant_receipt.html recruitment/templates/recruitment/applicant_resubmission.html recruitment/templates/recruitment/applicant_start.html recruitment/templates/recruitment/applicant_status_lookup.html recruitment/templates/recruitment/applicant_vacancy_detail.html recruitment/templates/recruitment/includes/applicant_masthead.html
 msgid "Applicant Portal"
 msgstr "Applicant Portal"
 
@@ -1580,8 +1580,18 @@ msgid "We follow the Data Privacy Act of 2012 (R.A. 10173). What you submit is u
 msgstr "Sumusunod kami sa Data Privacy Act of 2012 (R.A. 10173). Gagamitin lang namin ang ipapasa mo para i-process ang application mo sa position na ito &mdash; ang recruitment officers at selection board lang ang makakakita nito, at hindi namin ito ibibigay sa iba maliban kung pumayag ka nang nakasulat."
 
 #: recruitment/templates/recruitment/applicant_portal.html
-msgid "You can ask to <strong>access</strong>, <strong>correct</strong>, or <strong>delete</strong> your information &mdash; or withdraw your consent &mdash; at any time by contacting the recruitment team (HRMPSB Secretariat) or the Data Protection Officer of DOH&ndash;CHD CALABARZON. We keep your information only for as long as recruitment requires, in line with R.A. 10173."
-msgstr "Puwede mong hilinging <strong>makita</strong>, <strong>itama</strong>, o <strong>burahin</strong> ang info mo &mdash; o bawiin ang pahintulot mo &mdash; anytime, sa pamamagitan ng recruitment team (HRMPSB Secretariat) o ng Data Protection Officer ng DOH&ndash;CHD CALABARZON. Itinatago lang namin ang info mo habang kailangan pa sa recruitment, ayon sa R.A. 10173."
+msgid "You can ask to <strong>access</strong>, <strong>correct</strong>, or <strong>delete</strong> your information &mdash; or withdraw your consent &mdash; at any time by contacting the recruitment team (HRMPSB Secretariat) or the Data Protection Officer of DOH&ndash;CHD CALABARZON."
+msgstr "Puwede mong hilinging <strong>makita</strong>, <strong>itama</strong>, o <strong>burahin</strong> ang info mo &mdash; o bawiin ang pahintulot mo &mdash; anytime, sa pamamagitan ng recruitment team (HRMPSB Secretariat) o ng Data Protection Officer ng DOH&ndash;CHD CALABARZON."
+
+#: recruitment/templates/recruitment/applicant_portal.html
+msgid "We keep your information for %(years)s year after your application is closed, then erase your personal details and files, in line with R.A. 10173."
+msgid_plural "We keep your information for %(years)s years after your application is closed, then erase your personal details and files, in line with R.A. 10173."
+msgstr[0] "Itinatago namin ang info mo nang %(years)s taon matapos isara ang application mo, tapos buburahin namin ang personal details at files mo, ayon sa R.A. 10173."
+msgstr[1] "Itinatago namin ang info mo nang %(years)s taon matapos isara ang application mo, tapos buburahin namin ang personal details at files mo, ayon sa R.A. 10173."
+
+#: recruitment/templates/recruitment/applicant_portal.html
+msgid "You will be asked to agree to the full privacy notice when you click Apply."
+msgstr "Hihilingin sa iyong basahin at sang-ayunan ang buong privacy notice kapag pinindot mo ang Apply."
 
 #: recruitment/templates/recruitment/applicant_portal.html
 msgid "Showing 1 position"
@@ -1598,6 +1608,80 @@ msgstr "Walang position na tugma sa “{query}”. I-clear ang search para makit
 #: recruitment/templates/recruitment/applicant_portal.html
 msgid "No positions match the selected filter."
 msgstr "Walang position na tugma sa napili mong filter."
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "Privacy notice — %(title)s"
+msgstr "Privacy notice — %(title)s"
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "Before you apply: your privacy"
+msgstr "Bago ka mag-apply: ang privacy mo"
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "Please read how we use your information. You need to agree before you can apply for <strong>%(title)s</strong>."
+msgstr "Pakibasa kung paano namin ginagamit ang info mo. Kailangan mo itong sang-ayunan bago ka makapag-apply para sa <strong>%(title)s</strong>."
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "Data privacy notice"
+msgstr "Data privacy notice"
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "DOH&ndash;CHD CALABARZON follows the Data Privacy Act of 2012 (R.A. 10173)."
+msgstr "Sumusunod ang DOH&ndash;CHD CALABARZON sa Data Privacy Act of 2012 (R.A. 10173)."
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "What we collect"
+msgstr "Ano ang kinukuha namin"
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "Your name, email address and mobile number, your answers on the application form, and the documents you upload."
+msgstr "Ang pangalan, email address at mobile number mo, ang mga sagot mo sa application form, at ang documents na ia-upload mo."
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "Why we collect it"
+msgstr "Bakit namin ito kinukuha"
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "Only to process your application for this position: to check your documents, to schedule your examination and interview, and to tell you the results."
+msgstr "Para lang i-process ang application mo sa position na ito: para i-check ang documents mo, i-schedule ang exam at interview mo, at ipaalam sa iyo ang resulta."
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "Who can see it"
+msgstr "Sino ang makakakita nito"
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "Only the recruitment staff of the HR office, the selection board (HRMPSB) and the official who makes the final choice. We do not share it with anyone else unless you allow us to in writing."
+msgstr "Ang recruitment staff lang ng HR office, ang selection board (HRMPSB), at ang opisyal na gagawa ng final na pagpili. Hindi namin ito ibibigay sa iba maliban kung pumayag ka nang nakasulat."
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "How long we keep it"
+msgstr "Gaano katagal namin ito itatago"
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "We keep your application and documents for %(years)s year after your application is closed (when the recruitment for this position is finished, or when you withdraw). After that, we erase your personal details and files. Only a short record without your name is kept."
+msgid_plural "We keep your application and documents for %(years)s years after your application is closed (when the recruitment for this position is finished, or when you withdraw). After that, we erase your personal details and files. Only a short record without your name is kept."
+msgstr[0] "Itatago namin ang application at documents mo nang %(years)s taon matapos isara ang application mo (kapag tapos na ang recruitment para sa position na ito, o kapag nag-withdraw ka). Pagkatapos noon, buburahin namin ang personal details at files mo. Isang maikling record lang na walang pangalan mo ang itatago."
+msgstr[1] "Itatago namin ang application at documents mo nang %(years)s taon matapos isara ang application mo (kapag tapos na ang recruitment para sa position na ito, o kapag nag-withdraw ka). Pagkatapos noon, buburahin namin ang personal details at files mo. Isang maikling record lang na walang pangalan mo ang itatago."
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "Your rights"
+msgstr "Ang mga karapatan mo"
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "You can ask to see, correct or delete your information, or take back your agreement, at any time. Contact the recruitment team (HRMPSB Secretariat) or the Data Protection Officer of DOH&ndash;CHD CALABARZON."
+msgstr "Puwede mong hilinging makita, itama, o burahin ang info mo, o bawiin ang pagsang-ayon mo, anytime. Kontakin ang recruitment team (HRMPSB Secretariat) o ang Data Protection Officer ng DOH&ndash;CHD CALABARZON."
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "HR office: <a href=\"mailto:%(email)s\">%(email)s</a>, %(phone)s."
+msgstr "HR office: <a href=\"mailto:%(email)s\">%(email)s</a>, %(phone)s."
+
+#: recruitment/templates/recruitment/applicant_privacy.html recruitment/templates/recruitment/applicant_start.html
+msgid "Back"
+msgstr "Bumalik"
+
+#: recruitment/templates/recruitment/applicant_privacy.html
+msgid "I agree, continue"
+msgstr "Sang-ayon ako, magpatuloy"
 
 #: recruitment/templates/recruitment/applicant_receipt.html
 msgid "Application Submitted"
@@ -1800,16 +1884,12 @@ msgid "e.g. 0917 123 4567"
 msgstr "hal. 0917 123 4567"
 
 #: recruitment/templates/recruitment/applicant_start.html
-msgid "Your information is used only for this recruitment and is protected under the Data Privacy Act of 2012 (R.A. 10173)."
-msgstr "Gagamitin lang ang info mo para sa recruitment na ito at protektado ito ng Data Privacy Act of 2012 (R.A. 10173)."
+msgid "You agreed to the privacy notice on the previous page."
+msgstr "Sumang-ayon ka sa privacy notice sa nakaraang page."
 
 #: recruitment/templates/recruitment/applicant_start.html
-msgid "Read the privacy notice"
-msgstr "Basahin ang privacy notice"
-
-#: recruitment/templates/recruitment/applicant_start.html
-msgid "Back"
-msgstr "Bumalik"
+msgid "Read the privacy notice again"
+msgstr "Basahin ulit ang privacy notice"
 
 #: recruitment/templates/recruitment/applicant_start.html
 msgid "Sending your code…"
@@ -2246,6 +2326,10 @@ msgid "Application steps"
 msgstr "Steps sa pag-apply"
 
 #: recruitment/templates/recruitment/includes/applicant_journey.html
+msgid "Privacy"
+msgstr "Privacy"
+
+#: recruitment/templates/recruitment/includes/applicant_journey.html
 msgid "Verify email"
 msgstr "I-verify ang email"
 
@@ -2580,6 +2664,12 @@ msgid "If you are unable to attend on the scheduled date, submit a written lette
 msgstr "Kung hindi ka makakapunta sa schedule, magpasa ng sulat na humihiling ng reschedule sa Human Resource Management Unit (details sa baba) bago ang schedule mo."
 
 #: recruitment/email_branding.py
+msgid "It is kept for %(years)s year after your application is closed, then erased."
+msgid_plural "It is kept for %(years)s years after your application is closed, then erased."
+msgstr[0] "Itatago ito nang %(years)s taon matapos isara ang application mo, tapos buburahin."
+msgstr[1] "Itatago ito nang %(years)s taon matapos isara ang application mo, tapos buburahin."
+
+#: recruitment/email_branding.py
 msgid "For inquiries:"
 msgstr "Para sa mga tanong:"
 
@@ -2644,6 +2734,10 @@ msgid "Security check: %(question)s"
 msgstr "Security check: %(question)s"
 
 #: recruitment/forms.py
+msgid "I have read the privacy notice, and I agree that DOH–CHD CALABARZON may use the information I submit for this recruitment."
+msgstr "Nabasa ko ang privacy notice, at sumasang-ayon ako na puwedeng gamitin ng DOH–CHD CALABARZON ang info na ipapasa ko para sa recruitment na ito."
+
+#: recruitment/forms.py
 msgid "First name"
 msgstr "First name"
 
@@ -2658,10 +2752,6 @@ msgstr "Email address"
 #: recruitment/forms.py
 msgid "Mobile number"
 msgstr "Mobile number"
-
-#: recruitment/forms.py
-msgid "I consent to DOH–CHD CALABARZON using the information I submit for this recruitment, as described in the privacy notice."
-msgstr "Pumapayag ako na gamitin ng DOH–CHD CALABARZON ang info na ipapasa ko para sa recruitment na ito, ayon sa privacy notice."
 
 #: recruitment/forms.py
 msgid "Summary of your qualifications"
@@ -2696,12 +2786,12 @@ msgid "Add at least one file."
 msgstr "Magdagdag ng kahit isang file."
 
 #: recruitment/forms.py
-msgid "Enter a valid email address, like juan@example.com."
-msgstr "Maglagay ng tamang email, gaya ng juan@example.com."
+msgid "Tick the box to agree before you continue."
+msgstr "I-tick ang box para sumang-ayon bago magpatuloy."
 
 #: recruitment/forms.py
-msgid "Give your consent to continue."
-msgstr "Pumayag muna para makapagpatuloy."
+msgid "Enter a valid email address, like juan@example.com."
+msgstr "Maglagay ng tamang email, gaya ng juan@example.com."
 
 #: recruitment/forms.py recruitment/portal_views.py recruitment/services/intake.py
 msgid "This position is no longer accepting applications."
@@ -3158,6 +3248,10 @@ msgstr "Desisyon: Approved"
 #: recruitment/portal_views.py
 msgid "This position is no longer accepting applications. You can browse the other open positions below."
 msgstr "Hindi na tumatanggap ng applicants ang position na ito. Puwede mong tingnan ang ibang job openings sa baba."
+
+#: recruitment/portal_views.py
+msgid "Please read the privacy notice and agree to it before you apply."
+msgstr "Pakibasa at sang-ayunan muna ang privacy notice bago ka mag-apply."
 
 #: recruitment/portal_views.py
 msgid "This application link is no longer available."

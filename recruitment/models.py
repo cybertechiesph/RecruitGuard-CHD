@@ -996,6 +996,8 @@ class RecruitmentApplication(TimestampedModel):
         blank=True,
     )
     checklist_privacy_consent = models.BooleanField(default=False)
+    # When the applicant agreed to the privacy notice (the first page after "Apply").
+    privacy_consent_at = models.DateTimeField(null=True, blank=True)
     checklist_documents_complete = models.BooleanField(default=False)
     checklist_information_certified = models.BooleanField(default=False)
     cover_letter = models.TextField(blank=True)

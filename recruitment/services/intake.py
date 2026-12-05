@@ -1293,7 +1293,9 @@ def start_public_application_draft(entry, cleaned_data):
         applicant_last_name=cleaned_data["last_name"],
         applicant_email=applicant_email,
         applicant_phone=cleaned_data["phone"],
-        checklist_privacy_consent=bool(cleaned_data.get("privacy_consent")),
+        # Agreed on the privacy page before this form (client request, December 2026).
+        checklist_privacy_consent=cleaned_data.get("privacy_consent_at") is not None,
+        privacy_consent_at=cleaned_data.get("privacy_consent_at"),
         # Plantilla: left unanswered until the applicant chooses on the application page.
         performance_rating_applicability=(
             RecruitmentApplication.PerformanceRatingApplicability.NOT_APPLICABLE

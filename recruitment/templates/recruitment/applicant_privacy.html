@@ -1,0 +1,108 @@
+{% extends "applicant_base.html" %}
+{% load i18n recruitment_ui %}
+
+{% block title %}{% blocktranslate with title=entry.title %}Privacy notice — {{ title }}{% endblocktranslate %} | {% translate "Applicant Portal" %}{% endblock %}
+
+{% block site_header %}
+{% include "recruitment/includes/applicant_flow_header.html" with position_title=entry.title %}
+{% endblock %}
+
+{% block main_class %}{% endblock %}
+
+{% block content %}
+{% comment %}
+  The first page after "Apply" (client request, December 2026): the applicant reads the data
+  privacy notice and agrees before anything else is asked. Browsing jobs needs no agreement.
+{% endcomment %}
+{% office_contact as contact %}
+<div class="rg-pub-wrap rg-apply-wrap">
+    {% include "recruitment/includes/applicant_journey.html" with step=1 %}
+    {% include "recruitment/includes/in_app_browser_notice.html" %}
+
+    <header class="rg-apply-header">
+        <h1 class="rg-apply-header__title">{% translate "Before you apply: your privacy" %}</h1>
+        <p class="rg-apply-header__copy">
+            {% blocktranslate trimmed with title=entry.title %}
+            Please read how we use your information. You need to agree before you can apply for
+            <strong>{{ title }}</strong>.
+            {% endblocktranslate %}
+        </p>
+    </header>
+
+    {% if form.errors %}
+        <div class="alert alert-danger" role="alert" tabindex="-1" data-error-summary>
+            {% for error in form.privacy_consent.errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="post" class="rg-apply-card" novalidate data-privacy-form>
+        {% csrf_token %}
+        <h2 class="rg-apply-card__title">{% translate "Data privacy notice" %}</h2>
+        <p class="rg-privacy-lead">
+            {% blocktranslate trimmed %}
+            DOH&ndash;CHD CALABARZON follows the Data Privacy Act of 2012 (R.A. 10173).
+            {% endblocktranslate %}
+        </p>
+        <dl class="rg-privacy-list">
+            <dt>{% translate "What we collect" %}</dt>
+            <dd>{% blocktranslate trimmed %}
+                Your name, email address and mobile number, your answers on the application form,
+                and the documents you upload.
+            {% endblocktranslate %}</dd>
+
+            <dt>{% translate "Why we collect it" %}</dt>
+            <dd>{% blocktranslate trimmed %}
+                Only to process your application for this position: to check your documents, to
+                schedule your examination and interview, and to tell you the results.
+            {% endblocktranslate %}</dd>
+
+            <dt>{% translate "Who can see it" %}</dt>
+            <dd>{% blocktranslate trimmed %}
+                Only the recruitment staff of the HR office, the selection board (HRMPSB) and the
+                official who makes the final choice. We do not share it with anyone else unless you
+                allow us to in writing.
+            {% endblocktranslate %}</dd>
+
+            <dt>{% translate "How long we keep it" %}</dt>
+            <dd>{% blocktranslate trimmed count years=retention_years %}
+                We keep your application and documents for {{ years }} year after your application is
+                closed (when the recruitment for this position is finished, or when you withdraw).
+                After that, we erase your personal details and files. Only a short record without
+                your name is kept.
+            {% plural %}
+                We keep your application and documents for {{ years }} years after your application is
+                closed (when the recruitment for this position is finished, or when you withdraw).
+                After that, we erase your personal details and files. Only a short record without
+                your name is kept.
+            {% endblocktranslate %}</dd>
+
+            <dt>{% translate "Your rights" %}</dt>
+            <dd>
+                {% blocktranslate trimmed %}
+                You can ask to see, correct or delete your information, or take back your agreement,
+                at any time. Contact the recruitment team (HRMPSB Secretariat) or the Data Protection
+                Officer of DOH&ndash;CHD CALABARZON.
+                {% endblocktranslate %}
+                {% blocktranslate trimmed with email=contact.hrmu.email phone=contact.hrmu.phone %}
+                HR office: <a href="mailto:{{ email }}">{{ email }}</a>, {{ phone }}.
+                {% endblocktranslate %}
+            </dd>
+        </dl>
+
+        <div class="rg-apply-consent">
+            <div class="form-check">
+                <input type="checkbox" name="privacy_consent" id="id_privacy_consent" class="form-check-input{% if form.privacy_consent.errors %} is-invalid{% endif %}"
+                       {% if already_agreed or form.privacy_consent.value %}checked{% endif %} required
+                       {% if form.privacy_consent.errors %}aria-invalid="true" aria-describedby="privacy-consent-error"{% endif %}>
+                <label class="form-check-label" for="id_privacy_consent">{{ form.privacy_consent.label }}</label>
+            </div>
+            {% for error in form.privacy_consent.errors %}<div class="invalid-feedback d-block" id="privacy-consent-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="rg-apply-actions">
+            <a href="{% url 'applicant-vacancy-detail' entry.pk %}" class="btn btn-outline-secondary">&larr; {% translate "Back" %}</a>
+            <button type="submit" class="btn btn-rg-primary btn-lg">{% translate "I agree, continue" %}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

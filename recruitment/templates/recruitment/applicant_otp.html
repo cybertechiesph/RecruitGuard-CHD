@@ -20,7 +20,7 @@
 {% endcomment %}
 <div class="rg-pub-wrap" style="max-width:560px; padding-top:1.5rem;">
 
-    {% include "recruitment/includes/applicant_journey.html" with step=2 %}
+    {% include "recruitment/includes/applicant_journey.html" with step=3 %}
 
     {% if messages %}
         <div class="rg-pub-message-stack">
@@ -109,7 +109,7 @@
 
             <p class="rg-pub-otp-wrongmail">
                 {% translate "Wrong email address?" %}
-                <a href="{% url 'applicant-intake' application.position.pk %}">&larr; {% translate "Start again with the correct email" %}</a>
+                <a href="{% url 'applicant-intake-details' application.position.pk %}">&larr; {% translate "Start again with the correct email" %}</a>
             </p>
         </div>
     </div>

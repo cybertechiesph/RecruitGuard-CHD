@@ -790,8 +790,21 @@ class ApplicantIdentityCleaningMixin:
                 self.fields[name].widget.attrs["autocomplete"] = hint
 
 
+class ApplicantPrivacyConsentForm(forms.Form):
+    """The first page after "Apply" (client request, December 2026: the applicant must see and
+    agree to the data privacy notice before anything else). Only the agreement is asked."""
+
+    privacy_consent = forms.BooleanField(
+        label=_(
+            "I have read the privacy notice, and I agree that DOH–CHD CALABARZON may use the "
+            "information I submit for this recruitment."
+        ),
+        error_messages={"required": _("Tick the box to agree before you continue.")},
+    )
+
+
 class ApplicantStartForm(ApplicantIdentityCleaningMixin, CaptchaFormMixin, BootstrapFormMixin, forms.Form):
-    """Step 1 of the redesigned intake: who you are and where to reach you. Submitting it
+    """Your details (after the privacy page): who you are and where to reach you. Submitting it
     sends a verification code; nothing else is asked until the e-mail is verified, so a typo
     is caught before any documents are uploaded and the draft can be resumed from the e-mail."""
 
@@ -812,13 +825,6 @@ class ApplicantStartForm(ApplicantIdentityCleaningMixin, CaptchaFormMixin, Boots
         error_messages={"invalid": _("Enter a valid email address, like juan@example.com.")},
     )
     phone = forms.CharField(max_length=50, label=_("Mobile number"))
-    privacy_consent = forms.BooleanField(
-        label=_(
-            "I consent to DOH–CHD CALABARZON using the information I submit for this "
-            "recruitment, as described in the privacy notice."
-        ),
-        error_messages={"required": _("Give your consent to continue.")},
-    )
 
     def __init__(self, *args, entry=None, **kwargs):
         super().__init__(*args, **kwargs)

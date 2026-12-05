@@ -114,7 +114,7 @@
             <span class="rg-applicant-panel__label">Applicant's certifications</span>
             <ul class="rg-applicant-panel__certs">
                 <li class="{% if application.checklist_privacy_consent %}is-checked{% endif %}">
-                    Consented to data privacy terms
+                    Agreed to the privacy notice{% if application.privacy_consent_at %} on {{ application.privacy_consent_at|date:"M j, Y g:i A" }}{% endif %}
                 </li>
                 <li class="{% if application.checklist_documents_complete %}is-checked{% endif %}">
                     Confirmed their documents are complete

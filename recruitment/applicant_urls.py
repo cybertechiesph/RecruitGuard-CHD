@@ -10,6 +10,7 @@ from .portal_views import (
     ApplicantOTPView,
     ApplicantPortalIntakeView,
     ApplicantPortalView,
+    ApplicantPrivacyConsentView,
     ApplicantReceiptPdfView,
     ApplicantReceiptView,
     ApplicantResubmissionView,
@@ -32,7 +33,13 @@ urlpatterns = [
     path("help/", ApplicantHelpView.as_view(), name="applicant-help"),
     path("help/pds-guide/", ApplicantPdsGuideView.as_view(), name="applicant-pds-guide"),
     path("entries/<int:pk>/", ApplicantVacancyDetailView.as_view(), name="applicant-vacancy-detail"),
-    path("entries/<int:pk>/apply/", ApplicantPortalIntakeView.as_view(), name="applicant-intake"),
+    # "Apply" opens the privacy notice first; the details form comes after the agreement.
+    path("entries/<int:pk>/apply/", ApplicantPrivacyConsentView.as_view(), name="applicant-intake"),
+    path(
+        "entries/<int:pk>/apply/details/",
+        ApplicantPortalIntakeView.as_view(),
+        name="applicant-intake-details",
+    ),
     path("<uuid:token>/otp/", ApplicantOTPView.as_view(), name="applicant-otp"),
     path("<uuid:token>/application/", ApplicantApplicationView.as_view(), name="applicant-application"),
     path(

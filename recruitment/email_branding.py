@@ -10,7 +10,7 @@ if a value is unknown, omit it rather than guessing.
 """
 
 from django.conf import settings
-from django.utils.translation import gettext, gettext_lazy
+from django.utils.translation import gettext, gettext_lazy, ngettext
 
 # Static path (relative to STATIC_URL) of the agency seal used in the email header.
 EMAIL_LOGO_STATIC_PATH = "img/brand/chd-calabarzon-seal.png"
@@ -35,6 +35,18 @@ DATA_PRIVACY_NOTICE = gettext_lazy(
     "information you provide is collected and processed solely for this recruitment and "
     "selection process and is handled with strict confidentiality."
 )
+
+
+def data_privacy_notice():
+    """The applicant emails' privacy line, with how long records are kept (client decision,
+    December 2026: three years; settings.RECORD_RETENTION_YEARS)."""
+    years = settings.RECORD_RETENTION_YEARS
+    kept = ngettext(
+        "It is kept for %(years)s year after your application is closed, then erased.",
+        "It is kept for %(years)s years after your application is closed, then erased.",
+        years,
+    ) % {"years": years}
+    return f"{DATA_PRIVACY_NOTICE} {kept}"
 
 # Do-not-reply line. Applicants are pointed to the HRM Unit printed in their footer;
 # internal staff messages do not carry the HRMU contact block, so they use a generic line.
@@ -91,7 +103,7 @@ def _applicant_footer_text_lines():
     portal = email_portal_url()
     if portal:
         lines.append(gettext("Portal: %(url)s") % {"url": portal})
-    lines += ["", str(DATA_PRIVACY_NOTICE), "", str(DO_NOT_REPLY_APPLICANT)]
+    lines += ["", data_privacy_notice(), "", str(DO_NOT_REPLY_APPLICANT)]
     return lines
 
 
@@ -132,7 +144,7 @@ def email_branding_context(audience="applicant"):
                 "contact_unit": CONTACT_UNIT,
                 "contact_phone": CONTACT_PHONE,
                 "contact_email": CONTACT_EMAIL,
-                "data_privacy_notice": DATA_PRIVACY_NOTICE,
+                "data_privacy_notice": data_privacy_notice(),
                 "do_not_reply_notice": DO_NOT_REPLY_APPLICANT,
             }
         )

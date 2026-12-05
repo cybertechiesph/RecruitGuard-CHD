@@ -33,6 +33,7 @@ from .forms import (
     ApplicantHubEmailForm,
     ApplicantApplicationForm,
     ApplicantOTPForm,
+    ApplicantPrivacyConsentForm,
     ApplicantStartForm,
     ApplicantStatusLookupForm,
     DocumentResubmissionForm,
@@ -352,6 +353,7 @@ class ApplicantPortalView(TemplateView):
             entry.is_closing_soon = _posting_is_closing_soon(entry)
         context["plantilla_entries"] = plantilla
         context["cos_entries"] = cos
+        context["retention_years"] = settings.RECORD_RETENTION_YEARS
         return context
 
 
@@ -401,9 +403,22 @@ class ApplicantPdsGuideView(TemplateView):
         return context
 
 
-class ApplicantPortalIntakeView(View):
-    """Step 1 of applying: name, email, mobile and consent. Creates (or finds) the draft and
-    emails a code; everything else happens after the email is verified."""
+APPLICANT_PRIVACY_CONSENT_SESSION_KEY = "applicant_privacy_consent"
+
+
+def _privacy_consent_time(request, entry):
+    """When this browser agreed to the privacy notice for this vacancy, or None."""
+    stamp = (request.session.get(APPLICANT_PRIVACY_CONSENT_SESSION_KEY) or {}).get(str(entry.pk))
+    if not stamp:
+        return None
+    try:
+        return datetime.fromisoformat(stamp)
+    except (TypeError, ValueError):
+        return None
+
+
+class ApplicantOpenVacancyMixin:
+    """Applying only works while the vacancy takes applications."""
 
     def dispatch(self, request, *args, **kwargs):
         self.entry = get_object_or_404(
@@ -419,6 +434,14 @@ class ApplicantPortalIntakeView(View):
             return redirect("applicant-portal")
         return super().dispatch(request, *args, **kwargs)
 
+
+class ApplicantPrivacyConsentView(ApplicantOpenVacancyMixin, View):
+    """The first page after "Apply": the data privacy notice and the applicant's agreement
+    (client request, December 2026: "the first thing the applicant must see and do is the data
+    privacy consent, before being able to proceed to applying"). Browsing the job list needs no
+    consent; applying does. The agreement is kept in the session, per vacancy, and written on
+    the application (with its time) when the draft is created."""
+
     def get_draft_from_token(self):
         token = (self.request.GET.get("token") or "").strip()
         if not token:
@@ -429,6 +452,47 @@ class ApplicantPortalIntakeView(View):
             submitted_at__isnull=True,
             status=RecruitmentApplication.Status.DRAFT,
         ).first()
+
+    def _render(self, form, status=200):
+        context = {
+            "entry": self.entry,
+            "form": form,
+            "retention_years": settings.RECORD_RETENTION_YEARS,
+            "already_agreed": _privacy_consent_time(self.request, self.entry) is not None,
+        }
+        return render(self.request, "recruitment/applicant_privacy.html", context, status=status)
+
+    def get(self, request, *args, **kwargs):
+        # An old "?token=" draft link sends the applicant to verify their email first; a
+        # token alone never opens a draft's contents. That draft already has consent.
+        draft = self.get_draft_from_token()
+        if draft is not None:
+            return redirect("applicant-otp", token=draft.public_token)
+        return self._render(ApplicantPrivacyConsentForm())
+
+    def post(self, request, *args, **kwargs):
+        form = ApplicantPrivacyConsentForm(request.POST)
+        if not form.is_valid():
+            return self._render(form)
+        agreements = dict(request.session.get(APPLICANT_PRIVACY_CONSENT_SESSION_KEY) or {})
+        agreements[str(self.entry.pk)] = timezone.now().isoformat()
+        request.session[APPLICANT_PRIVACY_CONSENT_SESSION_KEY] = agreements
+        return redirect("applicant-intake-details", pk=self.entry.pk)
+
+
+class ApplicantPortalIntakeView(ApplicantOpenVacancyMixin, View):
+    """Your details: name, email and mobile, after the privacy page. Creates (or finds) the
+    draft and emails a code; everything else happens after the email is verified."""
+
+    def _consent_or_redirect(self):
+        consent_at = _privacy_consent_time(self.request, self.entry)
+        if consent_at is None:
+            messages.info(
+                self.request,
+                _("Please read the privacy notice and agree to it before you apply."),
+            )
+            return None, redirect("applicant-intake", pk=self.entry.pk)
+        return consent_at, None
 
     def _render_start(self, form, status=200):
         context = {
@@ -441,19 +505,22 @@ class ApplicantPortalIntakeView(View):
         return render(self.request, "recruitment/applicant_start.html", context, status=status)
 
     def get(self, request, *args, **kwargs):
-        # An old "?token=" draft link sends the applicant to verify their email first; a
-        # token alone never opens a draft's contents.
-        draft = self.get_draft_from_token()
-        if draft is not None:
-            return redirect("applicant-otp", token=draft.public_token)
+        _consent_at, redirect_response = self._consent_or_redirect()
+        if redirect_response is not None:
+            return redirect_response
         return self._render_start(ApplicantStartForm(entry=self.entry, request=request))
 
     def post(self, request, *args, **kwargs):
+        consent_at, redirect_response = self._consent_or_redirect()
+        if redirect_response is not None:
+            return redirect_response
         form = ApplicantStartForm(request.POST, entry=self.entry, request=request)
         if not form.is_valid():
             return self._render_start(form)
         try:
-            application = start_public_application_draft(self.entry, form.cleaned_data)
+            application = start_public_application_draft(
+                self.entry, {**form.cleaned_data, "privacy_consent_at": consent_at}
+            )
         except ValueError as exc:
             form.add_error(None, str(exc))
             return self._render_start(form)
@@ -855,11 +922,16 @@ class ApplicantApplicationView(ApplicantDraftAccessMixin, TemplateView):
 
         application = self.application
         application.checklist_privacy_consent = True
+        if application.privacy_consent_at is None:
+            # A draft started before the privacy page existed: the certification ticked at
+            # Submit (which includes consent) is its agreement.
+            application.privacy_consent_at = timezone.now()
         application.checklist_documents_complete = True
         application.checklist_information_certified = True
         application.save(
             update_fields=[
                 "checklist_privacy_consent",
+                "privacy_consent_at",
                 "checklist_documents_complete",
                 "checklist_information_certified",
                 "updated_at",

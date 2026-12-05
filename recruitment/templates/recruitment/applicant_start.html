@@ -16,7 +16,7 @@
   resumed later from the link in the e-mail.
 {% endcomment %}
 <div class="rg-pub-wrap rg-apply-wrap">
-    {% include "recruitment/includes/applicant_journey.html" with step=1 %}
+    {% include "recruitment/includes/applicant_journey.html" with step=2 %}
     {% include "recruitment/includes/in_app_browser_notice.html" %}
 
     <header class="rg-apply-header">
@@ -43,7 +43,7 @@
         <h2 class="rg-apply-card__title">{% translate "Your details" %}</h2>
         <div class="rg-intake-grid">
             {% for field in form %}
-                {% if field.name != "privacy_consent" and field.name != "captcha_answer" %}
+                {% if field.name != "captcha_answer" %}
                 <div class="rg-pub-field">
                     <label for="{{ field.id_for_label }}">
                         {{ field.label }} <span class="text-danger" aria-hidden="true">*</span>
@@ -60,20 +60,12 @@
             {% endfor %}
         </div>
 
-        <div class="rg-apply-consent">
-            <p class="rg-apply-consent__notice">
-                {% blocktranslate trimmed %}
-                Your information is used only for this recruitment and is protected under the Data Privacy Act
-                of 2012 (R.A. 10173).
-                {% endblocktranslate %}
-                <a href="{% url 'applicant-portal' %}#privacy-heading">{% translate "Read the privacy notice" %}</a>.
-            </p>
-            <div class="form-check">
-                {{ form.privacy_consent }}
-                <label class="form-check-label" for="{{ form.privacy_consent.id_for_label }}">{{ form.privacy_consent.label }}</label>
-            </div>
-            {% for error in form.privacy_consent.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-        </div>
+        <p class="rg-apply-consent__notice mt-3">
+            {% blocktranslate trimmed %}
+            You agreed to the privacy notice on the previous page.
+            {% endblocktranslate %}
+            <a href="{% url 'applicant-intake' entry.pk %}">{% translate "Read the privacy notice again" %}</a>.
+        </p>
 
         {% if form.captcha_answer %}
         <div class="rg-pub-field mt-3">
@@ -85,7 +77,7 @@
         {% endif %}
 
         <div class="rg-apply-actions">
-            <a href="{% url 'applicant-vacancy-detail' entry.pk %}" class="btn btn-outline-secondary">&larr; {% translate "Back" %}</a>
+            <a href="{% url 'applicant-intake' entry.pk %}" class="btn btn-outline-secondary">&larr; {% translate "Back" %}</a>
             <button type="submit" class="btn btn-rg-primary btn-lg" data-start-submit data-busy-label="{% translate 'Sending your code…' %}">{% translate "Send my verification code" %}</button>
         </div>
     </form>

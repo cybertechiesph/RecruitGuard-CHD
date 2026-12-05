@@ -124,10 +124,16 @@
             You can ask to <strong>access</strong>, <strong>correct</strong>, or
             <strong>delete</strong> your information &mdash; or withdraw your
             consent &mdash; at any time by contacting the recruitment team (HRMPSB Secretariat) or the
-            Data Protection Officer of DOH&ndash;CHD CALABARZON. We keep your
-            information only for as long as recruitment requires, in line with
-            R.A. 10173.
+            Data Protection Officer of DOH&ndash;CHD CALABARZON.
             {% endblocktranslate %}
+            {% blocktranslate trimmed count years=retention_years %}
+            We keep your information for {{ years }} year after your application is closed, then
+            erase your personal details and files, in line with R.A. 10173.
+            {% plural %}
+            We keep your information for {{ years }} years after your application is closed, then
+            erase your personal details and files, in line with R.A. 10173.
+            {% endblocktranslate %}
+            {% translate "You will be asked to agree to the full privacy notice when you click Apply." %}
         </p>
     </div>
 </section>

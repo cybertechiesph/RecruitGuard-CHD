@@ -599,3 +599,10 @@
     line-height: 1.4;
     color: var(--rg-gov-ink);
 }
+
+/* Privacy notice: the first step after "Apply" (client request, December 2026). */
+.applicant-portal-body .rg-privacy-lead { margin: 0 0 1rem; color: var(--rg-gov-soft); }
+.applicant-portal-body .rg-privacy-list { margin: 0 0 0.5rem; max-width: 46rem; }
+.applicant-portal-body .rg-privacy-list dt { font-weight: 700; margin-top: 1rem; }
+.applicant-portal-body .rg-privacy-list dt:first-child { margin-top: 0; }
+.applicant-portal-body .rg-privacy-list dd { margin: 0.2rem 0 0; line-height: 1.55; }

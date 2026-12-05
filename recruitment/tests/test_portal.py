@@ -732,10 +732,10 @@ class ApplicantPortalFlowTests(BaseRecruitmentTestCase):
             {"token": application.public_token},
         )
 
+        # A token for another vacancy opens nothing: just the privacy page for this one.
         self.assertEqual(response.status_code, 200)
-        form = response.context["form"]
-        self.assertIsNone(form["first_name"].value())
-        self.assertNotIn("qualification_summary", form.fields)
+        self.assertTemplateUsed(response, "recruitment/applicant_privacy.html")
+        self.assertNotContains(response, "wrong.position.token@example.com")
 
     def test_cos_public_submission_completes_and_status_lookup_works(self):
         _client, application, receipt_response = self.apply_through_portal(
@@ -1260,9 +1260,7 @@ class ApplicantPortalFlowTests(BaseRecruitmentTestCase):
             "performance_rating",
         )
 
-        intake_response = self.client.get(
-            reverse("applicant-intake", kwargs={"pk": self.level1_position.pk})
-        )
+        intake_response = self.open_portal_details_page(self.client, self.level1_position)
         # The start page lists the same catalog applicants will upload against.
         slot_labels = {
             requirement.code: requirement.applicant_label
@@ -1292,9 +1290,7 @@ class ApplicantPortalFlowTests(BaseRecruitmentTestCase):
         self.assertContains(vacancy_response, "If applicable")
         self.assertNotContains(vacancy_response, "Performance Rating in the last rating period")
 
-        intake_response = self.client.get(
-            reverse("applicant-intake", kwargs={"pk": self.cos_position.pk})
-        )
+        intake_response = self.open_portal_details_page(self.client, self.cos_position)
         self.assertEqual(intake_response.status_code, 200)
         # The start page lists the same catalog applicants will upload against.
         slot_labels = {
@@ -1315,9 +1311,7 @@ class ApplicantPortalFlowTests(BaseRecruitmentTestCase):
         vacancy_response = self.client.get(
             reverse("applicant-vacancy-detail", kwargs={"pk": self.cos_position.pk})
         )
-        intake_response = self.client.get(
-            reverse("applicant-intake", kwargs={"pk": self.cos_position.pk})
-        )
+        intake_response = self.open_portal_details_page(self.client, self.cos_position)
         self.assertEqual(vacancy_response.status_code, 200)
         self.assertEqual(intake_response.status_code, 200)
 
@@ -1479,7 +1473,7 @@ class ApplicantPortalFlowTests(BaseRecruitmentTestCase):
         response = self.post_portal_intake(
             client,
             self.level1_position,
-            {},
+            {"privacy_consent": "on"},
         )
 
         self.assertEqual(response.status_code, 200)
@@ -1892,7 +1886,7 @@ class ApplicantPortalTurnoverTests(BaseRecruitmentTestCase):
         self.assertContains(response, "time-bound engagement")
 
     def test_intake_form_names_the_branch_and_renders_the_preview_dialog(self):
-        response = self.client.get(reverse("applicant-intake", kwargs={"pk": self.cos_position.pk}))
+        response = self.open_portal_details_page(self.client, self.cos_position)
         self.assertContains(response, 'data-branch-explainer="note"')
         self.assertContains(response, "You are applying for a <strong>Contract of Service</strong>")
         # The file preview now lives on the application page (after e-mail verification).
@@ -1941,7 +1935,7 @@ class ApplicantFormTemplatesTests(BaseRecruitmentTestCase):
                     self.assertIsNotNone(finders.find(download.static_path), download.static_path)
 
     def test_intake_form_offers_the_blank_forms_under_their_upload_slots(self):
-        response = self.client.get(reverse("applicant-intake", kwargs={"pk": self.level1_position.pk}))
+        response = self.open_portal_details_page(self.client, self.level1_position)
         self.assertContains(response, "forms/cs-form-212-pds-revised-2026.xlsx")
         self.assertContains(response, "forms/cs-form-212-work-experience-sheet.docx")
         self.assertContains(response, reverse("applicant-pds-guide"))
@@ -2021,17 +2015,17 @@ class StepByStepApplicantIntakeTests(BaseRecruitmentTestCase):
 
     def start(self, client, position, email, first_name="Pat", last_name="Applicant"):
         mail.outbox.clear()
-        with self.captureOnCommitCallbacks(execute=True):
-            return client.post(
-                reverse("applicant-intake", kwargs={"pk": position.pk}),
-                {
-                    "first_name": first_name,
-                    "last_name": last_name,
-                    "email": email,
-                    "phone": "09171234567",
-                    "privacy_consent": "on",
-                },
-            )
+        return self.post_portal_intake(
+            client,
+            position,
+            {
+                "first_name": first_name,
+                "last_name": last_name,
+                "email": email,
+                "phone": "09171234567",
+                "privacy_consent": "on",
+            },
+        )
 
     def verified_client(self, email, position=None):
         position = position or self.cos_position
@@ -2085,13 +2079,92 @@ class StepByStepApplicantIntakeTests(BaseRecruitmentTestCase):
         self.assertIn("Keep this email", mail.outbox[0].body)
 
     def test_start_requires_consent(self):
-        response = Client().post(
-            reverse("applicant-intake", kwargs={"pk": self.cos_position.pk}),
+        # Skipping the privacy page: the details page sends the applicant back to it.
+        client = Client()
+        details_url = reverse("applicant-intake-details", kwargs={"pk": self.cos_position.pk})
+        privacy_url = reverse("applicant-intake", kwargs={"pk": self.cos_position.pk})
+        response = client.post(
+            details_url,
             {"first_name": "Pat", "last_name": "A", "email": "c@example.com", "phone": "09171234567"},
         )
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Give your consent to continue.")
+        self.assertRedirects(response, privacy_url, fetch_redirect_response=False)
+        self.assertRedirects(client.get(details_url), privacy_url, fetch_redirect_response=False)
         self.assertFalse(RecruitmentApplication.objects.filter(applicant_email="c@example.com").exists())
+
+        # The privacy page itself will not continue without the box ticked.
+        response = client.post(privacy_url, {})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Tick the box to agree before you continue.")
+        self.assertRedirects(client.get(details_url), privacy_url, fetch_redirect_response=False)
+
+    def test_apply_opens_the_privacy_notice_first(self):
+        # Client fix (December 2026): the first thing after "Apply" is the privacy consent.
+        response = self.client.get(reverse("applicant-intake", kwargs={"pk": self.cos_position.pk}))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "recruitment/applicant_privacy.html")
+        self.assertContains(response, "Before you apply: your privacy")
+        self.assertContains(response, 'name="privacy_consent"')
+        self.assertContains(response, "for 3 years after your application is closed")
+        self.assertNotContains(response, 'name="email"')
+
+    @override_settings(RECORD_RETENTION_YEARS=1)
+    def test_privacy_notice_quotes_the_configured_retention(self):
+        response = self.client.get(reverse("applicant-intake", kwargs={"pk": self.cos_position.pk}))
+        self.assertContains(response, "for 1 year after your application is closed")
+        portal = self.client.get(reverse("applicant-portal"))
+        self.assertContains(portal, "for 1 year after your application is closed")
+
+    def test_portal_footnote_and_emails_state_three_years(self):
+        portal = self.client.get(reverse("applicant-portal"))
+        self.assertContains(portal, "We keep your information for 3 years after your application is closed")
+        self.assertContains(portal, "You will be asked to agree to the full privacy notice when you click Apply.")
+        from recruitment.email_branding import email_branding_context, email_footer_text_lines
+
+        kept = "It is kept for 3 years after your application is closed, then erased."
+        self.assertTrue(any(kept in line for line in email_footer_text_lines()))
+        self.assertIn(kept, email_branding_context()["data_privacy_notice"])
+        self.assertNotIn("data_privacy_notice", email_branding_context("internal"))
+
+    def test_agreement_time_is_saved_on_the_application(self):
+        before = timezone.now()
+        client = Client()
+        self.start(client, self.cos_position, "agreed.time@example.com")
+        application = RecruitmentApplication.objects.get(applicant_email="agreed.time@example.com")
+        self.assertTrue(application.checklist_privacy_consent)
+        self.assertIsNotNone(application.privacy_consent_at)
+        self.assertGreaterEqual(application.privacy_consent_at, before)
+        self.assertLessEqual(application.privacy_consent_at, timezone.now())
+
+        # Coming back to the privacy page shows the box already ticked.
+        response = client.get(reverse("applicant-intake", kwargs={"pk": self.cos_position.pk}))
+        self.assertTrue(response.context["already_agreed"])
+
+    def test_agreeing_for_one_vacancy_does_not_cover_another(self):
+        client = Client()
+        self.agree_to_privacy_notice(client, self.cos_position)
+        self.assertEqual(
+            client.get(reverse("applicant-intake-details", kwargs={"pk": self.cos_position.pk})).status_code,
+            200,
+        )
+        self.assertRedirects(
+            client.get(reverse("applicant-intake-details", kwargs={"pk": self.level1_position.pk})),
+            reverse("applicant-intake", kwargs={"pk": self.level1_position.pk}),
+            fetch_redirect_response=False,
+        )
+
+    def test_closed_vacancy_privacy_and_details_pages_go_back_to_the_list(self):
+        client = Client()
+        self.agree_to_privacy_notice(client, self.level1_position)
+        self.level1_position.closing_date = timezone.localdate() - timedelta(days=1)
+        self.level1_position.save(update_fields=["closing_date", "updated_at"])
+        for name in ("applicant-intake", "applicant-intake-details"):
+            url = reverse(name, kwargs={"pk": self.level1_position.pk})
+            self.assertRedirects(client.get(url), reverse("applicant-portal"), fetch_redirect_response=False)
+            self.assertRedirects(
+                client.post(url, {"privacy_consent": "on"}),
+                reverse("applicant-portal"),
+                fetch_redirect_response=False,
+            )
 
     def test_starting_again_with_someone_elses_email_does_not_change_their_draft(self):
         self.start(Client(), self.cos_position, "owner@example.com", first_name="Maria")
@@ -2445,9 +2518,11 @@ class StepByStepApplicantIntakeTests(BaseRecruitmentTestCase):
     def test_old_one_step_post_cannot_change_someone_elses_draft(self):
         self.start(Client(), self.cos_position, "victim@example.com", first_name="Maria")
         draft = RecruitmentApplication.objects.get(applicant_email="victim@example.com")
+        intruder = Client()
+        self.agree_to_privacy_notice(intruder, self.cos_position)
         with self.captureOnCommitCallbacks(execute=True):
-            Client().post(
-                reverse("applicant-intake", kwargs={"pk": self.cos_position.pk}),
+            intruder.post(
+                reverse("applicant-intake-details", kwargs={"pk": self.cos_position.pk}),
                 {
                     "first_name": "Intruder",
                     "last_name": "Person",
@@ -2660,12 +2735,16 @@ class ApplicantPortalLanguageTests(BaseRecruitmentTestCase):
 
     def test_application_flow_messages_follow_the_language(self):
         client = self.filipino_client()
-        response = client.post(
-            reverse("applicant-intake", kwargs={"pk": self.cos_position.pk}),
-            {"first_name": "", "last_name": "Cruz", "email": "x@example.com", "phone": "09171234567"},
+        response = client.post(reverse("applicant-intake", kwargs={"pk": self.cos_position.pk}), {})
+        self.assertContains(response, "I-tick ang box para sumang-ayon bago magpatuloy.")
+        self.assertContains(response, "Bago ka mag-apply: ang privacy mo")
+        response = self.post_portal_intake(
+            client,
+            self.cos_position,
+            {"first_name": "", "last_name": "Cruz", "email": "x@example.com",
+             "phone": "09171234567", "privacy_consent": "on"},
         )
         self.assertContains(response, "Ilagay ang first name mo.")
-        self.assertContains(response, "Pumayag muna para makapagpatuloy.")
 
         client, application = self.open_portal_draft("tagalog@example.com", client=client)
         page = client.get(reverse("applicant-application", kwargs={"token": application.public_token}))
