@@ -2307,7 +2307,16 @@ class ExamRecordForm(DeferredModelValidationMixin, BootstrapFormMixin, forms.Mod
                     if score_values[field_name] is None and not self.has_error(field_name):
                         self.add_error(field_name, "Enter this required exam score.")
         elif exam_status in {ExamRecord.ExamStatus.WAIVED, ExamRecord.ExamStatus.ABSENT}:
+            # An absent or waived candidate took no exam, so a typed score is refused rather
+            # than quietly dropped (client IT request).
+            status_label = ExamRecord.ExamStatus(exam_status).label
             for field_name in self.SCORE_FIELD_NAMES:
+                if score_values[field_name] is not None and not self.has_error(field_name):
+                    self.add_error(
+                        field_name,
+                        f"This candidate is marked {status_label}, so no score can be given. "
+                        "Clear this score, or change the status to Completed.",
+                    )
                 cleaned_data[field_name] = None
             cleaned_data["valid_from"] = None
             cleaned_data["valid_until"] = None

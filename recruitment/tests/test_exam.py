@@ -99,6 +99,43 @@ class ExamRecordTests(BaseRecruitmentTestCase):
         self.assertIn(ExamRecordForm.SCORE_RANGE_MESSAGE, form.errors["technical_score"])
         self.assertIn(ExamRecordForm.SCORE_RANGE_MESSAGE, form.errors["general_score"])
 
+    def test_exam_form_refuses_a_score_for_an_absent_or_waived_candidate(self):
+        # Client IT request: an absent or waived candidate took no exam, so a score is an error.
+        application = self.make_application(self.level1_position)
+        for status in (ExamRecord.ExamStatus.ABSENT, ExamRecord.ExamStatus.WAIVED):
+            form = ExamRecordForm(
+                data=self.exam_payload(
+                    exam_status=status,
+                    technical_score="80",
+                    general_score="75",
+                    exam_notes="Did not attend.",
+                ),
+                application=application,
+            )
+            self.assertFalse(form.is_valid())
+            label = ExamRecord.ExamStatus(status).label
+            for field_name in ("technical_score", "general_score"):
+                self.assertIn(
+                    f"This candidate is marked {label}, so no score can be given. "
+                    "Clear this score, or change the status to Completed.",
+                    form.errors[field_name],
+                )
+
+    def test_exam_form_accepts_an_absent_candidate_without_scores(self):
+        application = self.make_application(self.level1_position)
+        form = ExamRecordForm(
+            data=self.exam_payload(
+                exam_status=ExamRecord.ExamStatus.ABSENT,
+                technical_score="",
+                general_score="",
+                exam_notes="Did not attend.",
+            ),
+            application=application,
+        )
+        form.is_valid()
+        self.assertNotIn("technical_score", form.errors)
+        self.assertNotIn("general_score", form.errors)
+
     def test_current_handler_can_create_update_and_finalize_exam_record(self):
         application = self.make_application(self.level1_position)
         self.verify_application_for_submission(application)
@@ -733,6 +770,57 @@ class BatchExamTests(BatchExamHelpers, BaseRecruitmentTestCase):
         self.assertEqual(response.status_code, 200)
         first.refresh_from_db()
         self.assertEqual(first.status, RecruitmentApplication.Status.HRMPSB_REVIEW)
+
+    def test_batch_exam_refuses_scores_for_an_absent_or_waived_candidate(self):
+        # Client IT request: the console refuses the score instead of quietly dropping it,
+        # and nothing in the batch is saved.
+        first, second = self._two_qualified(self.level1_position)
+        with self.captureOnCommitCallbacks(execute=True):
+            save_vacancy_exam_schedule(self.level1_position, self.secretariat, self._schedule_payload())
+        client = Client()
+        self.force_login_with_mfa(client, self.secretariat)
+        console_url = reverse("vacancy-batch-exam", args=[self.level1_position.pk])
+        for outcome, label in (("absent", "Absent"), ("waived", "Waived")):
+            response = client.post(
+                console_url,
+                {
+                    "operation": "save_scores",
+                    f"outcome_{first.case.id}": outcome,
+                    f"notes_{first.case.id}": "Did not attend.",
+                    f"general_score_{first.case.id}": "90",
+                    f"technical_score_{first.case.id}": "",
+                    f"general_score_{second.case.id}": "70",
+                    f"technical_score_{second.case.id}": "60",
+                },
+                follow=True,
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(
+                response,
+                f"{first.reference_label} is marked {label}, so no score can be given.",
+            )
+            self.assertFalse(ExamRecord.objects.filter(application__in=[first, second]).exists())
+
+    def test_batch_exam_saves_an_absent_candidate_without_scores(self):
+        first, second = self._two_qualified(self.level1_position)
+        with self.captureOnCommitCallbacks(execute=True):
+            save_vacancy_exam_schedule(self.level1_position, self.secretariat, self._schedule_payload())
+        client = Client()
+        self.force_login_with_mfa(client, self.secretariat)
+        response = client.post(
+            reverse("vacancy-batch-exam", args=[self.level1_position.pk]),
+            {
+                "operation": "save_scores",
+                f"outcome_{first.case.id}": "absent",
+                f"notes_{first.case.id}": "Did not attend.",
+                f"general_score_{second.case.id}": "70",
+                f"technical_score_{second.case.id}": "60",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        record = ExamRecord.objects.get(application=first)
+        self.assertEqual(record.exam_status, ExamRecord.ExamStatus.ABSENT)
+        self.assertIsNone(record.general_score)
 
     def test_batch_exam_preserves_and_renders_its_validity_window_on_finalize(self):
         first, second = self._two_qualified(self.level1_position)

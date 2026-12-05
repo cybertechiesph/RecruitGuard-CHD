@@ -510,6 +510,13 @@ reviewer can see the disposition at a glance without scrolling to step 2.
             condCompleted.hidden = !showCompleted;
             condCompleted.classList.toggle("is-visible", showCompleted);
         }
+        /* An absent or waived candidate has no score: lock and clear the score boxes
+           (the server refuses a score for them too). */
+        var noScore = v === "waived" || v === "absent";
+        scoreInputs.forEach(function (input) {
+            input.disabled = noScore;
+            if (noScore) { input.value = ""; }
+        });
         if (condRemarks) {
             var showRemarks = v === "waived" || v === "absent";
             condRemarks.hidden = !showRemarks;

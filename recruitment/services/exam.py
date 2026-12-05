@@ -785,6 +785,21 @@ def save_vacancy_exam_scores(
     # record's full validation, so without this a 101 was stored and "abc" crashed the page.
     for application in pool:
         row = scores_by_case_id.get(application.case.id) or {}
+        # An absent or waived candidate took no exam, so a typed score is refused rather than
+        # quietly dropped (client IT request).
+        posted_outcome = row.get("exam_status") or ""
+        if not posted_outcome:
+            existing = get_exam_record(application)
+            posted_outcome = existing.exam_status if existing else ""
+        if posted_outcome in {ExamRecord.ExamStatus.ABSENT, ExamRecord.ExamStatus.WAIVED}:
+            if any(row.get(key) not in (None, "") for key in ("general_score", "technical_score")):
+                outcome_label = ExamRecord.ExamStatus(posted_outcome).label
+                raise ValueError(
+                    f"{application.reference_label} is marked {outcome_label}, so no score can be "
+                    "given. Clear the General Ability and Technical scores, or change the outcome "
+                    "to Completed."
+                )
+            continue
         for key, label in (("general_score", "General Ability"), ("technical_score", "Technical")):
             raw = row.get(key)
             if raw in (None, ""):
