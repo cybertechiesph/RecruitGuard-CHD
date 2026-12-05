@@ -427,8 +427,7 @@ class DisplayComfortTests(BaseRecruitmentTestCase):
         from django.template.loader import get_template
 
         for name in (
-            "recruitment/car_print.html",
-            "recruitment/car_filing_copy.html",
+            "recruitment/car_sheet.html",
             "recruitment/interview_rating_sheet_print.html",
             "recruitment/audit_report_print.html",
         ):

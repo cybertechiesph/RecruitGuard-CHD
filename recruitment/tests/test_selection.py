@@ -2276,10 +2276,9 @@ class DeliberationDecisionSupportTests(BaseRecruitmentTestCase):
         self.assertEqual(print_response.status_code, 200)
         self.assertContains(print_response, "Board recommendation: none")
         self.assertContains(print_response, "No candidate met the board&#x27;s full expectations.")
-        self.assertContains(
-            print_response,
-            report.deliberated_on.strftime("%B %d, %Y"),
-        )
+        deliberated = report.deliberated_on
+        deliberated_label = f"{deliberated:%B} {deliberated.day}, {deliberated.year}"
+        self.assertContains(print_response, f"Date of Deliberation: <span>{deliberated_label}</span>")
 
         filing_client = Client()
         self.force_login_with_mfa(filing_client, self.secretariat)
@@ -2288,10 +2287,7 @@ class DeliberationDecisionSupportTests(BaseRecruitmentTestCase):
         )
         self.assertEqual(filing_response.status_code, 200)
         self.assertContains(filing_response, "Board recommendation: none")
-        self.assertContains(
-            filing_response,
-            report.deliberated_on.strftime("%B %d, %Y"),
-        )
+        self.assertContains(filing_response, f"Date of Deliberation: <span>{deliberated_label}</span>")
 
         with self.captureOnCommitCallbacks(execute=True):
             selection = record_final_selection(
@@ -2514,13 +2510,17 @@ class DeliberationDecisionSupportTests(BaseRecruitmentTestCase):
             )
         self.assertEqual(filing_response.status_code, 200)
         self.assertEqual(filing_response.context["weights"].exam_weight, Decimal("20.00"))
-        self.assertContains(filing_response, "this CAR version was finalized")
-        for row in filing_response.context["filing_rows"]:
-            expected_eps = (row["item"].ete_rating * Decimal("0.40")).quantize(
+        self.assertContains(filing_response, "Final CAR, version 1")
+        candidates = filing_response.context["sheet"]["candidates"]
+        self.assertTrue(candidates)
+        for row in candidates:
+            # EPS is worked out with the split the CAR was finalized on (40%), not the vacancy's
+            # corrected split (50%).
+            expected_eps = (row["values"]["ete_rating"] * Decimal("0.40")).quantize(
                 Decimal("0.01"),
                 rounding=ROUND_HALF_UP,
             )
-            self.assertEqual(row["eps"], expected_eps)
+            self.assertEqual(row["ete_eps"], str(expected_eps))
 
         pre_snapshot = dict(report.consolidated_snapshot)
         pre_snapshot.pop("assessment_weights")

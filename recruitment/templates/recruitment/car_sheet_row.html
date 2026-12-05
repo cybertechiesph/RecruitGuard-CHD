@@ -1,0 +1,15 @@
+<tr>
+    <td class="rankcol">{{ row.rank }}</td>
+    <td class="name first">{{ row.name }}</td>
+    <td>{{ row.ete_rating }}</td>
+    <td class="b">{{ row.ete_eps }}</td>
+    <td>{{ row.exam_general }}</td>
+    <td>{{ row.exam_technical }}</td>
+    <td class="b">{{ row.exam_rating }}</td>
+    <td class="b">{{ row.exam_eps }}</td>
+    {% for score in row.interview_scores %}<td>{{ score }}</td>{% endfor %}
+    <td class="b">{{ row.interview_average }}</td>
+    <td class="b">{{ row.interview_eps }}</td>
+    <td class="b">{{ row.overall }}</td>
+    <td class="remarks last">{{ row.remarks }}</td>
+</tr>

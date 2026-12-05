@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparative Assessment — {{ entry.job_code }}</title>
+{% comment %}
+The Comparative Assessment Report in the office's own layout (client request, December 2026:
+"it should look exactly like the excel template"). One page for both doors: the case's
+"Print CAR" (names follow the Office Policy) and the Secretariat's official filing copy (always
+named). The rows, the headings and the signature captions follow the office's template; the
+same sheet is offered as that Excel file (?format=xlsx).
+
+Every applicant of the vacancy is listed: the ranked candidates first, then everyone else with
+the scores they reached and a remark saying why they are not ranked.
+{% endcomment %}
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0; padding: 24px; background: #eef1f4; color: #000;
+        font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.3;
+    }
+    .toolbar {
+        max-width: 1320px; margin: 0 auto 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    }
+    .toolbar button, .toolbar a {
+        font: 600 14px Arial, Helvetica, sans-serif; padding: 8px 18px; border-radius: 6px; cursor: pointer;
+        text-decoration: none; border: 1px solid #1e5c2d; background: #fff; color: #1e5c2d;
+    }
+    .toolbar button { background: #1e5c2d; color: #fff; }
+    .toolbar .toolbar-note { color: #4b5563; font-size: 13px; }
+    .page {
+        position: relative; max-width: 1320px; margin: 0 auto; background: #fff;
+        padding: 26px 30px 22px; border: 1px solid #d7dde3;
+        /* A sheet this wide scrolls sideways in a narrow window instead of squeezing its figures. */
+        min-width: 1200px;
+    }
+    .draft-stamp {
+        position: absolute; top: 22px; right: 30px; border: 2px solid #92400e; color: #92400e;
+        padding: 2px 10px; font-weight: 700; font-size: 12px; letter-spacing: 0.1em;
+    }
+    .car-title, .car-subtitle { text-align: center; font-weight: 700; font-size: 20px; margin: 0; }
+    .car-subtitle { font-style: italic; margin-bottom: 14px; }
+
+    table.head { width: 100%; border-collapse: collapse; table-layout: fixed; font-weight: 700; font-size: 14px; }
+    table.head td { padding: 3px 4px; vertical-align: bottom; }
+    table.head td.fill { border-bottom: 1px solid #000; }
+    table.head td.qs-text { font-weight: 400; font-size: 13px; vertical-align: top; }
+    table.head td.qs-label { vertical-align: top; }
+
+    table.car { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 12px; }
+    table.car th, table.car td {
+        border: 1px solid #000; padding: 3px; text-align: center; vertical-align: middle;
+    }
+    table.car th { font-weight: 700; font-size: 11px; }
+    table.car thead tr.h1 th { border-top: 3px double #000; font-size: 12px; }
+    table.car thead tr.h1 th.overall { font-size: 10px; padding: 3px 2px; white-space: nowrap; }
+    table.car thead tr.h1 th.name-head { font-size: 13px; border-bottom: 0; }
+    table.car thead tr.h2 th.name-sub { border-top: 0; }
+    table.car .first { border-left: 3px double #000; }
+    table.car .last { border-right: 3px double #000; }
+    table.car .rankcol { border: 0; font-size: 9px; font-weight: 400; text-align: left; }
+    /* Figures never break across lines; names and remarks wrap. */
+    table.car tbody td { height: 44px; font-size: 13px; white-space: nowrap; }
+    table.car tbody td.name, table.car tbody td.remarks { white-space: normal; overflow-wrap: anywhere; }
+    table.car tbody td.name { text-align: left; }
+    table.car tbody td.b { font-weight: 700; }
+    table.car tbody td.remarks { text-align: left; font-weight: 700; font-size: 10px; }
+    table.car tbody tr.others-heading td { height: auto; text-align: left; font-weight: 700; font-style: italic; font-size: 12px; padding: 5px 6px; }
+
+    .notes { margin: 8px 0 0; font-size: 11px; font-style: italic; }
+    .notes p { margin: 2px 0; }
+
+    .foot { margin-top: 12px; font-size: 12px; padding-left: 1.8%; }
+    .foot-row { display: grid; grid-template-columns: 23% 26.5% 50.5%; }
+    .foot .italic { font-style: italic; }
+    .foot .signer { margin-top: 30px; font-weight: 700; min-height: 15px; }
+    .foot .caption { font-style: italic; font-size: 13px; }
+    .foot .legend { padding-top: 2px; }
+    .foot .legend div { margin-bottom: 2px; }
+    .foot .rated { margin-top: 16px; }
+    .foot .captions { margin-top: 34px; }
+    .foot .dates { margin-top: 26px; font-style: italic; }
+    .foot .dates span { font-style: normal; }
+    .print-meta { margin-top: 14px; font-size: 10px; color: #6b7280; border-top: 1px solid #e5e9ed; padding-top: 6px; }
+
+    @page {
+        size: landscape;
+        margin: 10mm 10mm 12mm;
+        @bottom-center { content: "Page " counter(page) " of " counter(pages); font: 9px Arial, Helvetica, sans-serif; }
+    }
+    @media print {
+        body { background: #fff; padding: 0; }
+        .toolbar { display: none; }
+        .page { border: 0; max-width: none; min-width: 0; padding: 0; }
+        .draft-stamp { top: 0; right: 0; }
+        table.car thead { display: table-header-group; }
+        table.car tbody tr { break-inside: avoid; }
+        .foot { break-inside: avoid; }
+
+        /* Paper sizes: a landscape page is about 980 to 1,050 pixels wide (Letter to A4), so the
+           sheet shrinks the way the office's template does when it prints on one page. */
+        body { font-size: 10px; }
+        .car-title, .car-subtitle { font-size: 16px; }
+        .car-subtitle { margin-bottom: 8px; }
+        table.head { font-size: 12px; }
+        table.head td { padding: 2px 4px; }
+        table.head td.qs-text { font-size: 11px; }
+        table.car { margin-top: 8px; }
+        table.car th, table.car td { padding: 2px; }
+        table.car th { font-size: 9px; }
+        table.car thead tr.h1 th { font-size: 9.5px; }
+        table.car thead tr.h1 th.name-head { font-size: 12px; }
+        table.car thead tr.h1 th.overall { font-size: 8px; padding: 2px 1px; }
+        table.car .rankcol { font-size: 7px; }
+        table.car tbody td { height: 34px; font-size: 11px; }
+        table.car tbody td.remarks { font-size: 8.5px; }
+        table.car tbody tr.others-heading td { font-size: 10px; padding: 3px 4px; }
+        .notes { margin-top: 5px; font-size: 9.5px; }
+        .foot { margin-top: 8px; font-size: 10px; }
+        .foot .signer { margin-top: 18px; }
+        .foot .caption { font-size: 11px; }
+        .foot .rated { margin-top: 12px; }
+        .foot .captions { margin-top: 30px; }
+        .foot .dates { margin-top: 20px; }
+        .print-meta { margin-top: 10px; font-size: 8px; padding-top: 4px; }
+    }
+</style>
+</head>
+<body>
+    <div class="toolbar">
+        <button type="button" onclick="window.print()">Print</button>
+        <a href="?format=xlsx">Download as Excel</a>
+        <a href="{{ back_url }}">&larr; {{ back_label }}</a>
+        <span class="toolbar-note">
+            {% if filing_copy %}Official filing copy, with names, for signing and filing.{% endif %}
+            {{ sheet.applicant_count }} applicant{{ sheet.applicant_count|pluralize }}, {{ sheet.candidates|length }} ranked.
+        </span>
+    </div>
+
+    <div class="page">
+        {% if not facts.is_finalized %}<div class="draft-stamp">DRAFT — NOT FINAL</div>{% endif %}
+        <p class="car-title">COMPARATIVE ASSESSMENT</p>
+        <p class="car-subtitle">PROMOTION AND SELECTION BOARD</p>
+
+        <table class="head">
+            <colgroup>
+                <col style="width:18%"><col style="width:27%"><col style="width:4%"><col style="width:11%"><col style="width:40%">
+            </colgroup>
+            <tr><td colspan="5">Qualification Standard:</td></tr>
+            {% with standards=sheet.qualification_standards %}
+            <tr>
+                <td>Position</td><td class="fill">{{ sheet.position.title }}</td><td></td>
+                {% if sheet.qualification_text %}
+                    <td class="qs-label">Standards</td><td class="qs-text" rowspan="4">{{ sheet.qualification_text|linebreaksbr }}</td>
+                {% else %}
+                    <td class="qs-label">{{ standards.0.0 }}</td><td class="qs-text">{{ standards.0.1 }}</td>
+                {% endif %}
+            </tr>
+            <tr>
+                <td>Salary Grade</td><td class="fill">{{ sheet.position.salary_grade }}</td><td></td>
+                {% if not sheet.qualification_text %}<td class="qs-label">{{ standards.1.0 }}</td><td class="qs-text">{{ standards.1.1 }}</td>{% else %}<td></td>{% endif %}
+            </tr>
+            <tr>
+                <td>Level</td><td class="fill">{{ sheet.position.level }}</td><td></td>
+                {% if not sheet.qualification_text %}<td class="qs-label">{{ standards.2.0 }}</td><td class="qs-text">{{ standards.2.1 }}</td>{% else %}<td></td>{% endif %}
+            </tr>
+            <tr>
+                <td>Plantilla Item number</td><td>{{ sheet.position.item_number }}</td><td></td>
+                {% if not sheet.qualification_text %}<td class="qs-label">{{ standards.3.0 }}</td><td class="qs-text">{{ standards.3.1 }}</td>{% else %}<td></td>{% endif %}
+            </tr>
+            {% endwith %}
+        </table>
+
+        <table class="car">
+            <colgroup>
+                {% for width in sheet.column_percentages %}<col style="width:{{ width }}">{% endfor %}
+            </colgroup>
+            <thead>
+                <tr class="h1">
+                    <th class="rankcol"></th>
+                    <th class="name-head first">CANDIDATES</th>
+                    <th colspan="2">{{ sheet.headings.ete }}</th>
+                    <th colspan="4">{{ sheet.headings.exam }}</th>
+                    <th colspan="{{ sheet.rater_columns|add:2 }}">{{ sheet.headings.interview }}</th>
+                    <th rowspan="2" class="overall">OVERALL</th>
+                    <th rowspan="2" class="last">Remarks</th>
+                </tr>
+                <tr class="h2">
+                    <th class="rankcol"></th>
+                    <th class="name-sub first">(Surname, First Name MI)</th>
+                    <th>Rating</th>
+                    <th>EPS</th>
+                    <th>{{ sheet.headings.exam_general }}</th>
+                    <th>{{ sheet.headings.exam_technical }}</th>
+                    <th>Rating</th>
+                    <th>EPS</th>
+                    {% for number in sheet.rater_numbers %}<th>{{ number }}</th>{% endfor %}
+                    <th>AVE</th>
+                    <th>EPS</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in sheet.candidates %}{% include "recruitment/car_sheet_row.html" %}{% endfor %}
+                {% if sheet.others %}
+                <tr class="others-heading">
+                    <td class="rankcol"></td>
+                    <td class="first last" colspan="{{ sheet.rater_columns|add:11 }}">{{ sheet.others_heading }}</td>
+                </tr>
+                {% for row in sheet.others %}{% include "recruitment/car_sheet_row.html" %}{% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+
+        {% if facts.notes or sheet.sheet_notes %}
+        <div class="notes">
+            {% for line in facts.notes %}<p>{{ line|linebreaksbr }}</p>{% endfor %}
+            {% for line in sheet.sheet_notes %}<p>{{ line }}</p>{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="foot">
+            <div class="foot-row">
+                <div>
+                    <div>Prepared by:</div>
+                    <div class="signer">{{ facts.prepared_by }}</div>
+                    <div class="caption">Secretariat</div>
+                </div>
+                <div></div>
+                <div class="legend">
+                    <div><b><i>EPS:</i></b> <i>Equivalent Point Score</i></div>
+                    <div><b><i>ETE:</i></b> <i>Education, Training and Experience</i></div>
+                    {% if sheet.rater_key_text %}<div><b><i>Raters:</i></b> <i>{{ sheet.rater_key_text }}</i></div>{% endif %}
+                </div>
+            </div>
+            <div class="rated italic">Rated by:</div>
+            {% for captions in sheet.rated_by_captions %}
+            <div class="foot-row captions">
+                {% for caption in captions %}<div class="caption">{{ caption }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+            <div class="dates">
+                <div>Date of Interview: <span>{{ sheet.interview_dates }}</span></div>
+                <div>Date of Deliberation: <span>{{ facts.deliberated_on }}</span></div>
+            </div>
+        </div>
+
+        <div class="print-meta">
+            {{ facts.version_label }}{% if report.members_present %}; {{ report.members_present }} HRMPSB members present{% endif %}.
+            Printed by {{ printed_by.get_full_name }} on {{ printed_at|date:"F j, Y g:i A" }} from the
+            DOH–CHD CALABARZON Recruitment Portal. Opening or downloading this sheet is recorded in the audit log.
+        </div>
+    </div>
+</body>
+</html>

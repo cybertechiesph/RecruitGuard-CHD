@@ -1,13 +1,14 @@
 """Deliberation and the Comparative Assessment Report: the form, print view and filing copy.
 """
 
-from decimal import ROUND_HALF_UP, Decimal
-
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 from django.views import View
 
 from .. import blinding
@@ -15,6 +16,12 @@ from ..forms import ComparativeAssessmentReportForm, DeliberationRecordForm
 from ..models import AuditLog, PositionPosting, RecruitmentApplication
 from ..permissions import WorkflowProcessorRequiredMixin
 from ..services import (
+    XLSX_CONTENT_TYPE,
+    build_car_workbook,
+    car_sheet_display,
+    car_sheet_facts,
+    car_sheet_for_report,
+    record_audit_event,
     record_system_audit_event,
     application_has_finalized_applicant_pool,
     application_requires_finalized_applicant_pool,
@@ -22,7 +29,6 @@ from ..services import (
     autosave_comparative_assessment_report_notes,
     generate_comparative_assessment_report,
     get_comparative_assessment_report,
-    get_comparative_assessment_report_items_for_report,
     get_entry_finalized_car,
     user_can_generate_entry_car_filing_copy,
     get_applicant_pool_finalization_block_message,
@@ -35,9 +41,74 @@ from ..services import (
 from .common import _autosave_response, _is_autosave_request
 
 
+def _car_sheet_response(request, *, report, named, application, back_url, back_label, filing_copy):
+    """The CAR sheet as a printout, or as the office's Excel template filled in
+    (``?format=xlsx``). Both are recorded in the audit log: the sheet names every applicant of
+    the vacancy."""
+    entry = report.recruitment_entry
+    sheet = car_sheet_display(car_sheet_for_report(report), named=named)
+    facts = car_sheet_facts(report)
+    as_excel = request.GET.get("format") == "xlsx"
+    copy_name = "official CAR filing copy" if filing_copy else "Comparative Assessment Report"
+    if as_excel:
+        description = f"Downloaded the {copy_name} for {entry.job_code} as an Excel file."
+    elif filing_copy:
+        description = f"Generated the official CAR filing copy (named) for {entry.job_code}."
+    else:
+        description = f"Opened the Comparative Assessment Report for {entry.job_code} for printing."
+    metadata = {
+        "report_id": report.id,
+        "report_version": report.version_number,
+        "entry_id": entry.id,
+        "entry_code": entry.job_code,
+        "candidate_count": len(sheet["candidates"]),
+        "applicant_count": sheet["applicant_count"],
+        "blinded": not named,
+        "format": "xlsx" if as_excel else "print",
+    }
+    if application is not None:
+        record_audit_event(
+            application=application,
+            actor=request.user,
+            action=AuditLog.Action.EXPORT_GENERATED,
+            description=description,
+            metadata=metadata,
+        )
+    else:
+        record_system_audit_event(
+            actor=request.user,
+            action=AuditLog.Action.EXPORT_GENERATED,
+            description=description,
+            metadata=metadata,
+        )
+    if as_excel:
+        response = HttpResponse(build_car_workbook(sheet, facts), content_type=XLSX_CONTENT_TYPE)
+        state = f"v{report.official_version}" if report.is_finalized else f"draft-{report.version_number}"
+        filename = f"{slugify(entry.job_code) or 'vacancy'}-comparative-assessment-{state}.xlsx"
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
+    return render(
+        request,
+        "recruitment/car_sheet.html",
+        {
+            "entry": entry,
+            "report": report,
+            "sheet": sheet,
+            "facts": facts,
+            "weights": report.assessment_weights_for_display,
+            "filing_copy": filing_copy,
+            "back_url": back_url,
+            "back_label": back_label,
+            "printed_by": request.user,
+            "printed_at": timezone.now(),
+        },
+    )
+
+
 class ComparativeAssessmentPrintView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View):
-    """REV-E: print-tailored Comparative Assessment Report. Blinded per REV-B —
-    rows carry candidate codes only, never names or case numbers."""
+    """REV-E: the printable Comparative Assessment Report, in the office's own layout with every
+    applicant of the vacancy (client request, December 2026). Names follow the Office Policy:
+    candidate codes while names are hidden, since every role opens this copy."""
 
     def get(self, request, pk):
         application = get_object_or_404(RecruitmentApplication, pk=pk)
@@ -49,36 +120,22 @@ class ComparativeAssessmentPrintView(LoginRequiredMixin, WorkflowProcessorRequir
         if report is None:
             messages.error(request, "No comparative assessment report exists for this case yet.")
             return redirect("application-detail", pk=application.pk)
-        items = list(get_comparative_assessment_report_items_for_report(report))
-        for item in items:
-            item.candidate_label = blinding.shared_label(item.application)
-        return render(
+        return _car_sheet_response(
             request,
-            "recruitment/car_print.html",
-            {
-                "application": application,
-                "entry": application.position,
-                "report": report,
-                "items": items,
-                "weights": report.assessment_weights_for_display,
-                "printed_by": request.user,
-                "printed_at": timezone.now(),
-            },
+            report=report,
+            named=not blinding.applicant_names_hidden(),
+            application=application,
+            back_url=f"{reverse('application-detail', args=[application.pk])}?tab=deliberation",
+            back_label="Back to case",
+            filing_copy=False,
         )
 
 
 class ComparativeAssessmentFilingCopyView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View):
-    """N1: the office's official filing copy of the finalized CAR.
-
-    The signed hard copy is still required, and the Secretariat has been re-typing this
-    exact sheet by hand. Generated here in the office's own one-page layout — QS block on
-    its face, candidates by name, per-component columns, Remarks, wet-ink signature blocks,
-    Date of Interview / Date of Deliberation.
-
-    Deliberately named. The on-screen CAR and the deliberation print stay blinded (REV-B)
-    because that is what the board deliberates against; this is the copy that gets signed
-    and filed, so it must identify people. Secretariat-only, and the generation is recorded
-    as an export in the case audit trail."""
+    """N1: the office's official filing copy of the finalized CAR, the copy that gets signed
+    and filed. Always named, even while the Office Policy hides names elsewhere, because a
+    signed record must identify people. Secretariat-only (the role that prepares the CAR), and
+    every copy is recorded as an export in the audit log."""
 
     def get(self, request, pk):
         entry = get_object_or_404(PositionPosting, pk=pk)
@@ -91,55 +148,14 @@ class ComparativeAssessmentFilingCopyView(LoginRequiredMixin, WorkflowProcessorR
                 "The filing copy is generated from the finalized CAR — finalize it first.",
             )
             return redirect("recruitment-entry-list")
-        weights = report.assessment_weights_for_display
-        rows = []
-        for item in get_comparative_assessment_report_items_for_report(report):
-            candidate = item.application
-            eps = None
-            if item.ete_rating is not None:
-                eps = (item.ete_rating * weights.ete_fraction).quantize(
-                    Decimal("0.01"), rounding=ROUND_HALF_UP
-                )
-            rows.append(
-                {
-                    "item": item,
-                    # The office writes candidates as "Surname, First Name MI".
-                    "filing_name": (
-                        f"{candidate.applicant_last_name}, "
-                        f"{candidate.applicant_first_name}".strip(", ")
-                    ),
-                    "eps": eps,
-                    "is_recommended": item.recruitment_case_id == report.recommended_case_id,
-                }
-            )
-        record_system_audit_event(
-            actor=request.user,
-            action=AuditLog.Action.EXPORT_GENERATED,
-            description=(
-                f"Generated the official CAR filing copy (named) for {entry.job_code}."
-            ),
-            metadata={
-                "report_id": report.id,
-                "report_version": report.version_number,
-                "entry_id": entry.id,
-                "entry_code": entry.job_code,
-                "candidate_count": len(rows),
-                "blinded": False,
-            },
-        )
-        return render(
+        return _car_sheet_response(
             request,
-            "recruitment/car_filing_copy.html",
-            {
-                "entry": entry,
-                "reference": entry.position_reference,
-                "report": report,
-                "items": [row["item"] for row in rows],
-                "filing_rows": rows,
-                "weights": weights,
-                "printed_by": request.user,
-                "printed_at": timezone.now(),
-            },
+            report=report,
+            named=True,
+            application=None,
+            back_url=reverse("recruitment-entry-list"),
+            back_label="Back to vacancies",
+            filing_copy=True,
         )
 
 

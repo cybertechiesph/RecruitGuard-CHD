@@ -512,3 +512,14 @@ vacancy_uses_cos_selection_rounds
 verify_application_otp
 verify_internal_email_change_request
 verify_internal_mfa_challenge
+build_car_sheet
+candidate_entries_from_rows
+candidate_entries_from_items
+car_sheet_for_report
+car_report_facts
+car_version_label
+car_sheet_facts
+car_sheet_display
+build_car_workbook
+build_car_pdf
+XLSX_CONTENT_TYPE

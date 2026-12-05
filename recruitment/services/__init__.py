@@ -362,6 +362,19 @@ from .car import (
     get_car_candidate_fact_rows,
     build_ete_source_facts_snapshot,
 )
+from .car_sheet import (
+    build_car_sheet,
+    candidate_entries_from_rows,
+    candidate_entries_from_items,
+    car_sheet_for_report,
+    car_report_facts,
+    car_version_label,
+    car_sheet_facts,
+    car_sheet_display,
+    build_car_workbook,
+    build_car_pdf,
+    XLSX_CONTENT_TYPE,
+)
 from .selection import (
     DELIBERATION_STAGES_BY_BRANCH,
     DELIBERATION_ROLES_BY_BRANCH,

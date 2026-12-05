@@ -24,6 +24,7 @@ from ..models import (
 )
 from . import (
     audit,
+    car_sheet,
     case_notices,
     clock,
     common,
@@ -829,6 +830,7 @@ def generate_comparative_assessment_report(application, actor, cleaned_data, fin
             review_stage,
             assessment_weights=assessment_weights,
         )
+        recommended_case_id, recommends_none, recommendation_notes = None, False, ""
     latest_report = get_comparative_assessment_report(
         application,
         stage=review_stage,
@@ -882,14 +884,41 @@ def generate_comparative_assessment_report(application, actor, cleaned_data, fin
             for row in candidate_rows
         ],
     }
-
+    # Client request (December 2026): the CAR lists every applicant of the vacancy in the
+    # office's own layout. The sheet is stored with the report so later copies show what the
+    # board had.
+    sheet = car_sheet.build_car_sheet(
+        application.position,
+        car_sheet.candidate_entries_from_rows(candidate_rows),
+        assessment_weights,
+        recommended_case_id=recommended_case_id,
+    )
+    consolidated_snapshot["sheet"] = sheet
+    consolidated_snapshot["applicant_count"] = len(sheet["candidates"]) + len(sheet["others"])
+    official_version = (
+        ComparativeAssessmentReport.objects.filter(
+            recruitment_entry=application.position,
+            review_stage=review_stage,
+            is_finalized=True,
+        ).count()
+        + 1
+    )
     pdf_bytes = evidence_vault._build_comparative_assessment_report_pdf(
         application=application,
-        actor=actor,
-        candidate_rows=candidate_rows,
-        generation_number=version_number,
-        summary_notes=cleaned_data["summary_notes"],
-        assessment_weights=assessment_weights,
+        sheet=sheet,
+        facts=car_sheet.car_report_facts(
+            is_finalized=finalize,
+            version_label=car_sheet.car_version_label(
+                is_finalized=finalize,
+                official_version=official_version,
+                version_number=version_number,
+            ),
+            prepared_by=actor.get_full_name(),
+            deliberated_on=cleaned_data.get("deliberated_on") if finalize else None,
+            recommends_none=recommends_none,
+            recommendation_notes=recommendation_notes,
+            summary_notes=cleaned_data["summary_notes"],
+        ),
     )
     evidence = evidence_vault.store_generated_evidence_item(
         application=application,

@@ -6,7 +6,6 @@ report.
 import csv
 import hashlib
 import json
-import logging
 import os
 import textwrap
 import uuid
@@ -41,10 +40,7 @@ from ..upload_validation import (
     clamp_original_filename,
     validate_applicant_document_upload,
 )
-from . import access, audit, car, common, completion, intake, routing, selection
-
-
-logger = logging.getLogger("recruitment.services")
+from . import access, audit, car_sheet, common, completion, intake, routing, selection
 
 
 ARTIFACT_TYPE_WORKFLOW_EVIDENCE = "workflow_evidence"
@@ -1215,67 +1211,14 @@ def _render_application_receipt_pdf(application, *, generated_at=None):
     return buffer.getvalue()
 
 
-def _build_comparative_assessment_report_pdf(
-    application,
-    actor,
-    candidate_rows,
-    generation_number,
-    summary_notes,
-    assessment_weights,
-):
-    lines = [
-        "DOH-CHD CALABARZON Comparative Assessment Report",
-        f"Vacancy: {application.position.title} [{application.position.job_code}]",
-        f"Branch: {application.position.get_branch_display()}",
-        f"Workflow Stage: {application.case.get_current_stage_display()}",
-        f"Prepared By: {actor}",
-        f"Prepared At: {timezone.now():%Y-%m-%d %H:%M}",
-        f"Generation Version: {generation_number}",
-        f"Preliminary ranking based on: {car._assessment_weight_display(application.position, assessment_weights) or 'Not available'}",
-        "",
-        "Ranked Candidates",
-    ]
-    if summary_notes:
-        lines.extend(["Summary Notes:", summary_notes, ""])
-    names_hidden = blinding.applicant_names_hidden()
-    for row in candidate_rows:
-        candidate_code = row["application"].candidate_code
-        if not names_hidden:
-            # The Office Policy shows names (the default): the filed sheet names the applicant.
-            candidate_code = row["application"].applicant_display_name
-        elif not candidate_code:
-            logger.warning(
-                "CAR artifact candidate application_id=%s has no candidate code; using fallback.",
-                row["application"].pk,
-            )
-            candidate_code = "C-??"
-        lines.extend(
-            [
-                (
-                    # SL-08: the archived sheet says "tied" in words, so the equal score and
-                    # the equal rank both survive in the filed copy.
-                    f"Final Rank {row['rank_order'] or 'Unranked'}"
-                    f"{' (tied)' if row.get('is_tied') else ''} | "
-                    f"Preliminary Rank {row['preliminary_rank_order'] or 'N/A'} | "
-                    f"{candidate_code}"
-                ),
-                (
-                    f"Document Review: {row['qualification_outcome'] or 'N/A'} "
-                    f"({row['document_review_score'] or 'N/A'}) | "
-                    f"Exam: {row['exam_status'] or 'N/A'} ({row['exam_score'] or 'N/A'}) | "
-                    f"Interview Avg: {row['interview_average_score'] or 'N/A'}"
-                ),
-                f"Preliminary Assessment Score: {common._decimal_string(row['assessment_score']) or 'N/A'}",
-                f"Exam Components: {row.get('exam_components') or 'N/A'}",
-                f"HRMPSB Recommendation: {row.get('recommendation') or 'N/A'}",
-                row["decision_support_summary"] or "No decision-support summary recorded.",
-                f"Ranking Notes: {row['ranking_notes'] or 'N/A'}",
-                "",
-            ]
-        )
-    return _build_pdf_document(
-        "DOH-CHD CALABARZON Comparative Assessment Report",
-        lines,
+def _build_comparative_assessment_report_pdf(application, sheet, facts):
+    """The CAR file kept in Secured Files: the full sheet in the office's layout (client
+    request, December 2026). Names follow the Office Policy: candidate codes while names are
+    hidden, as on every copy all roles share."""
+    display = car_sheet.car_sheet_display(sheet, named=not blinding.applicant_names_hidden())
+    return car_sheet.build_car_pdf(
+        display,
+        facts,
         document_title=f"{application.position.job_code} Comparative Assessment Report",
     )
 
