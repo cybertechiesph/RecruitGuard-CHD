@@ -1,5 +1,5 @@
-"""Round F3: Position References — the administrator adds and edits the references every
-vacancy is built on; nothing is deleted, a reference is retired instead
+"""Round F3: Position References — the HR office (Secretariat, HRM Chief) and the administrator
+add and edit the references every vacancy is built on; nothing is deleted, a reference is retired instead
 (docs/admin-area-rebuild-plan.md section 4.7).
 """
 
@@ -11,11 +11,11 @@ from django.views.generic import CreateView, ListView, UpdateView
 
 from ..forms import PositionReferenceForm
 from ..models import PositionReference
-from ..permissions import SystemAdministratorRequiredMixin
+from ..permissions import PositionReferenceManagerRequiredMixin
 from ..services import position_references_with_usage, save_position_reference
 
 
-class PositionReferenceListView(LoginRequiredMixin, SystemAdministratorRequiredMixin, ListView):
+class PositionReferenceListView(LoginRequiredMixin, PositionReferenceManagerRequiredMixin, ListView):
     template_name = "recruitment/admin/position_references.html"
     context_object_name = "references"
     paginate_by = 50
@@ -72,13 +72,13 @@ class _PositionReferenceFormMixin:
 
 
 class PositionReferenceCreateView(
-    LoginRequiredMixin, SystemAdministratorRequiredMixin, _PositionReferenceFormMixin, CreateView
+    LoginRequiredMixin, PositionReferenceManagerRequiredMixin, _PositionReferenceFormMixin, CreateView
 ):
     pass
 
 
 class PositionReferenceUpdateView(
-    LoginRequiredMixin, SystemAdministratorRequiredMixin, _PositionReferenceFormMixin, UpdateView
+    LoginRequiredMixin, PositionReferenceManagerRequiredMixin, _PositionReferenceFormMixin, UpdateView
 ):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

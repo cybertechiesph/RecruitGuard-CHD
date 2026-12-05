@@ -625,17 +625,41 @@ class AdminAreaRoundF3Tests(BaseRecruitmentTestCase):
         response = self.admin.post(reverse("audit-log-archive"), {"archive_cutoff": "not-a-date"})
         self.assertRedirects(response, reverse("maintenance") + "#archives", fetch_redirect_response=False)
 
-    def test_maintenance_and_references_are_admin_only(self):
+    def test_maintenance_is_admin_only(self):
         client = Client()
         self.force_login_with_mfa(client, self.secretariat)
-        for name, kwargs in (
-            ("maintenance", {}),
+        self.assertEqual(client.get(reverse("maintenance")).status_code, 403)
+
+    def test_references_are_open_to_the_hr_office_and_the_admin_only(self):
+        # Client request (December 2026): the Secretariat and HRM Chief maintain the official
+        # position list; the System Administrator keeps access; the panel and the Appointing
+        # Authority do not get it.
+        pages = (
             ("position-reference-list", {}),
             ("position-reference-create", {}),
             ("position-reference-update", {"pk": self.admin_aide_position.pk}),
+        )
+        for user, expected in (
+            (self.secretariat, 200),
+            (self.hrm_chief, 200),
+            (self.sysadmin, 200),
+            (self.hrmpsb, 403),
+            (self.appointing, 403),
         ):
-            with self.subTest(name=name):
-                self.assertEqual(client.get(reverse(name, kwargs=kwargs)).status_code, 403)
+            client = Client()
+            self.force_login_with_mfa(client, user)
+            for name, kwargs in pages:
+                with self.subTest(role=user.role, name=name):
+                    self.assertEqual(client.get(reverse(name, kwargs=kwargs)).status_code, expected)
+
+    def test_secretariat_can_add_a_reference_and_sees_it_in_the_menu(self):
+        client = Client()
+        self.force_login_with_mfa(client, self.secretariat)
+        menu = client.get(reverse("workflow-queue"))
+        self.assertContains(menu, reverse("position-reference-list"))
+        response = client.post(reverse("position-reference-create"), self._reference_data())
+        self.assertRedirects(response, reverse("position-reference-list"), fetch_redirect_response=False)
+        self.assertTrue(PositionReference.objects.filter(position_title="Records Officer II").exists())
 
     # ---- Position References -------------------------------------------
     def _reference_data(self, **extra):

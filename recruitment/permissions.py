@@ -73,6 +73,19 @@ class SystemAdministratorRequiredMixin(AuthzMixin):
         return has_role(self.request.user, RecruitmentUser.Role.SYSTEM_ADMIN) and internal_mfa_is_verified(self.request)
 
 
+class PositionReferenceManagerRequiredMixin(AuthzMixin):
+    """The HR office (Secretariat, HRM Chief) maintains the official position list; the System
+    Administrator keeps access to help them (client request, December 2026)."""
+
+    def test_func(self):
+        return has_role(
+            self.request.user,
+            RecruitmentUser.Role.SECRETARIAT,
+            RecruitmentUser.Role.HRM_CHIEF,
+            RecruitmentUser.Role.SYSTEM_ADMIN,
+        ) and internal_mfa_is_verified(self.request)
+
+
 class WorkflowProcessorRequiredMixin(AuthzMixin):
     def test_func(self):
         return has_role(self.request.user, *WORKFLOW_PROCESSOR_ROLES) and internal_mfa_is_verified(self.request)
