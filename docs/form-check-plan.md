@@ -519,6 +519,126 @@ desktop and phone width.
 The scripts and results are in `Documents/form-check-feasibility/`
 (`make_samples_round_9d.py`, `results5-…`, `results6-…`).
 
+## Round 11 — the name check (built 7 December 2026)
+
+### What IT asked for
+
+After the form check, the IT department added one more wish: to avoid, as far as
+possible, an applicant sending a file that is **not their own**, on purpose or
+by mistake (a brother's diploma, another person's certificate), because it
+causes delays. This covers every document, not only the PDS and the WES.
+
+### The trial, and what it showed
+
+Before building, a trial was run outside the app (7 December 2026): 35 made-up
+pages for 8 invented applicants, pictured 12 ways each (425 pictures), read
+with the reader the server already has. The rule for "found": the surname, and
+every first name within ten words of it.
+
+| Question | Result |
+|---|---|
+| Another person's name wrongly "found" | 0 of about 7,500 tries |
+| Own name found, typed PDF | 33 of 33 |
+| Own name found, ordinary print, clean scan | 34 of 34 |
+| Own name found, ordinary print, ordinary phone photo | 88% |
+| Own name found, ordinary print, poor photo | 64% |
+| Own name found, decorative lettering (diplomas, certificates) | about 57% |
+| Own name found, handwriting fonts | 33% (two of the four styles: never) |
+| Own name found, a letter signed across the printed name | 17% |
+| All pictures together | 61% found, 28% "page read, no name", 11% unreadable |
+
+So:
+
+- **A name that is found can be trusted.**
+- **A name that is not found proves little.** Four in ten of the applicant's
+  own papers would be "not found".
+
+That rules out refusing a file for it: honest applicants would be stopped
+again and again. The team chose **"ask once"**.
+
+### What was built
+
+1. **When a file is added**, the portal reads it and looks for the applicant's
+   name (the first name and last name typed on the portal). Nothing is refused
+   and nothing is shown for a file that carries the name. What was read is kept
+   beside the draft file, encrypted like the file, and is deleted with it.
+2. **Before Submit**, the applicant sees one list: "We could not read your name
+   on these documents", with a tick box, "I checked these files. They are
+   mine." The application is not sent without the tick. If every document
+   carries the name, nothing is asked.
+3. **The record.** The tick is written to the audit log (*Applicant Confirmed
+   the Files Are Theirs*, under *Documents & files*) with the documents it
+   covered. Each document keeps its answer.
+4. **At screening**, each document shows a "Name check" line, and the documents
+   to look at first are named above the list. The four answers:
+
+| Answer | What the reviewer reads |
+|---|---|
+| Name read | "The applicant's name was read on this file." |
+| Typed file without the name | The strong sign: a typed file is read exactly. "Check whose document it is." |
+| Name not read | The page was read, the name was not found. Often handwriting, lettering or an unclear photo. |
+| Could not be read | Too dark, blurred or small to read at all. |
+
+A picture on a server with no text reader, and an application with no usable
+name, are "not checked": the applicant is not asked and the reviewer is told.
+
+### The rules for a name
+
+- Capitals and accents do not count. "Ma." is "Maria".
+- "Dela Cruz", "De la Cruz" and "Delacruz" are one surname.
+- Jr., Sr., II, III and initials are left out.
+- Either half of a hyphenated surname is enough (a married applicant's school
+  papers carry the maiden name), when that half has five letters or more.
+- The reader may slip on one letter of a name of five to seven letters, two on
+  a longer one, none on a short one (Go, Lim, Jose).
+- One answer for one document: the name on any of its files is enough (the
+  PDS carries the name on page 1 only).
+- The name is matched again at Submit against the name then on the page, so an
+  applicant who corrects a typing mistake in their name is not asked for
+  nothing. The files are not read a second time.
+
+### How long it takes
+
+A typed PDF: no time worth counting. A picture: reading stops at the first
+look that finds the name, and no new look is started after 20 seconds.
+
+The finished code was run on 110 of the trial pictures (clean scans, angled
+photos, low-light photos, pages on their side), three at a time on a laptop:
+
+| Question | Result |
+|---|---|
+| Another person's name "found" | 0 of 110 |
+| Own name found | 63 of 110 (27 of 35 angled photos, 22 of 35 clean scans, 9 of 35 low-light photos, 5 of 5 sideways pages) |
+| Wait added to the upload | half under 2.2 seconds, nine in ten under 13, the slowest 15 |
+
+### What it does not do
+
+- It never refuses a file.
+- It cannot tell a namesake apart, nor a paper that names the applicant only
+  as a signatory or a reference.
+- An applicant who means to deceive can tick the box. The tick is a recorded
+  statement, and the reviewer is pointed at the file; screening stays the real
+  check.
+- A married applicant whose papers carry a maiden name the portal does not
+  know (the surname was replaced, not hyphenated) is asked, ticks, and the
+  reviewer sees "name not read".
+- A returned document that is sent again is read, and the reviewer sees the
+  answer, but the applicant is not asked a second time there. The plain
+  resubmission page used when JavaScript is off is not name-checked.
+- One answer covers a whole document slot. Where a slot holds several separate
+  papers (training certificates), one paper with the applicant's name is enough
+  for the slot, so another person's certificate added beside it is not listed.
+- There is no Office Policy switch for it: the team decided on one behaviour.
+- Like the form check, **it was tried on computer-made pictures only.**
+  Handwriting in the trial was a font; real handwriting is harder. Expect the
+  list to show most handwritten papers.
+
+Code: `recruitment/name_check.py` (reading and finding), `recruitment/name_gate.py`
+(the question, the record, the reviewer's note), tests in
+`recruitment/tests/test_name_check.py`. The trial is beside the others, outside
+the repository (`form-check-feasibility`: `make_name_samples.py`,
+`results7-name-check-trial.txt`).
+
 ## Still worth doing when someone can
 
 About 20 real pictures, with **no personal data** (print the blank forms),
@@ -540,6 +660,7 @@ No round is started until the team says go.
 | **9B — The applicant side** (built 6 December 2026) | The answer on each slot at upload, the refusal messages in English and Filipino, the gate at Submit, the four-page check, the same check on resubmission and on reused documents. The old-form warning becomes the "Old form" refusal. |
 | **9C — The office side** (built 6 December 2026) | The Office Policy choice, the note on the document at screening, the audit entries for refused uploads and for policy changes, the admin view. |
 | **9D — Proving, the server, the guides** (built 6 December 2026) | No real pictures could be had, so: a second, harder set of computer-made pictures, three small changes to the checker, the final numbers above, and a watch on refused uploads in the office's first weeks. The server set-up script installs Tesseract. Guides: applicant steps, screening, installation (the extra program), operations, the first-week checklist. |
+| **11 — The name check** (built 7 December 2026) | Every document: is the applicant's own name on it? Never a refusal. One question before Submit about the documents the name was not read on, the tick in the audit log, a "Name check" line and a "Look at these first" notice at screening. See the Round 11 section. |
 
 ## Limits to tell IT plainly
 
@@ -552,7 +673,11 @@ No round is started until the team says go.
 - A reader can be fooled on purpose (for example, a page that only carries the
   form's heading). The check stops honest mistakes and lazy uploads; screening
   remains the real review.
-- Uploads to these two slots take a few seconds longer.
+- Uploads to these two slots take a few seconds longer. Since Round 11 every
+  picture is also read for the applicant's name, so every picture upload takes a
+  few seconds longer.
+- The name check (Round 11) never refuses a file and cannot prove whose a
+  document is. It asks the applicant once and points the reviewer at the file.
 - **The picture reading was tested on computer-made pictures only, never on a
   real phone photo.** The office should watch the refused uploads in its first
   weeks (First-Week Checklist).

@@ -190,6 +190,7 @@
         var legacy = card.querySelector("[data-legacy-document]");
         if (legacy && state.parts.length) legacy.remove();
         card.classList.toggle("is-ready", !!state.is_ready);
+        card.setAttribute("data-name-ask", state.name_ask ? "true" : "false");
         /* The form check's answer for the PDS / Work Experience Sheet (null: nothing to say). */
         var check = state.check || null;
         var checkLine = card.querySelector("[data-doc-check]");
@@ -211,6 +212,34 @@
             addLabel.insertBefore(input, addLabel.firstChild);
         }
         updateProgress();
+        updateNameAsk();
+    }
+
+    /* ── the name check: one question before Submit ──────────── */
+    /* The documents the applicant's name was not read on are listed above the Submit
+       button, with one box to tick. A document that joins the list clears the tick. */
+    function updateNameAsk() {
+        var box = root.querySelector("[data-name-ask-box]");
+        var list = root.querySelector("[data-name-ask-list]");
+        if (!box || !list) return;
+        var before = Array.prototype.map.call(list.querySelectorAll("a"), function (a) { return a.getAttribute("href"); });
+        var cards = Array.prototype.filter.call(root.querySelectorAll("[data-doc-card]"), function (c) {
+            return !c.hidden && c.getAttribute("data-name-ask") === "true";
+        });
+        list.textContent = "";
+        var isNew = false;
+        cards.forEach(function (c) {
+            var li = document.createElement("li");
+            var a = document.createElement("a");
+            a.href = "#" + c.id;
+            a.textContent = c.getAttribute("data-title");
+            li.appendChild(a);
+            list.appendChild(li);
+            if (before.indexOf("#" + c.id) === -1) isNew = true;
+        });
+        box.hidden = cards.length === 0;
+        var tick = box.querySelector("input[name=files_are_mine]");
+        if (tick && (isNew || cards.length === 0)) tick.checked = false;
     }
 
     function uploadOne(card, file) {
@@ -459,10 +488,12 @@
                 }
                 ratingCard.querySelectorAll(".rg-doc-part").forEach(function (li) { li.remove(); });
                 ratingCard.classList.remove("is-ready");
+                ratingCard.setAttribute("data-name-ask", "false");
             }
             ratingCard.hidden = !applicable;
             ratingCard.setAttribute("data-required", applicable ? "true" : "false");
             updateProgress();
+            updateNameAsk();
         });
     });
 
@@ -474,6 +505,7 @@
         var data = new FormData(form);
         data.set("action", "autosave");
         data.delete("submission_confirmation");
+        data.delete("files_are_mine");
         if (statusEl) statusEl.textContent = t("saving", "Saving…");
         fetch(autosaveUrl, {
             method: "POST",

@@ -12,7 +12,7 @@ from django.views import View
 from django.utils import timezone
 from django.views.generic import FormView, TemplateView
 
-from . import form_gate
+from . import form_gate, name_gate
 from .applicant_documents import (
     add_applicant_document_part,
     build_document_slot_states,
@@ -836,6 +836,8 @@ class ApplicantApplicationView(ApplicantDraftAccessMixin, TemplateView):
         attempted_submit=False,
         missing_documents=None,
         form_problems=None,
+        name_ask=None,
+        files_are_mine=False,
         **kwargs,
     ):
         context = super().get_context_data(**kwargs)
@@ -870,6 +872,13 @@ class ApplicantApplicationView(ApplicantDraftAccessMixin, TemplateView):
                     {"code": check.code, "title": form_gate.FORM_NAMES[check.code], "message": check.message}
                     for check in form_problems or []
                 ],
+                # The name check's one question: the documents the applicant's name was not
+                # read on, and whether the box was ticked on a Submit that did not go through.
+                "name_ask": [slot for slot in slots if slot["applies"] and slot["name_ask"]]
+                if name_ask is None
+                else name_ask,
+                "files_are_mine": files_are_mine,
+                "name_ask_unanswered": bool(attempted_submit and name_ask and not files_are_mine),
                 "deadline_soon": bool(
                     application.position.intake_closes_at
                     and application.position.intake_closes_at - timezone.now() <= timedelta(days=3)
@@ -938,13 +947,30 @@ class ApplicantApplicationView(ApplicantDraftAccessMixin, TemplateView):
         # listed together with any form errors.
         missing = self._missing_required_documents()
         form_problems = form_gate.submit_problems(self.application)
-        if not is_valid or missing or form_problems:
+        # Asked once: the documents the applicant's name was not read on must be ticked as
+        # theirs. It is never a refusal (recruitment/name_gate.py).
+        shown = {
+            slot["code"]
+            for slot in build_document_slot_states(
+                self.application, performance_rating_applicable=self.performance_rating_applicable()
+            )
+            if slot["applies"]
+        }
+        name_ask = [
+            document
+            for document in name_gate.ask_list(self.application, read_missing=True)
+            if document.code in shown
+        ]
+        files_are_mine = request.POST.get("files_are_mine") == "on"
+        if not is_valid or missing or form_problems or (name_ask and not files_are_mine):
             return self.render_to_response(
                 self.get_context_data(
                     form=form,
                     attempted_submit=True,
                     missing_documents=missing,
                     form_problems=form_problems,
+                    name_ask=name_ask,
+                    files_are_mine=files_are_mine,
                 )
             )
 
@@ -971,8 +997,17 @@ class ApplicantApplicationView(ApplicantDraftAccessMixin, TemplateView):
             submit_application(application, application.applicant, email_verified_in_session=True)
         except ValueError as exc:
             return self.render_to_response(
-                self.get_context_data(form=form, submit_errors=[str(exc)], attempted_submit=True)
+                self.get_context_data(
+                    form=form,
+                    submit_errors=[str(exc)],
+                    attempted_submit=True,
+                    name_ask=name_ask,
+                    files_are_mine=files_are_mine,
+                )
             )
+        # Kept with each stored document for the reviewer, while the files are still there.
+        name_gate.keep_answers(application, confirmed=[document.code for document in name_ask])
+        name_gate.record_confirmation(application, name_ask)
         purge_applicant_document_parts(application)
         _revoke_draft_access(request, application)
         _mark_status_otp_verified(request, application)
@@ -1812,6 +1847,9 @@ class ApplicantResubmissionView(TemplateView):
                     messages.error(request, str(exc))
                     return self.render_to_response(self.get_context_data(application=application))
                 form_gate.keep_answers(application, codes, staged_only=True)
+                # A returned document is read for the name too. The reviewer sees the answer;
+                # the applicant is not asked again here.
+                name_gate.keep_answers(application, codes, staged_only=True)
                 purge_applicant_document_parts(application)
                 messages.success(request, _("Your documents have been resubmitted for review."))
                 return redirect("applicant-status-link", token=application.public_token)

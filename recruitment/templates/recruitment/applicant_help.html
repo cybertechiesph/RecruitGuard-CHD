@@ -133,6 +133,27 @@
                 </div>
             </div>
 
+            <div class="accordion-item rg-faq" id="name-check">
+                <h3 class="accordion-header" id="faq-namecheck-hd">
+                    <button class="accordion-button rg-faq__button collapsed" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#faq-namecheck"
+                            aria-expanded="false" aria-controls="faq-namecheck">
+                        {% blocktranslate trimmed %}Why does the portal say it could not read my name on a document?{% endblocktranslate %}
+                    </button>
+                </h3>
+                <div id="faq-namecheck" class="accordion-collapse collapse" aria-labelledby="faq-namecheck-hd">
+                    <div class="accordion-body rg-faq__body">
+                        <p>{% blocktranslate trimmed %}The portal looks for your name on each file you add, so that a file that belongs to
+                        another person is not sent by mistake. It does not refuse any file for this. Before you submit, it lists
+                        the documents it could not read your name on and asks you to make sure each one is yours.{% endblocktranslate %}</p>
+                        <p class="mb-0">{% blocktranslate trimmed %}Handwriting, fancy lettering on a diploma and photos are hard to read, so a
+                        document can be listed even when nothing is wrong. Open it, check that it is yours, then tick the box.
+                        If the name on the page is typed differently (for example, the name you used before you married),
+                        the file is still fine. The HR office will look at it.{% endblocktranslate %}</p>
+                    </div>
+                </div>
+            </div>
+
             <div class="accordion-item rg-faq">
                 <h3 class="accordion-header" id="faq-a3-hd">
                     <button class="accordion-button rg-faq__button collapsed" type="button"

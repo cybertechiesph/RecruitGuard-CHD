@@ -5298,6 +5298,11 @@ class ApplicantDocumentPart(TimestampedModel):
     # (recruitment/form_gate.py): {"pages": [...], "page_count": n}. Empty for other
     # documents and for files added before the check existed. Never the words read.
     form_check = models.JSONField(default=dict, blank=True)
+    # What the name check read in this file (recruitment/name_gate.py). These are the
+    # document's own words, so they are encrypted like the file and go when it goes. Empty
+    # for a file added before the check existed.
+    name_reading_nonce = models.BinaryField(blank=True, null=True)
+    name_reading = models.BinaryField(blank=True, null=True)
 
     class Meta:
         ordering = ["document_key", "sort_order", "created_at", "pk"]
@@ -5339,6 +5344,35 @@ class DocumentFormCheck(TimestampedModel):
 
     def __str__(self):
         return f"{self.form}: {self.get_answer_display()}"
+
+
+class DocumentNameCheck(TimestampedModel):
+    """Whether the applicant's own name was read on a document they sent, kept when the
+    application or a corrected document is sent (recruitment/name_gate.py). The reviewer
+    sees it at screening. Only the answer is stored, never the words read."""
+
+    class Answer(models.TextChoices):
+        SEEN = "seen", "Name read on the file"
+        NOT_IN_TYPED_FILE = "not_in_typed_file", "Typed file, and the name is not in it"
+        NOT_SEEN = "not_seen", "Name not read on the file"
+        CANT_READ = "cant_read", "File could not be read"
+        NOT_CHECKED = "not_checked", "Not checked"
+
+    evidence = models.OneToOneField(
+        "EvidenceVaultItem",
+        on_delete=models.CASCADE,
+        related_name="name_check",
+    )
+    answer = models.CharField(max_length=30, choices=Answer.choices)
+    # The applicant was shown this document in the "make sure these are yours" list before
+    # sending the application, and ticked that it is theirs.
+    confirmed_by_applicant = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.evidence.document_key}: {self.get_answer_display()}"
 
 
 class ApplicantEmailCode(TimestampedModel):
@@ -5460,6 +5494,7 @@ class AuditLog(TimestampedModel):
         OVERRIDE_USED = "override_used", "Override Used"
         EVIDENCE_UPLOADED = "evidence_uploaded", "Evidence Uploaded"
         DOCUMENT_UPLOAD_REFUSED = "document_upload_refused", "Upload Refused by the Form Check"
+        APPLICANT_CONFIRMED_FILES = "applicant_confirmed_files", "Applicant Confirmed the Files Are Theirs"
         EVIDENCE_DOWNLOADED = "evidence_downloaded", "Evidence Downloaded"
         EVIDENCE_ARCHIVED = "evidence_archived", "Evidence Archived"
         EVIDENCE_RESTORED = "evidence_restored", "Evidence Restored"
@@ -5659,6 +5694,7 @@ AUDIT_ACTION_DISPLAY_LABELS = {
     AuditLog.Action.OVERRIDE_USED: "Special Authorization Used",
     AuditLog.Action.EVIDENCE_UPLOADED: "File Uploaded",
     AuditLog.Action.DOCUMENT_UPLOAD_REFUSED: "Upload Refused by the Form Check",
+    AuditLog.Action.APPLICANT_CONFIRMED_FILES: "Applicant Confirmed the Files Are Theirs",
     AuditLog.Action.EVIDENCE_DOWNLOADED: "File Downloaded",
     AuditLog.Action.EVIDENCE_ARCHIVED: "File Archived",
     AuditLog.Action.EVIDENCE_RESTORED: "File Restored",
@@ -5763,6 +5799,7 @@ AUDIT_ACTION_CATEGORIES = {
         "actions": [
             AuditLog.Action.EVIDENCE_UPLOADED,
             AuditLog.Action.DOCUMENT_UPLOAD_REFUSED,
+            AuditLog.Action.APPLICANT_CONFIRMED_FILES,
             AuditLog.Action.EVIDENCE_DOWNLOADED,
             AuditLog.Action.EVIDENCE_ARCHIVED,
             AuditLog.Action.EVIDENCE_RESTORED,

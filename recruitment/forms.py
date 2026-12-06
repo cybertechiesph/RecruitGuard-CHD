@@ -19,7 +19,7 @@ from django.utils.html import format_html
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from . import action_permissions, form_gate
+from . import action_permissions, form_gate, name_gate
 from .captcha import (
     captcha_uses_recaptcha,
     captcha_uses_turnstile,
@@ -1956,6 +1956,8 @@ class ScreeningReviewForm(DeferredModelValidationMixin, BootstrapFormMixin, form
         self.draft = kwargs.pop("draft", False)
         self.document_review_fields = []
         self._document_review_field_metadata = []
+        # The documents the name check could not confirm: the reviewer looks at these first.
+        self.name_check_first = []
         super().__init__(*args, **kwargs)
         self.fields["completeness_notes"].label = "Completeness Observations"
         self.fields["completeness_notes"].required = False
@@ -2095,6 +2097,8 @@ class ScreeningReviewForm(DeferredModelValidationMixin, BootstrapFormMixin, form
                     if form_gate.is_checked_form(requirement.code)
                     else None
                 ),
+                # Whether the applicant's own name was read on the file; None when not kept.
+                "name_check_note": name_gate.reviewer_note(evidence),
                 "is_submitted": evidence is not None,
                 "is_not_applicable": is_not_applicable,
                 "is_required_for_completeness": is_required_for_completeness,
@@ -2108,6 +2112,8 @@ class ScreeningReviewForm(DeferredModelValidationMixin, BootstrapFormMixin, form
                 "is_resubmitted": is_resubmitted,
                 "earlier_note": existing_review.remarks if is_resubmitted else "",
             }
+            if metadata["name_check_note"] and metadata["name_check_note"]["needs_look"]:
+                self.name_check_first.append(str(requirement.title))
             self._document_review_field_metadata.append(metadata)
             self.document_review_fields.append(
                 {

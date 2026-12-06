@@ -622,6 +622,10 @@ msgid "Missing document: %(title)s"
 msgstr "Kulang na document: %(title)s"
 
 #: recruitment/templates/recruitment/applicant_application.html
+msgid "Make sure the files listed above the Submit button are yours, then tick the box."
+msgstr "Tiyaking sa iyo ang mga file na nakalista sa itaas ng Submit button, tapos i-tick ang box."
+
+#: recruitment/templates/recruitment/applicant_application.html
 msgid "1. Your details"
 msgstr "1. Ang details mo"
 
@@ -664,6 +668,22 @@ msgstr "4. I-submit ang application mo"
 #: recruitment/templates/recruitment/applicant_application.html
 msgid "Still needed before you can submit:"
 msgstr "Kulang pa bago ka maka-submit:"
+
+#: recruitment/templates/recruitment/applicant_application.html
+msgid "We could not read your name on these documents:"
+msgstr "Hindi namin nabasa ang pangalan mo sa mga document na ito:"
+
+#: recruitment/templates/recruitment/applicant_application.html
+msgid "This often happens with handwriting, fancy lettering and photos, so there may be nothing wrong. Please open each one and make sure it is yours, not another person&rsquo;s."
+msgstr "Madalas itong mangyari sa sulat-kamay, magarbong letra at mga picture, kaya baka wala namang mali. Pakibuksan ang bawat isa at tiyaking sa iyo ito, hindi sa ibang tao."
+
+#: recruitment/templates/recruitment/applicant_application.html
+msgid "I checked these files. They are mine."
+msgstr "Na-check ko ang mga file na ito. Sa akin ang mga ito."
+
+#: recruitment/templates/recruitment/applicant_application.html
+msgid "Tick this box after you make sure the files are yours."
+msgstr "I-tick ang box na ito kapag natiyak mong sa iyo ang mga file."
 
 #: recruitment/templates/recruitment/applicant_application.html
 msgid "After you submit, you can no longer change your application. You&rsquo;ll get a receipt and a Tracking Code right away."
@@ -798,6 +818,18 @@ msgstr "<strong>Hindi namin mabasa.</strong> Kunan ulit ng picture: nakalapat, m
 #: recruitment/templates/recruitment/applicant_help.html
 msgid "<strong>Not ready yet.</strong> The Personal Data Sheet has four pages. Add all four, in one file or as four photos."
 msgstr "<strong>Hindi pa ready.</strong> Apat na pages ang Personal Data Sheet. I-upload ang lahat ng apat, sa isang file o bilang apat na picture."
+
+#: recruitment/templates/recruitment/applicant_help.html
+msgid "Why does the portal say it could not read my name on a document?"
+msgstr "Bakit sinasabi ng portal na hindi nito nabasa ang pangalan ko sa isang document?"
+
+#: recruitment/templates/recruitment/applicant_help.html
+msgid "The portal looks for your name on each file you add, so that a file that belongs to another person is not sent by mistake. It does not refuse any file for this. Before you submit, it lists the documents it could not read your name on and asks you to make sure each one is yours."
+msgstr "Hinahanap ng portal ang pangalan mo sa bawat file na ina-upload mo, para hindi maipadala nang hindi sinasadya ang file ng ibang tao. Walang file na tinatanggihan dahil dito. Bago ka mag-submit, ililista nito ang mga document na hindi nito nabasa ang pangalan mo at hihilingin na tiyakin mong sa iyo ang bawat isa."
+
+#: recruitment/templates/recruitment/applicant_help.html
+msgid "Handwriting, fancy lettering on a diploma and photos are hard to read, so a document can be listed even when nothing is wrong. Open it, check that it is yours, then tick the box. If the name on the page is typed differently (for example, the name you used before you married), the file is still fine. The HR office will look at it."
+msgstr "Mahirap basahin ang sulat-kamay, ang magarbong letra sa diploma at ang mga picture, kaya puwedeng mailista ang isang document kahit walang mali. Buksan ito, i-check na sa iyo ito, tapos i-tick ang box. Kung iba ang pagkaka-type ng pangalan sa page (halimbawa, ang pangalan mo bago ka ikinasal), ayos pa rin ang file. Titingnan ito ng HR office."
 
 #: recruitment/templates/recruitment/applicant_help.html
 msgid "Can I apply for more than one position?"

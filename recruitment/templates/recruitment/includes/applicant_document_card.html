@@ -9,6 +9,7 @@
      data-code="{{ slot.code }}"
      data-title="{{ slot.requirement.title }}"
      data-required="{% if slot.required_now %}true{% else %}false{% endif %}"
+     data-name-ask="{% if slot.name_ask %}true{% else %}false{% endif %}"
      data-upload-url="{% url upload_url_name application.public_token slot.code %}"
      {% if slot.checked_form %}data-form-check{% endif %}
      {% if slot.requirement.conditional_on_performance_rating %}data-conditional-performance-rating{% endif %}

@@ -100,6 +100,28 @@ The portal refuses a wrong file in the Personal Data Sheet and Work Experience S
 - At most 30 refused uploads are logged for one application. The file and its name are never
   kept.
 
+## The name check (every document)
+
+The portal also looks for the applicant's own name on every file they add
+(`docs/form-check-plan.md`, Round 11). It uses the same reader and sends nothing anywhere.
+
+- **It never refuses a file.** Before Submit the applicant is shown the documents the name was
+  not read on and ticks "I checked these files. They are mine." Without the tick the
+  application is not sent.
+- **For the reviewer.** At screening each document has a "Name check" line, and the ones to
+  open first are named above the list. "Name read" can be trusted. "Not read" proves little:
+  handwriting, decorative lettering and unclear photos hide a name that is there. A **typed
+  file without the name** is the strong sign.
+- **In the audit log**, under *Documents & files*: **Applicant Confirmed the Files Are
+  Theirs**, with the documents the tick covered.
+- **Without the reader**, typed PDFs are still checked. Pictures are "not checked" and the
+  applicant is not asked about them.
+- **The first weeks.** Like the form check, it was tried on computer-made pictures only. If
+  nearly every applicant is asked about nearly every document, the reader is not coping with
+  real photos: tell the developers. Nobody is blocked meanwhile.
+- What the reader saw in a draft file is kept encrypted beside that file and deleted with it
+  when the application is sent or the draft is purged.
+
 ## Before going from demo to real use
 
 - The demo droplet's update script **reseeds the database** (`seed_demo_data --force`) on every

@@ -35,7 +35,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
-from . import form_gate
+from . import form_gate, name_gate
 from .models import ApplicantDocumentPart, AuditLog, EvidenceVaultItem, RecruitmentCase
 from .requirements import SIGNED_COVER_LETTER, get_applicant_document_requirements
 from .services import (
@@ -251,6 +251,9 @@ def _store_part(application, document_key, uploaded_file, *, known_form_check=No
     form_check_record = form_gate.check_new_file(
         document_key, prepared, existing, known_record=known_form_check
     )
+    # The name check never refuses a file: what it read is kept (encrypted) for the one
+    # question before Submit and for the reviewer.
+    name_nonce, name_reading = name_gate.sealed(name_gate.read_upload(application, prepared))
 
     nonce, ciphertext = encrypt_evidence_bytes(prepared.raw_bytes)
     part = ApplicantDocumentPart.objects.create(
@@ -264,6 +267,8 @@ def _store_part(application, document_key, uploaded_file, *, known_form_check=No
         nonce=nonce,
         ciphertext=ciphertext,
         form_check=form_check_record,
+        name_reading_nonce=name_nonce,
+        name_reading=name_reading,
     )
     return part
 
@@ -427,10 +432,15 @@ def build_document_slot_states(application, requirements=None, *, performance_ra
         parts = parts_by_key.get(requirement.code, [])
         evidence = current_documents.get(requirement.code)
         check = form_gate.slot_check_for_parts(requirement.code, parts)
+        name_answer = name_gate.answer_for_parts(application, parts)
         slots.append(
             {
                 "requirement": requirement,
                 "code": requirement.code,
+                "title": str(requirement.title),
+                # The name check: the applicant's name was not read on this document, so it
+                # is listed in the one question before Submit.
+                "name_ask": name_answer in name_gate.name_check.UNCONFIRMED_ANSWERS,
                 "applies": applies,
                 "required_now": required_now,
                 "parts": parts,
@@ -449,6 +459,8 @@ def slot_state_payload(slot):
     check = slot.get("check")
     return {
         "code": slot["code"],
+        "title": slot.get("title", ""),
+        "name_ask": bool(slot.get("name_ask")),
         "is_ready": slot["is_ready"],
         "check": (
             {

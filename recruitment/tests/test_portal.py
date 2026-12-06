@@ -2321,7 +2321,10 @@ class StepByStepApplicantIntakeTests(BaseRecruitmentTestCase):
         for requirement in get_required_applicant_document_requirements(application):
             self.assertEqual(
                 self.upload(
-                    client, application, requirement.code, self.form_pdf_upload(requirement.code, requirement.code)
+                    client,
+                    application,
+                    requirement.code,
+                    self.form_pdf_upload(requirement.code, requirement.code, name="Pat Applicant"),
                 ).status_code,
                 200,
             )
@@ -2481,7 +2484,12 @@ class StepByStepApplicantIntakeTests(BaseRecruitmentTestCase):
         client, application = self.verified_client("receipt.journey@example.com")
         for slot in build_document_slot_states(application, performance_rating_applicable=False):
             if slot["required_now"]:
-                self.upload(client, application, slot["code"], self.form_pdf_upload(slot["code"], slot["code"]))
+                self.upload(
+                    client,
+                    application,
+                    slot["code"],
+                    self.form_pdf_upload(slot["code"], slot["code"], name="Pat Applicant"),
+                )
         with self.captureOnCommitCallbacks(execute=True):
             client.post(
                 reverse("applicant-application", kwargs={"token": application.public_token}),

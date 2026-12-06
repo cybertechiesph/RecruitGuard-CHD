@@ -51,6 +51,9 @@ class FormGateHelpers:
             {
                 **self.portal_answers(application.position),
                 "submission_confirmation": "on",
+                # These tests add form files with no name on them. The name check then asks
+                # once whether the files are the applicant's own; the answer is yes.
+                "files_are_mine": "on",
                 "action": "submit",
             },
         )

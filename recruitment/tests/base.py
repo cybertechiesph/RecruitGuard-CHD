@@ -320,13 +320,16 @@ class BaseRecruitmentTestCase(TestCase):
             )
 
     # -- the step-by-step applicant portal (details -> verify -> documents -> submit) --
-    def real_pdf_upload(self, label, filename=None):
-        """A small, genuinely parseable PDF (the portal opens every uploaded PDF)."""
+    def real_pdf_upload(self, label, filename=None, name=""):
+        """A small, genuinely parseable PDF (the portal opens every uploaded PDF). `name`
+        writes a person's name on it, for the name check."""
         from reportlab.pdfgen import canvas as rl_canvas
 
         buffer = io.BytesIO()
         pdf = rl_canvas.Canvas(buffer)
         pdf.drawString(72, 720, f"Test document: {label}")
+        if name:
+            pdf.drawString(72, 700, f"Name: {name}")
         pdf.showPage()
         pdf.save()
         return SimpleUploadedFile(
@@ -374,19 +377,20 @@ class BaseRecruitmentTestCase(TestCase):
             {**self.portal_answers(application.position, **overrides), "action": "autosave"},
         )
 
-    def form_pdf_upload(self, code, label, filename=None):
+    def form_pdf_upload(self, code, label, filename=None, name=""):
         """A file the form check accepts for this document: a typed Personal Data Sheet or
-        Work Experience Sheet for those two, any small PDF for the rest."""
+        Work Experience Sheet for those two, any small PDF for the rest. `name` writes a
+        person's name on it, for the name check."""
         from recruitment.requirements import PERSONAL_DATA_SHEET, WORK_EXPERIENCE_SHEET
 
         from .form_samples import typed_pds, typed_wes
 
         if code == PERSONAL_DATA_SHEET:
-            raw_bytes = typed_pds(label=label)
+            raw_bytes = typed_pds(label=label, name=name)
         elif code == WORK_EXPERIENCE_SHEET:
-            raw_bytes = typed_wes(label=label)
+            raw_bytes = typed_wes(label=label, name=name)
         else:
-            return self.real_pdf_upload(label, filename)
+            return self.real_pdf_upload(label, filename, name)
         return SimpleUploadedFile(filename or f"{label}.pdf", raw_bytes, content_type="application/pdf")
 
     def upload_portal_document(self, client, application, code, uploaded_file=None):
@@ -395,7 +399,15 @@ class BaseRecruitmentTestCase(TestCase):
                 "applicant-document-part-upload",
                 kwargs={"token": application.public_token, "code": code},
             ),
-            {"file": uploaded_file or self.form_pdf_upload(code, f"{application.pk}-{code}")},
+            {
+                # The test's own files carry the applicant's name, as an honest file would.
+                "file": uploaded_file
+                or self.form_pdf_upload(
+                    code,
+                    f"{application.pk}-{code}",
+                    name=f"{application.applicant_first_name} {application.applicant_last_name}",
+                )
+            },
         )
 
     def upload_required_portal_documents(self, client, application, skip=()):

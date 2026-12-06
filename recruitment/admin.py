@@ -11,6 +11,7 @@ from .models import (
     CompletionRequirement,
     DeliberationRecord,
     DocumentFormCheck,
+    DocumentNameCheck,
     ExamRecord,
     EvidenceVaultItem,
     FinalDecision,
@@ -785,6 +786,41 @@ class DocumentFormCheckAdmin(admin.ModelAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         return tuple(field.name for field in self.model._meta.fields if field.name != "pages")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(DocumentNameCheck)
+class DocumentNameCheckAdmin(admin.ModelAdmin):
+    """Name check (December 2026): whether the applicant's own name was read on each document
+    they sent, and whether they ticked that it is theirs. Written by the portal when the
+    application is sent, so it is read-only here, like the audit log."""
+
+    list_display = ("case_reference", "document", "answer", "confirmed_by_applicant", "created_at")
+    list_filter = ("answer", "confirmed_by_applicant")
+    search_fields = ("evidence__application__reference_number",)
+
+    @admin.display(description="Application")
+    def case_reference(self, obj):
+        application = obj.evidence.application
+        return application.reference_number if application else "-"
+
+    @admin.display(description="Document")
+    def document(self, obj):
+        return obj.evidence.document_key.replace("_", " ").capitalize()
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("evidence__application")
+
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(field.name for field in self.model._meta.fields)
 
     def has_add_permission(self, request):
         return False

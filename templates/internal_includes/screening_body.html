@@ -62,6 +62,21 @@
             </div>
         </div>
 
+        {% if screening_form.name_check_first %}
+        {# The name check: the documents the applicant's own name was not read on. #}
+        <div class="rg-scr-resub-notice" role="note" data-name-check-first>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>
+            </svg>
+            <div class="rg-scr-resub-notice__copy">
+                <strong>Look at these first: {{ screening_form.name_check_first|join:", " }}.</strong>
+                The system did not read the applicant's name on {{ screening_form.name_check_first|length|pluralize:"this file,these files" }}.
+                It may still be theirs (handwriting and photos are hard to read), so open
+                {{ screening_form.name_check_first|length|pluralize:"it,each one" }} and check the name.
+            </div>
+        </div>
+        {% endif %}
+
         <div class="rg-scr-doc-table-wrap">
             <table class="rg-scr-doc-table">
                 <thead>
@@ -93,6 +108,13 @@
                                     <div class="rg-scr-doc-meta" data-form-check{% if item.form_check_note.needs_look %} data-needs-look{% endif %}>
                                         <span class="rg-pill rg-pill--sm {% if item.form_check_note.needs_look %}rg-pill--warning{% else %}rg-pill--success{% endif %}">Form check</span>
                                         {{ item.form_check_note.text }}
+                                    </div>
+                                {% endif %}
+                                {% if item.name_check_note %}
+                                    {# Whether the applicant's own name was read on this file when it was sent. #}
+                                    <div class="rg-scr-doc-meta" data-name-check{% if item.name_check_note.needs_look %} data-needs-look{% endif %}>
+                                        <span class="rg-pill rg-pill--sm {% if item.name_check_note.needs_look %}rg-pill--warning{% else %}rg-pill--success{% endif %}">Name check</span>
+                                        {{ item.name_check_note.text }}
                                     </div>
                                 {% endif %}
                                 {% if item.earlier_note %}

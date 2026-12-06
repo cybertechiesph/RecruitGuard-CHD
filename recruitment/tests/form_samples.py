@@ -1,6 +1,7 @@
 """Made-up copies of the two forms the form check knows (the Personal Data Sheet and the
 Work Experience Sheet), for tests. They carry the words printed on the real forms and
-nothing else. `label` makes each file different, since the portal refuses the same file twice."""
+nothing else. `label` makes each file different, since the portal refuses the same file twice.
+`name` writes a person's name on the first page, for the name check."""
 
 import io
 
@@ -35,22 +36,23 @@ def pds_footer(page, year=PDS_CURRENT_REVISION):
     return f"CS FORM 212 (Revised {year}), Page {page} of 4"
 
 
-def _labelled(lines, label):
+def _labelled(lines, label, name=""):
+    lines = [*lines, f"Name: {name}"] if name else lines
     return [*lines, f"Sample copy: {label}"] if label else lines
 
 
-def typed_pds(year=PDS_CURRENT_REVISION, pages=(1, 2, 3, 4), label=""):
+def typed_pds(year=PDS_CURRENT_REVISION, pages=(1, 2, 3, 4), label="", name=""):
     built = []
     for page in pages:
         if page == 1:
             lines = ["CS Form No. 212", f"Revised {year}", "PERSONAL DATA SHEET", WARNING_LINE, FILLER]
         else:
             lines = [FILLER, "VI. VOLUNTARY WORK OR INVOLVEMENT IN CIVIC ORGANIZATIONS"]
-        built.append([*_labelled(lines, label), pds_footer(page, year)])
+        built.append([*_labelled(lines, label, name if page == 1 else ""), pds_footer(page, year)])
     return typed_pdf(built)
 
 
-def typed_wes(label=""):
+def typed_wes(label="", name=""):
     return typed_pdf(
         [
             _labelled(
@@ -61,6 +63,7 @@ def typed_wes(label=""):
                     "(Attachment to CS Form No. 212)",
                 ],
                 label,
+                name,
             )
         ]
     )

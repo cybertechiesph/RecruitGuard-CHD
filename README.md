@@ -49,7 +49,7 @@ The automated test suite currently includes 202 Django tests covering identity, 
 - ReportLab
 - Python `zipfile`
 - Tesseract OCR (a program on the server, not a Python package) for the PDS / Work Experience
-  Sheet form check
+  Sheet form check and the name check on uploaded documents
 
 ## First-time setup
 
@@ -61,6 +61,11 @@ on Windows, `sudo apt-get install tesseract-ocr` on Ubuntu), then run
 `python manage.py form_check` to see whether the portal finds it. Without it, typed PDFs are
 still checked; pictures are accepted and marked "not checked" for the reviewer, and
 `python manage.py check --deploy` warns (`recruitment.W001`).
+
+The same reader is used by the name check (docs/form-check-plan.md, Round 11): the portal looks
+for the applicant's own name on every uploaded document. It never refuses a file. Before Submit
+it asks the applicant once about the documents it could not read the name on, and the reviewer
+sees the answer beside each file.
 
 ### Windows PowerShell
 
