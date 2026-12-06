@@ -184,21 +184,27 @@ accounts and reviews the record; they never open a case, a vacancy or a file's c
 
 ## Scheduled jobs
 
-Run these once a day on the server (for example from cron). Both are safe to re-run.
+Run these once a day on the server (for example from cron). All are safe to re-run.
 
 ```bash
 python manage.py emit_deadline_notifications   # in-app alerts for postings closing within 24 hours
 python manage.py send_draft_reminders          # one email to applicants whose verified application is still unsubmitted 3 days before closing
 python manage.py send_resubmission_reminders   # one email per pending document resubmission, 2 days before its deadline
 python manage.py purge_abandoned_drafts        # removes uploaded files of never-submitted drafts 30 days after the vacancy closed (records and audit trail kept)
+python manage.py erase_expired_applicant_data  # erases the personal details and files of applications closed more than RECORD_RETENTION_YEARS (3) years ago; a short record without the name is kept
 ```
 
-Add `--dry-run` to any of them to see what it would do without sending or removing anything. Example crontab lines (08:00 daily):
+Add `--dry-run` to any of them to see what it would do without sending or removing anything.
+Erasing cannot be undone, so run `erase_expired_applicant_data --dry-run` first; add
+`--as-of 2029-12-31` to the preview to see what a future date would erase. Each run that
+erases something writes one "Old Records Cleaned Up" entry with the counts to the audit log,
+and each erased case gets an "Applicant Details Erased" entry. Example crontab lines (08:00 daily):
 
 ```
 0 8 * * * cd /path/to/RecruitGuard-CHD && .venv/bin/python manage.py send_draft_reminders
 5 8 * * * cd /path/to/RecruitGuard-CHD && .venv/bin/python manage.py send_resubmission_reminders
 10 8 * * * cd /path/to/RecruitGuard-CHD && .venv/bin/python manage.py purge_abandoned_drafts
+15 8 * * * cd /path/to/RecruitGuard-CHD && .venv/bin/python manage.py erase_expired_applicant_data
 ```
 
 ## Behind nginx: client IP addresses

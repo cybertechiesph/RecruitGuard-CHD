@@ -201,7 +201,9 @@ EMAIL_ASSET_BASE_URL = (
 # publication/opening date). Env-configurable; CSC default is 14.
 PLANTILLA_PUBLICATION_PERIOD_DAYS = env_int("PLANTILLA_PUBLICATION_PERIOD_DAYS", 14)
 # How long an applicant's records are kept after their application is closed (client
-# decision, December 2026: three years). The privacy notice quotes this number.
+# decision, December 2026: three years). The privacy notice quotes this number, and the daily
+# clean-up (manage.py erase_expired_applicant_data, recruitment/services/retention.py) erases
+# the personal details and files once it has passed.
 RECORD_RETENTION_YEARS = max(1, env_int("RECORD_RETENTION_YEARS", 3))
 APPLICATION_OTP_VALIDITY_MINUTES = env_int("APPLICATION_OTP_VALIDITY_MINUTES", 3)
 APPLICATION_OTP_RESEND_COOLDOWN_SECONDS = env_int("APPLICATION_OTP_RESEND_COOLDOWN_SECONDS", 60)

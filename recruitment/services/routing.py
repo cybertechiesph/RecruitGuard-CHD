@@ -41,6 +41,10 @@ COMPLETION_HANDOFF_MESSAGE = (
     "Completion is handled by the case's designated office and cannot be sent between "
     "offices."
 )
+ERASED_CASE_MESSAGE = (
+    "This case's personal details were erased after the keeping period ended, so it can't be "
+    "changed any more."
+)
 WORKFLOW_SECTION_LABELS = workflow_map.SECTION_LABELS
 
 
@@ -865,6 +869,10 @@ def transition_case(
     before-state. ``restart_stage_clock`` restarts the stage's SLA clock when the stage
     itself does not change (an applicant's resubmission).
     """
+    if application.personal_data_erased_at is not None:
+        # The keeping period ended and the clean-up erased the details: only the short
+        # record is left, and it never moves again (services/retention.py).
+        raise ValueError(ERASED_CASE_MESSAGE)
     case = application.case
     _ensure_case_stage_alignment(application, case)
     previous_stage = case.current_stage

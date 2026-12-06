@@ -115,6 +115,7 @@ from .routing import (
     get_application_detail_tab,
     _workflow_progress_block_message,
     transition_case,
+    ERASED_CASE_MESSAGE,
     get_available_actions,
     _transition_target,
     remove_applicant_from_batch,
@@ -595,4 +596,19 @@ from .evidence_vault import (
 from .references import (
     save_position_reference,
     position_references_with_usage,
+)
+from .retention import (
+    ERASED_TEXT,
+    ERASED_FILE_NAME,
+    ERASED_FILE_TAG,
+    retention_cutoff,
+    end_of_local_day,
+    expired_applications,
+    kept_since,
+    ErasedApplicants,
+    erase_applications,
+    scrub_audit_archives,
+    CleanupResult,
+    erase_expired_records,
+    describe_application,
 )

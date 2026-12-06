@@ -389,6 +389,9 @@ def decrypt_evidence_bytes(evidence, actor, *, application=None):
             if blinding.applicant_names_hidden()
             else "HRMPSB members cannot open the applicant's own files."
         )
+    if evidence.is_content_removed:
+        # A clean-up removed the file and kept only its record (its tag says which one).
+        raise ValueError(evidence.archive_tag or "This file is no longer kept.")
     plaintext = _decrypt_evidence_bytes(evidence)
     audit.record_audit_event(
         application=context_application,
@@ -1356,6 +1359,10 @@ def _collect_export_evidence(application, bundle_root):
     ).order_by("stage", "document_key", "version_number", "created_at", "id")
     export_items = []
     for evidence in evidence_items:
+        if evidence.is_content_removed:
+            # Nothing left to package: a clean-up removed the file. The audit log in the
+            # package still records when it was stored and when it was removed.
+            continue
         plaintext = _decrypt_evidence_bytes(evidence)
         exported_sha256 = hashlib.sha256(plaintext).hexdigest()
         export_items.append(

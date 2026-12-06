@@ -4,6 +4,9 @@ import re
 from django import template
 from django.conf import settings
 from django.http import QueryDict
+from django.utils import timezone
+from django.utils.dateformat import format as date_format
+from django.utils.dateparse import parse_datetime
 from django.utils.timesince import timesince as django_timesince
 
 from recruitment.blinding import (
@@ -276,7 +279,23 @@ AUDIT_METADATA_LABELS = {
     "permission_label": "Permission",
     "permissions": "Permissions cleared",
     "now_allowed": "Allowed now",
+    # Client fix (December 2026): the keeping-period clean-up (services/retention.py).
+    "retention_years": "Keeping period (years)",
+    "kept_since": "Kept since",
+    "erased_at": "Erased on",
+    "closed_on_or_before": "Closed on or before",
+    "files_removed": "Files removed",
+    "notes_emptied": "Notes emptied",
+    "saved_copies_cleaned": "Saved copies cleaned",
+    "emails_cleared": "Emails cleared",
+    "history_entries_cleaned": "History entries cleaned",
+    "shared_records_cleaned": "Shared records cleaned",
+    "sign_ins_cleared": "Applicant sign-ins cleared",
+    "email_codes_deleted": "Email codes deleted",
+    "audit_archives_updated": "Audit archives updated",
 }
+# Date-times saved as ISO text, shown in Manila time.
+AUDIT_METADATA_DATE_KEYS = {"kept_since", "erased_at", "closed_on_or_before"}
 AUDIT_METADATA_ROLE_KEYS = {"role", "previous_role", "old_role", "new_role"}
 # Client fix (December 2026): what happened to a permission (services/account_permissions.py).
 AUDIT_PERMISSION_CHANGE_LABELS = {
@@ -313,7 +332,17 @@ def _format_audit_metadata_value(key, value):
             return role_label(text)
         if key == "change" and text in AUDIT_PERMISSION_CHANGE_LABELS:
             return AUDIT_PERMISSION_CHANGE_LABELS[text]
+        if key in AUDIT_METADATA_DATE_KEYS:
+            moment = parse_datetime(text)
+            if moment is not None and timezone.is_aware(moment):
+                return date_format(timezone.localtime(moment), "M j, Y g:i A")
         return text
+    if key == "audit_archives_updated" and isinstance(value, list):
+        return "; ".join(
+            f"{item.get('file_name', '')} ({item.get('entries_changed', 0)} entries changed)"
+            for item in value
+            if isinstance(item, dict)
+        )
     if key == "permissions" and isinstance(value, list):
         return ", ".join(
             getattr(action_permissions.ACTIONS_BY_KEY.get(item), "label", str(item))

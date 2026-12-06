@@ -544,3 +544,17 @@ save_account_permissions
 clear_permission_changes_for_new_role
 user_can_lend_batches
 SCREENING_WORKFLOW_ACTIONS
+ERASED_TEXT
+ERASED_FILE_NAME
+ERASED_FILE_TAG
+retention_cutoff
+end_of_local_day
+expired_applications
+kept_since
+ErasedApplicants
+erase_applications
+scrub_audit_archives
+CleanupResult
+erase_expired_records
+describe_application
+ERASED_CASE_MESSAGE

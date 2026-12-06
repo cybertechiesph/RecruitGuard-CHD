@@ -34,6 +34,10 @@ STAGE_SLA_OVERDUE_THRESHOLD = timedelta(days=7)
 COMPLETION_SLA_WARNING_THRESHOLD = timedelta(days=10)
 COMPLETION_SLA_OVERDUE_THRESHOLD = timedelta(days=14)
 
+# Shown instead of the name once the keeping period ended and the clean-up erased the
+# applicant's details (services/retention.py).
+ERASED_APPLICANT_LABEL = "Erased applicant"
+
 
 def build_unique_position_slug(model_class, source_value, *, instance_pk=None):
     base_slug = slugify(source_value or "") or "position-reference"
@@ -1071,6 +1075,11 @@ class RecruitmentApplication(TimestampedModel):
         blank=True,
         null=True,
     )
+    # The keeping period ended (client decision, December 2026: three years after the
+    # application closed, settings.RECORD_RETENTION_YEARS). The daily clean-up
+    # (services/retention.py) then erased the applicant's personal details and files; only a
+    # short record without the name is left.
+    personal_data_erased_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         ordering = ["-updated_at"]
@@ -1107,7 +1116,14 @@ class RecruitmentApplication(TimestampedModel):
         }
 
     @property
+    def personal_data_erased(self):
+        return self.personal_data_erased_at is not None
+
+    @property
     def applicant_display_name(self):
+        if self.personal_data_erased_at is not None:
+            # The account may still carry the name while a newer application needs it.
+            return ERASED_APPLICANT_LABEL
         full_name = " ".join(
             value for value in [self.applicant_first_name, self.applicant_last_name] if value
         ).strip()
@@ -5177,6 +5193,12 @@ class EvidenceVaultItem(TimestampedModel):
         return f"v{self.version_number}"
 
     @property
+    def is_content_removed(self):
+        """The file itself is gone (a clean-up removed it); only this record of it is kept.
+        An empty upload still has an encrypted body, so it does not count."""
+        return self.size_bytes == 0 and not bytes(self.ciphertext or b"")
+
+    @property
     def owning_application(self):
         if self.application_id:
             return self.application
@@ -5360,6 +5382,8 @@ class AuditLog(TimestampedModel):
         FINAL_SELECTION_RESCINDED = "final_selection_rescinded", "Selection Taken Back"
         RESULTS_SENT = "results_sent", "Results Sent to Applicants"
         ACCOUNT_PERMISSION_CHANGED = "account_permission_changed", "Account Permission Changed"
+        APPLICANT_DETAILS_ERASED = "applicant_details_erased", "Applicant Details Erased"
+        OLD_RECORDS_CLEANED = "old_records_cleaned", "Old Records Cleaned Up"
         COMPLETION_RECORDED = "completion_recorded", "Completion Recorded"
         CASE_CLOSED = "case_closed", "Case Closed"
         NOTIFICATION_SENT = "notification_sent", "Notification Sent"
@@ -5550,6 +5574,8 @@ AUDIT_ACTION_DISPLAY_LABELS = {
     AuditLog.Action.NO_APPOINTMENT_RECORDED: "No Appointment Recorded",
     AuditLog.Action.RESULTS_SENT: "Results Sent to Applicants",
     AuditLog.Action.ACCOUNT_PERMISSION_CHANGED: "Permission Changed",
+    AuditLog.Action.APPLICANT_DETAILS_ERASED: "Applicant Details Erased",
+    AuditLog.Action.OLD_RECORDS_CLEANED: "Old Records Cleaned Up",
     AuditLog.Action.COMPLETION_RECORDED: "Completion Saved",
     AuditLog.Action.CASE_CLOSED: "Case Closed",
     AuditLog.Action.NOTIFICATION_SENT: "Notification Sent",
@@ -5701,12 +5727,14 @@ AUDIT_ACTION_CATEGORIES = {
         ],
     },
     "exports": {
-        "label": "Exports & archives",
+        "label": "Exports, archives & clean-up",
         "actions": [
             AuditLog.Action.EXPORT_GENERATED,
             AuditLog.Action.EXPORT_DENIED,
             AuditLog.Action.AUDIT_LOG_ARCHIVED,
             AuditLog.Action.AUDIT_ARCHIVE_DOWNLOADED,
+            AuditLog.Action.APPLICANT_DETAILS_ERASED,
+            AuditLog.Action.OLD_RECORDS_CLEANED,
         ],
     },
 }

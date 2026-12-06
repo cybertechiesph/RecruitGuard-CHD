@@ -251,6 +251,7 @@ cat > "/etc/cron.d/$SERVICE" <<EOF
 5 8 * * * $APP_USER cd $APP_DIR && .venv/bin/python manage.py send_draft_reminders
 10 8 * * * $APP_USER cd $APP_DIR && .venv/bin/python manage.py send_resubmission_reminders
 15 8 * * * $APP_USER cd $APP_DIR && .venv/bin/python manage.py purge_abandoned_drafts
+20 8 * * * $APP_USER cd $APP_DIR && .venv/bin/python manage.py erase_expired_applicant_data
 EOF
 # 00- so it wins over the 50-cloud-init file: the first value sshd reads is the one it keeps.
 echo 'PasswordAuthentication no' > /etc/ssh/sshd_config.d/00-no-password.conf

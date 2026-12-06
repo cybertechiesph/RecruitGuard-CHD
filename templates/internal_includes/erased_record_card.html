@@ -1,0 +1,19 @@
+{% comment %}
+Client fix (December 2026): the keeping period after the case closed ended and the daily
+clean-up (services/retention.py) erased the applicant's details. Says so at the top of the
+case, so the empty fields and removed files are not mistaken for missing work.
+
+Inputs:
+  application : RecruitmentApplication
+{% endcomment %}
+{% if application.personal_data_erased_at %}
+<div class="rg-icard mb-3" id="erased-record-card" data-erased-record>
+    <h3 class="rg-icard__title">This applicant's details were erased</h3>
+    <p class="rg-icard__subtitle mb-0">
+        On {{ application.personal_data_erased_at|date:"M j, Y" }} the keeping period after this
+        case closed ended, so the system erased the applicant's name, contact details, files,
+        notes and emails. Only this short record is kept: the case number, the vacancy, the dates,
+        the steps with their results and scores, and who on the staff did what and when.
+    </p>
+</div>
+{% endif %}
