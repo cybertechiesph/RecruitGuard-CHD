@@ -1,6 +1,6 @@
 # Form check for the PDS and the Work Experience Sheet — plan
 
-*DOH–CHD CALABARZON Recruitment Portal · 6 December 2026 · Rounds 9A (the checker) and 9B (the applicant side) are built; the office side (9C) is next*
+*DOH–CHD CALABARZON Recruitment Portal · 6 December 2026 · Rounds 9A (the checker), 9B (the applicant side) and 9C (the office side) are built; proving and tuning (9D) is next*
 
 ## What the IT department asked for
 
@@ -198,7 +198,7 @@ These are still computer-made pictures. The real pictures from the team
 ## Round 9B — the applicant side: what was built
 
 Built on 6 December 2026. The office side (the policy choice, the note at
-screening, the audit entries) is Round 9C.
+screening, the audit entries) came in Round 9C (below).
 
 What the applicant now meets on the PDS card and the WES card:
 
@@ -251,8 +251,8 @@ Decided while building:
   checked".** The Round 9A note said it would be treated like "Can't read", but
   then a server without Tesseract would refuse every photo. Typed PDFs are
   still checked there, and the deploy check warns that the reader is missing.
-- **"Can't read" is always refused for now.** The office's choice to accept
-  such a file and mark it comes in Round 9C.
+- **"Can't read" was always refused in this round.** The office's choice to
+  accept such a file and mark it came in Round 9C.
 - **Files that do not come from an applicant are not checked**: the demo seeder
   and the office's own tools work as before.
 - A typed PDF with almost no words on it is "not the form". It is not treated
@@ -274,6 +274,69 @@ Limits found:
   printed words) is refused when it is added as a file of its own. Inside one
   PDF together with the form's pages it is accepted.
 
+## Round 9C — the office side: what was built
+
+Built on 6 December 2026.
+
+- **The Office Policy choice.** On the Office Policy page: **"When the system
+  can't read a PDS or Work Experience Sheet"**, with *Refuse it* (the value it
+  starts on) and *Accept it and mark it for the reviewer*. Like the other
+  choices, the HRM Chief changes it (or a Secretariat account the System
+  Administrator gave it to), and the change is written to the audit log with
+  the old and the new value.
+- **What "Accept it and mark it" does.** A blurry or dark picture is kept. The
+  applicant's card says: "We could not read this well enough to confirm it is
+  the Work Experience Sheet. You may still submit it, and the HR office will
+  check it. If it is not the right form, it will be sent back to you." The
+  card shows this in amber, not green. Three things do not change:
+  - the old 2017 form, the other form, and a readable file that is another
+    document are still refused;
+  - a PDS still needs four pages (an unreadable page can still be counted);
+  - an old form is still caught when two of its other pages can be read.
+- **The note at screening.** Beside the PDS and the Work Experience Sheet in
+  the document list, the reviewer sees what the check found:
+  - "Recognised: Personal Data Sheet, Revised 2026, pages 1 to 4." (for
+    photos: "4 pages")
+  - "Recognised: Work Experience Sheet."
+  - "Version not confirmed: the year printed on it could not be read. Check
+    that it is the Revised 2026 form."
+  - "Accepted without a check: the system could not read this file, and
+    Office Policy accepts such files. Check that it is the Work Experience
+    Sheet."
+  - "Not checked: this is a picture and the server has no text reader."
+  The last three are marked in amber, so the reviewer knows to look.
+- **The audit entry for a refused upload.** "Upload Refused by the Form
+  Check", under *Documents & files*, on the case trail. It says which document
+  and why (old form and its year, looks like the other form, not the form,
+  could not be read, not the whole form), whether it was a PDF or a picture,
+  and how many pages it had. The file is not kept, and neither is its name:
+  a file name often carries the person's name.
+- **The admin view.** In the Django admin (true superuser only), "Document
+  form checks" lists every kept answer. It can be read and filtered, not
+  changed.
+- Migration `0110`. 19 new tests (`recruitment/tests/test_form_office.py`).
+  `docs/office-policy-guide.md` describes the new choice.
+
+Decided while building:
+
+- **At most 30 refused uploads are written to the audit log for one
+  application.** After that the uploads are still refused, only not logged, so
+  a browser that keeps sending the same wrong file cannot fill the log.
+- **A document with no kept answer shows no note** (one sent before the check
+  existed, or put in by the demo seeder). The screen stays as it was for those.
+- **With "Accept it and mark it", a blurry picture of a wrong document also
+  gets through**, marked for the reviewer. That is what the choice means; the
+  office decides whether the convenience is worth it.
+- When the office goes back to *Refuse it*, a draft that already holds an
+  unreadable file cannot be sent until the applicant replaces it.
+
+Checked in the browser (a throwaway database, synthetic files, the real text
+reader): the choice on the Office Policy page and its audit entry; an
+unreadable photo refused, then accepted with the amber note after the choice
+was changed; the old form still refused; the application sent; the two notes
+on the screening page; the four refused uploads on the case trail with their
+reasons. The admin view is covered by an automated test only.
+
 ## What is needed from the team before the last round
 
 About 20 real pictures, with **no personal data** (print the blank forms):
@@ -294,7 +357,7 @@ No round is started until the team says go.
 |---|---|
 | **9A — The checker** (built 6 December 2026) | A service that takes a file and returns one of the answers above. Typed PDFs first, then pictures through Tesseract (straighten, read the top and bottom strips, vote on the year). A setting for the Tesseract command; when the program is missing, typed PDFs are still checked and pictures get the answer "not checked". Tests run without Tesseract by standing in for the reader; a few real-reader tests run only where it is installed. `AGENTS.md` and README: Tesseract added to the stack. |
 | **9B — The applicant side** (built 6 December 2026) | The answer on each slot at upload, the refusal messages in English and Filipino, the gate at Submit, the four-page check, the same check on resubmission and on reused documents. The old-form warning becomes the "Old form" refusal. |
-| **9C — The office side** | The Office Policy choice, the note on the document at screening, the audit entries for refused uploads and for policy changes, the admin view. |
+| **9C — The office side** (built 6 December 2026) | The Office Policy choice, the note on the document at screening, the audit entries for refused uploads and for policy changes, the admin view. |
 | **9D — Proving and tuning** | Run the real pictures from the team, tune the reader, record the final numbers here. Demo-server set-up script installs Tesseract. Guides: applicant steps, screening, installation (the extra program), operations. |
 
 ## Limits to tell IT plainly

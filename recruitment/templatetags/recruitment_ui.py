@@ -277,6 +277,10 @@ AUDIT_METADATA_LABELS = {
     "to_stage": "Moved to step",
     "from_stage": "Moved from step",
     "permission_label": "Permission",
+    # Form check (December 2026): an upload the form check refused (form_gate.py).
+    "document": "Document",
+    "file_kind": "Kind of file",
+    "pages_in_file": "Pages in the file",
     "permissions": "Permissions cleared",
     "now_allowed": "Allowed now",
     # Client fix (December 2026): the keeping-period clean-up (services/retention.py).

@@ -88,6 +88,13 @@
                                     {% if item.is_resubmitted %}<span class="rg-pill rg-pill--info rg-pill--sm" data-resubmitted>Re-uploaded</span>{% endif %}
                                     Uploaded {{ item.evidence.created_at|date:"M j, Y g:i A" }}
                                 </div>
+                                {% if item.form_check_note %}
+                                    {# What the form check found when the applicant sent this file (PDS, Work Experience Sheet). #}
+                                    <div class="rg-scr-doc-meta" data-form-check{% if item.form_check_note.needs_look %} data-needs-look{% endif %}>
+                                        <span class="rg-pill rg-pill--sm {% if item.form_check_note.needs_look %}rg-pill--warning{% else %}rg-pill--success{% endif %}">Form check</span>
+                                        {{ item.form_check_note.text }}
+                                    </div>
+                                {% endif %}
                                 {% if item.earlier_note %}
                                     <div class="rg-scr-doc-meta" data-earlier-note>Your earlier note: &ldquo;{{ item.earlier_note }}&rdquo;</div>
                                 {% endif %}

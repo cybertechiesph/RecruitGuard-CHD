@@ -58,7 +58,7 @@
     </ul>
     {% if slot.checked_form %}
     {# What the form check found for the files above (recruitment/form_gate.py). #}
-    <p class="rg-doc-card__check{% if slot.check.ok %} is-ok{% endif %}" data-doc-check role="status"{% if not slot.check.message %} hidden{% endif %}>{{ slot.check.message }}</p>
+    <p class="rg-doc-card__check{% if slot.check.confirmed %} is-ok{% endif %}" data-doc-check role="status"{% if not slot.check.message %} hidden{% endif %}>{{ slot.check.message }}</p>
     {% endif %}
     <div class="rg-doc-card__error" data-doc-error role="alert" hidden></div>
     <div class="rg-doc-card__warning" data-doc-warning role="status" hidden></div>

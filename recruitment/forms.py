@@ -19,7 +19,7 @@ from django.utils.html import format_html
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from . import action_permissions
+from . import action_permissions, form_gate
 from .captcha import (
     captcha_uses_recaptcha,
     captcha_uses_turnstile,
@@ -1825,6 +1825,7 @@ class OfficePolicyForm(BootstrapFormMixin, forms.ModelForm):
             "cos_positions_multi_slot_allowed",
             "require_reason_for_suspend_close",
             "hide_applicant_names",
+            "unreadable_form_handling",
             "core_panel_members",
         ]
         widgets = {"core_panel_members": forms.CheckboxSelectMultiple}
@@ -1860,6 +1861,9 @@ class OfficePolicyForm(BootstrapFormMixin, forms.ModelForm):
                 "Suspend and Close require a reason"
             ),
             "hide_applicant_names": "Hide applicant names",
+            "unreadable_form_handling": (
+                "When the system can't read a PDS or Work Experience Sheet"
+            ),
         }
         for field_name, label in labels.items():
             self.fields[field_name].label = label
@@ -2085,6 +2089,12 @@ class ScreeningReviewForm(DeferredModelValidationMixin, BootstrapFormMixin, form
                 "remarks_field_name": remarks_field_name,
                 "requirement": requirement,
                 "evidence": evidence,
+                # What the form check found (PDS, Work Experience Sheet); None for the rest.
+                "form_check_note": (
+                    form_gate.reviewer_note(evidence)
+                    if form_gate.is_checked_form(requirement.code)
+                    else None
+                ),
                 "is_submitted": evidence is not None,
                 "is_not_applicable": is_not_applicable,
                 "is_required_for_completeness": is_required_for_completeness,

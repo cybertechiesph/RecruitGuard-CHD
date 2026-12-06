@@ -10,6 +10,7 @@ from .models import (
     CompletionRecord,
     CompletionRequirement,
     DeliberationRecord,
+    DocumentFormCheck,
     ExamRecord,
     EvidenceVaultItem,
     FinalDecision,
@@ -739,6 +740,51 @@ class AccountPermissionAdmin(admin.ModelAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         return tuple(field.name for field in self.model._meta.fields)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(DocumentFormCheck)
+class DocumentFormCheckAdmin(admin.ModelAdmin):
+    """Form check (December 2026): what the check found for each Personal Data Sheet and Work
+    Experience Sheet an applicant sent. Written by the portal when the file is accepted, so
+    it is read-only here, like the audit log."""
+
+    list_display = (
+        "case_reference",
+        "form_name",
+        "answer",
+        "revision_year",
+        "page_count",
+        "read_from",
+        "created_at",
+    )
+    list_filter = ("answer", "form", "read_from")
+    search_fields = ("evidence__application__reference_number",)
+    # The page-by-page findings are kept for reuse, not for reading.
+    exclude = ("pages",)
+
+    @admin.display(description="Case")
+    def case_reference(self, obj):
+        application = obj.evidence.application
+        return application.reference_number if application else "-"
+
+    @admin.display(description="Form")
+    def form_name(self, obj):
+        return obj.form.replace("_", " ").capitalize()
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("evidence__application")
+
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(field.name for field in self.model._meta.fields if field.name != "pages")
 
     def has_add_permission(self, request):
         return False

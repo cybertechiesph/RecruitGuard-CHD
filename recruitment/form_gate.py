@@ -18,6 +18,14 @@ kept with the stored document (DocumentFormCheck) for the reviewer and for reuse
 One case is let through on purpose: a picture, on a server where no text reader is
 installed. It cannot be checked, so it is accepted and marked "not checked" instead of
 turning every photo away (`python manage.py form_check` tells whether the reader is there).
+
+The office side (Round 9C):
+
+  * Office Policy decides what happens to a file the reader cannot read: refused (the
+    shipped value), or accepted and marked for the reviewer. The old form, the other form
+    and a readable file that is another document are refused whatever the office chose.
+  * A refused upload leaves one audit entry: which document and why, never the file.
+  * At screening the reviewer sees the kept answer beside the document (`reviewer_note`).
 """
 
 from dataclasses import dataclass
@@ -26,7 +34,7 @@ from django.utils.translation import gettext_lazy as _
 
 from . import form_check
 from .form_check import PageReading
-from .models import DocumentFormCheck
+from .models import AuditLog, DocumentFormCheck, OfficePolicy
 from .requirements import PDS_CURRENT_REVISION, PERSONAL_DATA_SHEET, WORK_EXPERIENCE_SHEET
 
 FORM_NAMES = {
@@ -38,17 +46,38 @@ OTHER_FORM = {
     WORK_EXPERIENCE_SHEET: PERSONAL_DATA_SHEET,
 }
 
-# What a slot can be. The first three let the application through.
+# What a slot can be. The first four let the application through.
 RECOGNISED = form_check.RECOGNISED
 YEAR_NOT_CONFIRMED = form_check.YEAR_NOT_CONFIRMED
 NOT_CHECKED = form_check.NOT_CHECKED
+# Could not be read, and Office Policy says to accept such a file and mark it.
+ACCEPTED_UNREAD = "accepted_unread"
 INCOMPLETE = "incomplete"  # pieces of the form, but not all of it yet
 OLD_FORM = form_check.OLD_FORM
 NOT_THE_FORM = form_check.NOT_THE_FORM
 CANT_READ = form_check.CANT_READ
 WRONG_SLOT = "other_form"  # the PDS in the Work Experience Sheet slot, or the other way round
 
-ACCEPTED_STATES = frozenset({RECOGNISED, YEAR_NOT_CONFIRMED, NOT_CHECKED})
+ACCEPTED_STATES = frozenset({RECOGNISED, YEAR_NOT_CONFIRMED, NOT_CHECKED, ACCEPTED_UNREAD})
+
+# Only inside this module: pieces of the form are there, but not the page with the title.
+# The applicant sees it as INCOMPLETE.
+_NO_TITLE_PAGE = "no_title_page"
+
+# At most this many refused uploads are written to the audit log for one application, so a
+# browser that keeps sending the same wrong file cannot fill the log.
+REFUSALS_RECORDED_PER_APPLICATION = 30
+
+
+def accepts_unread_files():
+    """Office Policy: a PDS or Work Experience Sheet that cannot be read is accepted and
+    marked for the reviewer (the shipped value refuses it)."""
+    handling = (
+        OfficePolicy.objects.filter(pk=OfficePolicy.SINGLETON_PK)
+        .values_list("unreadable_form_handling", flat=True)
+        .first()
+    )
+    return handling == OfficePolicy.UnreadableFormHandling.ACCEPT_AND_MARK
 
 
 def is_checked_form(document_key):
@@ -58,10 +87,13 @@ def is_checked_form(document_key):
 class FormCheckRefused(ValueError):
     """A file the form check turned away. `reason` is one of the states above."""
 
-    def __init__(self, message, reason, document_key):
+    def __init__(self, message, reason, document_key, *, year="", picture=False, page_count=0):
         super().__init__(message)
         self.reason = reason
         self.document_key = document_key
+        self.year = year
+        self.picture = picture
+        self.page_count = page_count
 
 
 @dataclass(frozen=True)
@@ -77,6 +109,12 @@ class SlotCheck:
     @property
     def ok(self):
         return self.state in ACCEPTED_STATES
+
+    @property
+    def confirmed(self):
+        """Accepted, and nothing is left for the applicant to make sure of (the card shows
+        the line in green; an accepted file with a caution stays amber)."""
+        return self.state == RECOGNISED
 
 
 # ---------------------------------------------------------------------------
@@ -176,19 +214,33 @@ def _judge_file(code, pages):
         return None  # nothing to read it with: accepted, and marked "not checked"
     if pages and all(page.readable for page in pages):
         return NOT_THE_FORM
+    if accepts_unread_files():
+        return None  # the office accepts a file that cannot be read, and marks it
     return CANT_READ
 
 
 def _refuse_if_wrong(code, record, earlier_records=()):
     pages = _pages_of(record)
+    picture = bool(pages) and all(page.source != "text" for page in pages)
+    page_count = int((record or {}).get("page_count") or 0)
     reason = _judge_file(code, pages)
     if reason:
-        picture = bool(pages) and all(page.source != "text" for page in pages)
-        raise FormCheckRefused(_refusal_message(code, reason, picture=picture), reason, code)
+        raise FormCheckRefused(
+            _refusal_message(code, reason, picture=picture),
+            reason,
+            code,
+            picture=picture,
+            page_count=page_count,
+        )
     slot = _slot_check(code, [*earlier_records, record])
     if slot.state == OLD_FORM:
         raise FormCheckRefused(
-            _refusal_message(code, OLD_FORM, year=slot.result.year), OLD_FORM, code
+            _refusal_message(code, OLD_FORM, year=slot.result.year),
+            OLD_FORM,
+            code,
+            year=slot.result.year,
+            picture=picture,
+            page_count=page_count,
         )
 
 
@@ -216,7 +268,40 @@ def _slot_check(code, records):
         state, message = _pds_slot(result, pages)
     else:
         state, message = _wes_slot(result, pages)
+    if _unread_pages_are_why(state, pages) and accepts_unread_files():
+        state, message = _accepted_unread(code, result)
+    if state == _NO_TITLE_PAGE:
+        state = INCOMPLETE
     return SlotCheck(code=code, state=state, message=message, result=result, pages=pages)
+
+
+def _unread_pages_are_why(state, pages):
+    """The slot is held back only because something in it could not be read: nothing in it
+    says it is the wrong file."""
+    if state == CANT_READ:
+        return True
+    return state == _NO_TITLE_PAGE and any(not page.readable for page in pages)
+
+
+def _accepted_unread(code, result):
+    """Office Policy accepts a form that cannot be read. The pages can still be counted."""
+    if code == PERSONAL_DATA_SHEET and result.page_count < form_check.PDS_PAGE_COUNT:
+        return INCOMPLETE, _say(
+            _(
+                "The Personal Data Sheet has {total} pages. {count} of {total} added so far. "
+                "Add the rest before you submit."
+            ),
+            total=form_check.PDS_PAGE_COUNT,
+            count=result.page_count,
+        )
+    return ACCEPTED_UNREAD, _say(
+        _(
+            "We could not read this well enough to confirm it is the {form}. You may still "
+            "submit it, and the HR office will check it. If it is not the right form, it "
+            "will be sent back to you."
+        ),
+        form=FORM_NAMES[code],
+    )
 
 
 def _missing_pds_pages(result):
@@ -280,7 +365,7 @@ def _pds_slot(result, pages):
         return NOT_CHECKED, ""
     if any(page.shows_the_pds for page in pages):
         if not any(page.pds_title for page in pages):
-            return INCOMPLETE, str(
+            return _NO_TITLE_PAGE, str(
                 _(
                     "Page 1 of the Personal Data Sheet (the page with the title) has not been "
                     "found yet. Add it before you submit. If you already added it, remove it "
@@ -310,7 +395,7 @@ def _wes_slot(result, pages):
     if result.looks_like:
         return WRONG_SLOT, _refusal_message(code, WRONG_SLOT)
     if any(_is_piece(code, page) for page in pages):
-        return INCOMPLETE, str(
+        return _NO_TITLE_PAGE, str(
             _(
                 "The first page of the Work Experience Sheet (the page with the title) has not "
                 "been found yet. Add it before you submit. If you already added it, remove it "
@@ -435,10 +520,11 @@ def kept_record(evidence):
     return {"pages": kept.pages, "page_count": kept.page_count}
 
 
-def check_plain_uploads(uploads):
+def check_plain_uploads(uploads, application=None):
     """The returned-documents page without JavaScript sends plain files. {code: file or
     [files]} -> ({code: SlotCheck}, [messages]). Files the portal cannot open are left
-    for the usual upload checks to report."""
+    for the usual upload checks to report. With `application`, each refusal is written to
+    the audit log."""
     from .applicant_documents import prepare_part_upload
 
     checks, problems = {}, []
@@ -460,6 +546,7 @@ def check_plain_uploads(uploads):
                 records.append(record)
         except FormCheckRefused as refused:
             problems.append(f"{FORM_NAMES[code]}: {refused}")
+            record_refused_upload(application, refused)
             continue
         if not records:
             continue
@@ -468,6 +555,16 @@ def check_plain_uploads(uploads):
             checks[code] = check
         else:
             problems.append(f"{FORM_NAMES[code]}: {check.message}")
+            record_refused_upload(
+                application,
+                FormCheckRefused(
+                    check.message,
+                    check.state,
+                    code,
+                    picture=check.result.read_from not in ("text", ""),
+                    page_count=check.result.page_count,
+                ),
+            )
     return checks, problems
 
 
@@ -478,3 +575,111 @@ def keep_plain_upload_answers(application, checks):
     for code, check in checks.items():
         if documents.get(code) is not None:
             _keep_answer(documents[code], check)
+
+
+# ---------------------------------------------------------------------------
+# The office side: the audit entry for a refused upload, the note at screening
+# ---------------------------------------------------------------------------
+
+# Plain words for the audit log and the reviewer. Staff pages are in English.
+_STAFF_FORM_NAMES = {
+    PERSONAL_DATA_SHEET: "Personal Data Sheet",
+    WORK_EXPERIENCE_SHEET: "Work Experience Sheet",
+}
+_REFUSAL_REASONS = {
+    OLD_FORM: "Old form",
+    NOT_THE_FORM: "Not the form",
+    CANT_READ: "Could not be read",
+    INCOMPLETE: "Not the whole form",
+}
+
+
+def _refusal_reason(refused):
+    if refused.reason == WRONG_SLOT:
+        return f"Looks like the {_STAFF_FORM_NAMES[OTHER_FORM[refused.document_key]]}"
+    if refused.reason == OLD_FORM and refused.year:
+        return f"Old form ({refused.year})"
+    return _REFUSAL_REASONS.get(refused.reason, "Not accepted")
+
+
+def record_refused_upload(application, refused):
+    """One audit entry for a file the form check turned away: which document and why. The
+    file is not kept, and neither is its name (a file name often carries the person's name).
+    Call it outside the transaction that refused the file, or the entry is rolled back."""
+    if application is None or application.pk is None:
+        return None
+    from .services import audit
+
+    already = AuditLog.objects.filter(
+        application=application, action=AuditLog.Action.DOCUMENT_UPLOAD_REFUSED
+    ).count()
+    if already >= REFUSALS_RECORDED_PER_APPLICATION:
+        return None
+    document = _STAFF_FORM_NAMES[refused.document_key]
+    reason = _refusal_reason(refused)
+    return audit.record_audit_event(
+        application=application,
+        actor=application.applicant,
+        action=AuditLog.Action.DOCUMENT_UPLOAD_REFUSED,
+        description=(
+            f"The form check refused a file for the {document}: "
+            f"{reason[0].lower()}{reason[1:]}."
+        ),
+        metadata={
+            "document": document,
+            "reason": reason,
+            "file_kind": "Picture" if refused.picture else "PDF",
+            "pages_in_file": refused.page_count,
+        },
+    )
+
+
+def _pages_phrase(kept):
+    wanted = form_check.PDS_PAGE_COUNT
+    if kept.read_from == "text" and list(kept.pages_seen) == list(range(1, wanted + 1)):
+        return f"pages 1 to {wanted}"
+    return f"{kept.page_count} page{'' if kept.page_count == 1 else 's'}"
+
+
+def reviewer_note(evidence):
+    """What the form check found for a stored document, for the screening page:
+    {"text", "needs_look"}, or None when nothing was kept (a document with no official
+    template, or one sent before the check existed)."""
+    if evidence is None:
+        return None
+    kept = DocumentFormCheck.objects.filter(evidence=evidence).first()
+    if kept is None:
+        return None
+    form = _STAFF_FORM_NAMES.get(kept.form, kept.form)
+    answers = DocumentFormCheck.Answer
+    if kept.answer == answers.RECOGNISED and kept.form == PERSONAL_DATA_SHEET:
+        return {
+            "text": f"Recognised: {form}, Revised {kept.revision_year}, {_pages_phrase(kept)}.",
+            "needs_look": False,
+        }
+    if kept.answer == answers.RECOGNISED:
+        return {"text": f"Recognised: {form}.", "needs_look": False}
+    if kept.answer == answers.YEAR_NOT_CONFIRMED:
+        return {
+            "text": (
+                f"Recognised: {form}, {_pages_phrase(kept)}. Version not confirmed: the year "
+                f"printed on it could not be read. Check that it is the Revised "
+                f"{PDS_CURRENT_REVISION} form."
+            ),
+            "needs_look": True,
+        }
+    if kept.answer == answers.ACCEPTED_UNREAD:
+        return {
+            "text": (
+                f"Accepted without a check: the system could not read this file, and Office "
+                f"Policy accepts such files. Check that it is the {form}."
+            ),
+            "needs_look": True,
+        }
+    return {
+        "text": (
+            f"Not checked: this is a picture and the server has no text reader. Check that "
+            f"it is the {form}."
+        ),
+        "needs_look": True,
+    }

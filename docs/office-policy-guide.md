@@ -70,7 +70,15 @@ Secretariat account the System Administrator has given it to).
    codes (like C-01), so ratings rest on merit. The official CAR filing copy
    always shows names.
 
-9. **Standing HRMPSB panel — nobody ticked.**
+9. **When the system can't read a PDS or Work Experience Sheet — Refuse it.**
+   The portal checks that the file in these two slots really is the form.
+   A blurry or dark photo cannot be checked. *Refuse it*: the applicant must
+   send a clearer photo or a PDF. *Accept it and mark it for the reviewer*:
+   the file is let through, and at screening it carries the note "Accepted
+   without a check". The old 2017 form and a file that is clearly another
+   document are refused whatever is chosen here.
+
+10. **Standing HRMPSB panel — nobody ticked.**
    Tick the chair, vice chair and HR member: they sit on every vacancy's
    panel, and end-user members are added per vacancy on its rating-sheet
    page. Left empty, every HRMPSB member sits on every panel.

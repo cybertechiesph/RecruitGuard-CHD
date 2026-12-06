@@ -195,7 +195,7 @@
         var checkLine = card.querySelector("[data-doc-check]");
         if (checkLine) {
             checkLine.textContent = (check && check.message) || "";
-            checkLine.classList.toggle("is-ok", !!(check && check.ok));
+            checkLine.classList.toggle("is-ok", !!(check && check.confirmed));
             checkLine.hidden = !(check && check.message);
         }
         var status = card.querySelector("[data-doc-status]");

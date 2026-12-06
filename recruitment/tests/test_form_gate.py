@@ -180,7 +180,10 @@ class UploadGateTests(FormGateHelpers, BaseRecruitmentTestCase):
         client, application = self.draft()
         body = self.add(client, application, WES, photo_file()).json()
         self.assertTrue(body["is_ready"])
-        self.assertEqual(body["check"], {"ok": True, "state": "not_checked", "message": ""})
+        self.assertEqual(
+            body["check"],
+            {"ok": True, "confirmed": False, "state": "not_checked", "message": ""},
+        )
         # The page count is still known: one photo is not a four-page PDS.
         pds = self.add(client, application, PDS, photo_file("p1.jpg", shade=180)).json()
         self.assertFalse(pds["is_ready"])
@@ -193,7 +196,7 @@ class UploadGateTests(FormGateHelpers, BaseRecruitmentTestCase):
             self.assertEqual(checks.form_check_reader_is_installed(None), [])
 
 
-class PhotoGateTests(FormGateHelpers, BaseRecruitmentTestCase):
+class PhotoHelpers:
     """Photos, on a server with the text reader. The reader is stood in for: each photo
     "shows" what the test says it shows."""
 
@@ -217,6 +220,8 @@ class PhotoGateTests(FormGateHelpers, BaseRecruitmentTestCase):
             form_number=True, years=(year,) if year else (), page_number=number,
         )
 
+
+class PhotoGateTests(PhotoHelpers, FormGateHelpers, BaseRecruitmentTestCase):
     def test_four_photos_of_the_pds_are_recognised(self):
         client, application = self.draft()
         for number in (1, 2, 3, 4):
@@ -372,7 +377,7 @@ class SubmitGateTests(FormGateHelpers, BaseRecruitmentTestCase):
         self.assertEqual(get_document_parts(second, PDS).get().form_check["page_count"], 4)
 
 
-class ResubmissionGateTests(FormGateHelpers, BaseRecruitmentTestCase):
+class ResubmissionHelpers:
     def returned_pds(self):
         """A submitted application whose PDS the office returned, and a verified browser."""
         from ..portal_views import STATUS_OTP_VERIFIED_SESSION_KEY
@@ -423,6 +428,8 @@ class ResubmissionGateTests(FormGateHelpers, BaseRecruitmentTestCase):
         application.case.refresh_from_db()
         return application.case.case_status
 
+
+class ResubmissionGateTests(ResubmissionHelpers, FormGateHelpers, BaseRecruitmentTestCase):
     def test_a_wrong_file_cannot_be_staged_for_a_returned_pds(self):
         client, application = self.returned_pds()
         response = self.stage(client, application, pdf_file(typed_certificate()))

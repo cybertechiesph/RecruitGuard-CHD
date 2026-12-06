@@ -1924,6 +1924,10 @@ class OfficePolicy(TimestampedModel):
         )
         NEVER = "never", "Never blocked"
 
+    class UnreadableFormHandling(models.TextChoices):
+        REFUSE = "refuse", "Refuse it: the applicant must send a clearer file"
+        ACCEPT_AND_MARK = "accept_and_mark", "Accept it and mark it for the reviewer"
+
     allow_extension_after_exam_scheduled = models.BooleanField(
         default=False,
         help_text=(
@@ -1983,6 +1987,19 @@ class OfficePolicy(TimestampedModel):
         help_text=(
             "On: staff pages show case numbers instead of applicant names, and the HRMPSB panel "
             "sees candidate codes (like C-01). Off: everyone sees applicant names."
+        ),
+    )
+    # Form check (December 2026, docs/form-check-plan.md): what happens to a Personal Data
+    # Sheet or Work Experience Sheet the text reader cannot read. The old form and a file
+    # that is plainly another document are refused whatever is chosen here.
+    unreadable_form_handling = models.CharField(
+        max_length=30,
+        choices=UnreadableFormHandling.choices,
+        default=UnreadableFormHandling.REFUSE,
+        help_text=(
+            "For a Personal Data Sheet or Work Experience Sheet the system cannot read, such "
+            "as a blurry or dark photo. The old 2017 form and files that are clearly another "
+            "document are always refused."
         ),
     )
     # 4a (decided 2026-11-02): the HRMPSB's standing members (chair, vice chair, HR) sit on
@@ -5287,7 +5304,8 @@ class DocumentFormCheck(TimestampedModel):
     class Answer(models.TextChoices):
         RECOGNISED = "recognised", "Recognised"
         YEAR_NOT_CONFIRMED = "year_not_confirmed", "Recognised, version not confirmed"
-        NOT_CHECKED = "not_checked", "Accepted without a check"
+        NOT_CHECKED = "not_checked", "Not checked: the server has no text reader"
+        ACCEPTED_UNREAD = "accepted_unread", "Accepted without a check: could not be read"
 
     evidence = models.OneToOneField(
         "EvidenceVaultItem",
@@ -5429,6 +5447,7 @@ class AuditLog(TimestampedModel):
         OVERRIDE_GRANTED = "override_granted", "Override Granted"
         OVERRIDE_USED = "override_used", "Override Used"
         EVIDENCE_UPLOADED = "evidence_uploaded", "Evidence Uploaded"
+        DOCUMENT_UPLOAD_REFUSED = "document_upload_refused", "Upload Refused by the Form Check"
         EVIDENCE_DOWNLOADED = "evidence_downloaded", "Evidence Downloaded"
         EVIDENCE_ARCHIVED = "evidence_archived", "Evidence Archived"
         EVIDENCE_RESTORED = "evidence_restored", "Evidence Restored"
@@ -5621,6 +5640,7 @@ AUDIT_ACTION_DISPLAY_LABELS = {
     AuditLog.Action.OVERRIDE_GRANTED: "Special Authorization Recorded",
     AuditLog.Action.OVERRIDE_USED: "Special Authorization Used",
     AuditLog.Action.EVIDENCE_UPLOADED: "File Uploaded",
+    AuditLog.Action.DOCUMENT_UPLOAD_REFUSED: "Upload Refused by the Form Check",
     AuditLog.Action.EVIDENCE_DOWNLOADED: "File Downloaded",
     AuditLog.Action.EVIDENCE_ARCHIVED: "File Archived",
     AuditLog.Action.EVIDENCE_RESTORED: "File Restored",
@@ -5724,6 +5744,7 @@ AUDIT_ACTION_CATEGORIES = {
         "label": "Documents & files",
         "actions": [
             AuditLog.Action.EVIDENCE_UPLOADED,
+            AuditLog.Action.DOCUMENT_UPLOAD_REFUSED,
             AuditLog.Action.EVIDENCE_DOWNLOADED,
             AuditLog.Action.EVIDENCE_ARCHIVED,
             AuditLog.Action.EVIDENCE_RESTORED,

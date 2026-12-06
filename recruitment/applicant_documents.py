@@ -450,7 +450,16 @@ def slot_state_payload(slot):
     return {
         "code": slot["code"],
         "is_ready": slot["is_ready"],
-        "check": {"ok": check.ok, "state": check.state, "message": check.message} if check else None,
+        "check": (
+            {
+                "ok": check.ok,
+                "confirmed": check.confirmed,
+                "state": check.state,
+                "message": check.message,
+            }
+            if check
+            else None
+        ),
         "parts": [
             {
                 "id": part.pk,

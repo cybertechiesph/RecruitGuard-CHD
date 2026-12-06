@@ -1319,6 +1319,7 @@ class RecruitmentEntryManagementTests(BaseRecruitmentTestCase):
                 "withdrawal_recorded_by_owning_office": "on",
                 "rescind_cutoff": OfficePolicy.RescindCutoff.CONTRACT_RECORDED,
                 "require_reason_for_suspend_close": "on",
+                "unreadable_form_handling": OfficePolicy.UnreadableFormHandling.REFUSE,
             },
         )
 

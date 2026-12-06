@@ -992,6 +992,10 @@ class ApplicantDocumentPartUploadView(ApplicantDraftAccessMixin, View):
         document_key = kwargs["code"]
         try:
             add_applicant_document_part(self.application, document_key, uploaded_file)
+        except form_gate.FormCheckRefused as refused:
+            # Outside the upload's own transaction, so the entry stays when the file does not.
+            form_gate.record_refused_upload(self.application, refused)
+            return JsonResponse({"error": str(refused)}, status=400)
         except ValueError as exc:
             return JsonResponse({"error": str(exc)}, status=400)
         return JsonResponse(self._slot_payload(document_key))
@@ -1016,6 +1020,10 @@ class ApplicantDocumentReuseView(ApplicantDocumentPartUploadView):
             return JsonResponse({"error": _("Choose a document to reuse.")}, status=400)
         try:
             reuse_applicant_document(self.application, document_key, evidence_id)
+        except form_gate.FormCheckRefused as refused:
+            # Outside the upload's own transaction, so the entry stays when the file does not.
+            form_gate.record_refused_upload(self.application, refused)
+            return JsonResponse({"error": str(refused)}, status=400)
         except ValueError as exc:
             return JsonResponse({"error": str(exc)}, status=400)
         return JsonResponse(self._slot_payload(document_key))
@@ -1094,6 +1102,10 @@ class ApplicantResubmitPartUploadView(ApplicantResubmissionAccessMixin, View):
         allowed = {requirement.code for requirement in self.requirements}
         try:
             add_resubmission_part(self.application, document_key, uploaded_file, allowed)
+        except form_gate.FormCheckRefused as refused:
+            # Outside the upload's own transaction, so the entry stays when the file does not.
+            form_gate.record_refused_upload(self.application, refused)
+            return JsonResponse({"error": str(refused)}, status=400)
         except ValueError as exc:
             return JsonResponse({"error": str(exc)}, status=400)
         return JsonResponse(self._slot_payload(document_key))
@@ -1814,7 +1826,7 @@ class ApplicantResubmissionView(TemplateView):
             )
             if resubmission_form.is_valid():
                 uploads = resubmission_form.get_uploads()
-                checks, problems = form_gate.check_plain_uploads(uploads)
+                checks, problems = form_gate.check_plain_uploads(uploads, application)
                 if problems:
                     for problem in problems:
                         messages.error(request, problem)

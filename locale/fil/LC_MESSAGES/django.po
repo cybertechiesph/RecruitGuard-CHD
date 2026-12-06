@@ -2718,6 +2718,10 @@ msgid "This file is not the {form}. Use the form you can download from this card
 msgstr "Hindi {form} ang file na ito. Gamitin ang form na mada-download sa card na ito."
 
 #: recruitment/form_gate.py
+msgid "We could not read this well enough to confirm it is the {form}. You may still submit it, and the HR office will check it. If it is not the right form, it will be sent back to you."
+msgstr "Hindi namin ito nabasa nang maayos para matiyak na {form} ito. Puwede mo pa rin itong i-submit, at iche-check ito ng HR office. Kung hindi ito ang tamang form, ibabalik ito sa iyo."
+
+#: recruitment/form_gate.py
 msgid "The Personal Data Sheet has {total} pages. {count} of {total} added so far. Add the rest before you submit."
 msgstr "May {total} page ang Personal Data Sheet. {count} sa {total} pa lang ang na-upload. I-upload ang iba pa bago ka mag-submit."
 
