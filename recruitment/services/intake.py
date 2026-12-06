@@ -23,6 +23,7 @@ from django.utils.translation import gettext, ngettext
 from .. import one_time_codes
 from ..email_branding import email_branding_context
 from ..applicant_contact import normalize_philippine_mobile_number
+from .. import action_permissions
 from ..models import (
     AuditLog,
     EvidenceVaultItem,
@@ -92,6 +93,9 @@ def user_can_record_withdrawal(user, application):
     case = getattr(application, "case", None)
     if case is None:
         return False
+    # Client fix (December 2026): may be taken away from one account.
+    if action_permissions.taken_away(user, "record_withdrawals"):
+        return False
     if case.case_status in {
         RecruitmentCase.CaseStatus.APPROVED,
         RecruitmentCase.CaseStatus.REJECTED,
@@ -150,6 +154,7 @@ def record_application_withdrawal(
             "needs the selection taken back, not a withdrawal recorded."
         )
     if not user_can_record_withdrawal(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "record_withdrawals")
         raise ValueError("This case is not currently assigned to you.")
 
     evidence = None
@@ -247,6 +252,8 @@ def user_can_update_applicant_contact(user, application):
         return False
     if case is None or case.current_stage == RecruitmentCase.Stage.CLOSED:
         return False
+    if action_permissions.taken_away(user, "correct_applicant_contact"):
+        return False
     return user.role == routing._completion_handler_role(application)
 
 
@@ -259,6 +266,7 @@ def update_applicant_contact(
     reason,
 ):
     if not user_can_update_applicant_contact(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "correct_applicant_contact")
         raise ValueError("Only the case's owning office may correct applicant contact details.")
 
     normalized_email = normalize_applicant_email(new_email)

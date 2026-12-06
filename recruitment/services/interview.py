@@ -8,6 +8,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from django.db import transaction
 from django.utils import timezone
 
+from .. import action_permissions
 from ..models import (
     AuditLog,
     CompetencyDefinition,
@@ -181,6 +182,10 @@ def interview_session_rater_ids(interview_session):
 
 
 def user_can_manage_interview_session(user, application):
+    # Client fix (December 2026): the System Administrator may take running the interview
+    # away from one account. HRMPSB members rate; that never changes (FIXED_RULES).
+    if action_permissions.taken_away(user, "run_interviews"):
+        return False
     current_stage = routing.get_current_review_stage(application)
     if (
         application.branch == PositionPosting.Branch.PLANTILLA
@@ -204,6 +209,11 @@ def user_can_manage_interview_session(user, application):
 def user_can_manage_interview_rating(user, application):
     if not access.user_is_on_vacancy_panel(user, application.position):
         return False
+    # Typing in the panel's sheets, and the HRM Chief's COS rating, can be taken away from one
+    # account (client fix, December 2026). A panel member's own rating can't be: the action
+    # is never theirs, so this never stops them.
+    if action_permissions.taken_away(user, "run_interviews"):
+        return False
     current_stage = routing.get_current_review_stage(application)
     if (
         application.branch == PositionPosting.Branch.PLANTILLA
@@ -220,6 +230,8 @@ def user_can_manage_interview_rating(user, application):
 
 
 def user_can_upload_interview_fallback(user, application):
+    if action_permissions.taken_away(user, "run_interviews"):
+        return False
     current_stage = routing.get_current_review_stage(application)
     if (
         application.branch == PositionPosting.Branch.PLANTILLA
@@ -308,6 +320,7 @@ def save_interview_session(
     if interview_session and interview_session.is_finalized:
         raise ValueError("Finalized interview records cannot be edited.")
     if not user_can_manage_interview_session(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "run_interviews")
         raise ValueError(
             "This case is not currently assigned to you for interview scheduling."
         )
@@ -493,6 +506,7 @@ def mark_interview_absent(application, actor, notes=""):
     if session.is_finalized:
         raise ValueError("Finalized interview records cannot be changed.")
     if not user_can_manage_interview_session(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "run_interviews")
         raise ValueError("This case is not currently assigned to you for the interview.")
     if session.ratings.exists() or session.fallback_ratings.exists():
         raise ValueError(
@@ -634,6 +648,7 @@ def save_interview_rating(application, actor, cleaned_data):
     if interview_session and interview_session.is_finalized:
         raise ValueError("Finalized interview records cannot accept rating changes.")
     if not user_can_manage_interview_rating(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "run_interviews")
         raise ValueError(
             "This case is not currently assigned to you for interview rating."
         )

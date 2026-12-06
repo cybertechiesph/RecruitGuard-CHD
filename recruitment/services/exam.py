@@ -7,6 +7,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
+from .. import action_permissions
 from ..models import (
     AuditLog,
     AttendanceException,
@@ -47,8 +48,17 @@ def user_can_manage_attendance_exception(user, exception):
     """Apply the office-selected owner to Plantilla interview absence decisions.
 
     Examination absences and non-Plantilla interviews keep the assigned-stage-owner rule.
+    The System Administrator may take running the exam or the interview away from one
+    account (client fix, December 2026); the panel's own absence decisions stay with it.
     """
     application = exception.application
+    if action_permissions.taken_away(
+        user,
+        "run_interviews"
+        if exception.assessment_stage == AttendanceException.Stage.INTERVIEW
+        else "run_exams",
+    ):
+        return False
     if (
         exception.assessment_stage != AttendanceException.Stage.INTERVIEW
         or application.branch != PositionPosting.Branch.PLANTILLA
@@ -390,6 +400,8 @@ def user_can_manage_exam(user, application):
         user.role not in EXAM_REVIEW_ROLES
         or current_stage not in EXAM_STAGES
         or routing.get_current_workflow_section(application) != "exam"
+        # Client fix (December 2026): may be taken away from one account.
+        or action_permissions.taken_away(user, "run_exams")
     ):
         return False
     # Batch screening gate (§4.3): the qualified pool moves to exam together, so exam stays
@@ -417,6 +429,7 @@ def save_exam_schedule(application, actor, cleaned_data, record_audit=True):
             "Exam scheduling is available only while the case is assigned to Secretariat or HRM Chief review."
         )
     if not user_can_manage_exam(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "run_exams")
         raise ValueError("This case is not currently assigned to you for exam scheduling.")
 
     exam_schedule = get_exam_schedule(application, stage=review_stage)
@@ -522,6 +535,7 @@ def save_exam_record(
     if exam_record and exam_record.is_finalized:
         raise ValueError("Finalized exam records cannot be edited.")
     if not user_can_manage_exam(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "run_exams")
         raise ValueError(
             "This case is not currently assigned to you for exam details."
         )

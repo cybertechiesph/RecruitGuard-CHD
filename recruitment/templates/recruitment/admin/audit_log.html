@@ -180,7 +180,11 @@
     {% if page_obj %}{% include "internal_includes/pagination.html" %}{% endif %}
 
     {% if review_scope != "application" %}
-        <p class="rg-adm-muted small mt-3" data-archives-link>Older entries are archived from <a href="{% url 'maintenance' %}#archives">Maintenance</a>.</p>
+        {% if user.role == "system_admin" %}
+            <p class="rg-adm-muted small mt-3" data-archives-link>Older entries are archived from <a href="{% url 'maintenance' %}#archives">Maintenance</a>.</p>
+        {% else %}
+            <p class="rg-adm-muted small mt-3" data-archives-link>Older entries are archived by the System Administrator.</p>
+        {% endif %}
     {% endif %}
 </div>
 {% endblock %}

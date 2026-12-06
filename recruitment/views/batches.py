@@ -42,6 +42,7 @@ from ..services import (
     hand_off_vacancy_batch,
     recall_vacancy_batch,
     user_can_send_vacancy_batch,
+    user_can_lend_batches,
     cos_eligible_pool,
     cos_deliberation_pool,
     save_cos_vacancy_deliberation,
@@ -70,6 +71,7 @@ from ..services import (
     vacancy_screening_batch_block_message,
     user_can_view_application,
 )
+from .. import action_permissions
 from .common import _format_form_errors
 
 
@@ -176,6 +178,7 @@ class VacancyBatchDetailView(LoginRequiredMixin, WorkflowProcessorRequiredMixin,
         context["following_only"] = False
         loaned = list(get_loaned_out_applications(self.request.user).filter(position_id=pk))
         context["loaned_out"] = loaned
+        context["can_recall_batch"] = bool(loaned) and user_can_lend_batches(self.request.user)
         if loaned:
             context["loaned_to_label"] = (
                 "HRM Chief" if self.request.user.role == RecruitmentUser.Role.SECRETARIAT else "Secretariat"
@@ -204,7 +207,11 @@ class VacancyBatchDetailView(LoginRequiredMixin, WorkflowProcessorRequiredMixin,
         # SL-09: the batch waits for a final applicant pool — say when it unlocks rather
         # than offering a link that bounces straight back.
         context["batch_pool_block_message"] = vacancy_batch_pool_block_message(entry)
-        context["exam_batch_ready"] = any(
+        # Client fix (December 2026): no "Open batch exam" for an account whose exam work was
+        # taken away (the console would only send it back here).
+        context["exam_batch_ready"] = not action_permissions.taken_away(
+            self.request.user, "run_exams"
+        ) and any(
             user_can_view_application(self.request.user, application)
             for application in vacancy_exam_pool(entry)
         )
@@ -372,6 +379,10 @@ class VacancyBatchExamView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, V
                 "already have been examined and moved to the interview stage, or none are "
                 "ready yet.",
             )
+        # Client fix (December 2026): running the exam may be taken away from one account.
+        if action_permissions.taken_away(request.user, "run_exams"):
+            messages.error(request, action_permissions.TAKEN_AWAY_MESSAGE)
+            return redirect("vacancy-batch-detail", pk=entry.pk)
         # Batch gate (Phase-4): while any applicant is still pending screening or awaiting
         # resubmission, the exam screen must not be exposed at all — not even read-only. Send
         # the reviewer back to the batch detail so a forced URL cannot preview the exam stage.
@@ -406,6 +417,10 @@ class VacancyBatchExamView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, V
                 "already have been examined and moved to the interview stage, or none are "
                 "ready yet.",
             )
+        # Client fix (December 2026): running the exam may be taken away from one account.
+        if action_permissions.taken_away(request.user, "run_exams"):
+            messages.error(request, action_permissions.TAKEN_AWAY_MESSAGE)
+            return redirect("vacancy-batch-detail", pk=entry.pk)
         # Same batch gate as GET: refuse every exam operation (schedule/score/finalize) while
         # the screening batch is on hold. The exam services re-check this too, but blocking here
         # keeps a forced POST from re-rendering the read-only exam screen on a form error.

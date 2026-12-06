@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from .. import action_permissions
 from ..models import (
     AuditLog,
     ComparativeAssessmentReport,
@@ -38,8 +39,10 @@ def get_office_policy():
 
 @transaction.atomic
 def update_office_policy(policy_form, actor):
-    if actor.role != RecruitmentUser.Role.HRM_CHIEF:
-        raise ValueError("Only the HRM Chief may update Office Policy.")
+    # Client fix (December 2026): the HRM Chief by default; the System Administrator may give
+    # it to a Secretariat account or take it away (action_permissions.py).
+    if not action_permissions.allows(actor, "change_office_policy"):
+        raise ValueError("Your account isn't allowed to change the Office Policy.")
     policy = policy_form.instance
     changed_fields = list(policy_form.changed_data)
     stored_policy = OfficePolicy.objects.get(pk=policy.pk)
@@ -147,7 +150,15 @@ def get_public_recruitment_entries(branch=None):
     return [entry for entry in entries.order_by("branch", "title") if entry.is_open_for_intake]
 
 
+def _require_vacancy_permission(actor, key):
+    """Client fix (December 2026): the Secretariat and the HRM Chief manage vacancies by
+    default; the System Administrator may take it away from one account."""
+    if not action_permissions.allows(actor, key):
+        raise ValidationError(action_permissions.TAKEN_AWAY_MESSAGE)
+
+
 def persist_recruitment_entry(entry, actor, changed_fields):
+    _require_vacancy_permission(actor, "manage_vacancies")
     is_create = entry.pk is None
     entry.updated_by = actor
     if is_create and not entry.created_by_id:
@@ -237,6 +248,7 @@ def unlock_vacancy_assessment_weights(posting, actor, reason):
     the record shows both what the finalized scores were computed against and why it was
     reopened. Any subsequent edit is separately audited by
     ``update_vacancy_assessment_weights``."""
+    _require_vacancy_permission(actor, "manage_vacancies")
     reason = (reason or "").strip()
     if not reason:
         raise ValidationError("Record why the assessment weights are being unlocked.")
@@ -277,6 +289,7 @@ def update_vacancy_assessment_weights(posting, weights_form, actor):
     """Persist edits to a Plantilla vacancy's assessment weights and audit the change.
     Refuses once the weights are locked (scoring has started). The form has already validated
     that each sub-group (exam General/Technical, CAR ETE/Exam/Interview) sums to 100%."""
+    _require_vacancy_permission(actor, "manage_vacancies")
     instance = weights_form.instance
     if instance.is_locked:
         raise ValidationError(
@@ -490,6 +503,7 @@ def cancel_recruitment_entry(entry, actor, reason):
 
     The authorizer default is the roles that may already close a posting — flagged in the
     Resolution Log for the client to narrow if they want it held higher."""
+    _require_vacancy_permission(actor, "cancel_vacancies")
     reason = (reason or "").strip()
     if not reason:
         raise ValidationError("Record why this vacancy is being cancelled.")
@@ -592,6 +606,7 @@ def entry_selection_stands(entry):
 
 
 def update_recruitment_entry_status(entry, actor, new_status, reason=""):
+    _require_vacancy_permission(actor, "manage_vacancies")
     if entry.status == PositionPosting.EntryStatus.CANCELLED:
         raise ValidationError(
             "This vacancy was cancelled and cannot be reactivated, suspended, or "

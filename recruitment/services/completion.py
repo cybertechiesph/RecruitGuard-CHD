@@ -4,6 +4,7 @@
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+from .. import action_permissions
 from ..models import (
     AuditLog,
     CompletionRecord,
@@ -44,6 +45,8 @@ def user_can_manage_completion(user, application):
         or current_stage not in COMPLETION_STAGES
         or application.status != RecruitmentApplication.Status.APPROVED
         or routing.get_current_workflow_section(application) != "completion"
+        # Client fix (December 2026): may be taken away from one account.
+        or action_permissions.taken_away(user, "track_completion")
     ):
         return False
     return access.user_can_process_application(user, application)
@@ -67,6 +70,7 @@ def save_completion_tracking(application, actor, cleaned_data, requirement_forms
     if not hasattr(application, "case"):
         raise ValueError("A case must exist before completion details can be recorded.")
     if not user_can_manage_completion(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "track_completion")
         raise ValueError(
             "This case is not currently assigned to you for completion details."
         )
@@ -214,6 +218,7 @@ def close_recruitment_case(application, actor, closure_notes):
     if not hasattr(application, "case"):
         raise ValueError("A case must exist before it can be closed.")
     if not user_can_manage_completion(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "track_completion")
         raise ValueError("This case is not currently assigned to you for closure.")
 
     case = application.case

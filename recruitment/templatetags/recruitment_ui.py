@@ -42,8 +42,17 @@ from recruitment.services import (
     get_interview_session,
 )
 from recruitment.services import workflow_map
+from recruitment import action_permissions
 
 register = template.Library()
+
+
+@register.filter
+def allowed_to(user, action_key):
+    """Whether this account has the permission (recruitment/action_permissions.py): its
+    role's default, or what the System Administrator gave or took away. For showing links;
+    every page checks it again on the server."""
+    return action_permissions.allows(user, action_key)
 
 
 @register.filter
@@ -248,6 +257,8 @@ AUDIT_METADATA_HIDDEN_KEYS = {
     "requested_application_id",
     "access_source",
     "document_key",
+    # Permission changes show the permission's name (permission_label), not its code.
+    "permission",
 }
 AUDIT_METADATA_LABELS = {
     "filename": "File",
@@ -262,6 +273,17 @@ AUDIT_METADATA_LABELS = {
     "sha256": "SHA-256",
     "to_stage": "Moved to step",
     "from_stage": "Moved from step",
+    "permission_label": "Permission",
+    "permissions": "Permissions cleared",
+    "now_allowed": "Allowed now",
+}
+AUDIT_METADATA_ROLE_KEYS = {"role", "previous_role", "old_role", "new_role"}
+# Client fix (December 2026): what happened to a permission (services/account_permissions.py).
+AUDIT_PERMISSION_CHANGE_LABELS = {
+    "given": "Given",
+    "taken_away": "Taken away",
+    "back_to_usual": "Back to the usual",
+    "cleared_for_role_change": "Cleared because the role changed",
 }
 AUDIT_METADATA_STAGE_KEYS = {
     "stage",
@@ -287,7 +309,16 @@ def _format_audit_metadata_value(key, value):
             return stage_label(text)
         if key == "artifact_scope":
             return AUDIT_SCOPE_LABELS.get(text, text.replace("_", " ").title())
+        if key in AUDIT_METADATA_ROLE_KEYS:
+            return role_label(text)
+        if key == "change" and text in AUDIT_PERMISSION_CHANGE_LABELS:
+            return AUDIT_PERMISSION_CHANGE_LABELS[text]
         return text
+    if key == "permissions" and isinstance(value, list):
+        return ", ".join(
+            getattr(action_permissions.ACTIONS_BY_KEY.get(item), "label", str(item))
+            for item in value
+        )
     if isinstance(value, (list, dict)):
         return json.dumps(value) if value else ""
     return str(value)

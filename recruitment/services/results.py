@@ -21,6 +21,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from .. import action_permissions
 from ..models import (
     AuditLog,
     Notification,
@@ -55,6 +56,8 @@ def user_can_send_results(user, entry):
         getattr(user, "is_authenticated", False)
         and getattr(user, "is_active", False)
         and getattr(user, "role", "") == results_sender_role(entry)
+        # Client fix (December 2026): may be taken away from one account.
+        and not action_permissions.taken_away(user, "send_results")
     )
 
 
@@ -119,7 +122,7 @@ def vacancies_with_held_results(user):
         for level in PositionPosting.Level.values
         if role and workflow_map.stage_owner(RecruitmentCase.Stage.COMPLETION, level) == role
     ]
-    if not levels:
+    if not levels or action_permissions.taken_away(user, "send_results"):
         return []
     groups = {}
     held = (
@@ -171,7 +174,7 @@ def notify_results_ready(entry):
     recipients = [
         user
         for user in RecruitmentUser.objects.filter(is_active=True, role=role).order_by("pk")
-        if user.pk not in already_told
+        if user.pk not in already_told and not action_permissions.taken_away(user, "send_results")
     ]
     return create_in_app_notifications(
         recipients,
@@ -190,6 +193,7 @@ def notify_results_ready(entry):
 def send_vacancy_results(entry, actor, *, memo_posted_on, memo_reference=""):
     """Send every held result of the vacancy at once, after the memo is posted."""
     if not user_can_send_results(actor, entry):
+        action_permissions.refuse_if_taken_away(actor, "send_results")
         role = results_sender_role(entry)
         office = RecruitmentUser.Role(role).label if role else "assigned office"
         raise ValueError(f"Only the {office} sends the results for this vacancy.")

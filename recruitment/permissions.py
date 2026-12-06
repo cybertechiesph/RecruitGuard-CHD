@@ -3,6 +3,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 
+from . import action_permissions
 from .models import RecruitmentUser
 
 
@@ -73,17 +74,33 @@ class SystemAdministratorRequiredMixin(AuthzMixin):
         return has_role(self.request.user, RecruitmentUser.Role.SYSTEM_ADMIN) and internal_mfa_is_verified(self.request)
 
 
-class PositionReferenceManagerRequiredMixin(AuthzMixin):
-    """The HR office (Secretariat, HRM Chief) maintains the official position list; the System
-    Administrator keeps access to help them (client request, December 2026)."""
+class ActionPermissionRequiredMixin(AuthzMixin):
+    """The page needs one permission from action_permissions.ACTIONS: the account has it
+    through its role, or the System Administrator gave it (client fix, December 2026)."""
+
+    required_action = ""
 
     def test_func(self):
-        return has_role(
-            self.request.user,
-            RecruitmentUser.Role.SECRETARIAT,
-            RecruitmentUser.Role.HRM_CHIEF,
-            RecruitmentUser.Role.SYSTEM_ADMIN,
-        ) and internal_mfa_is_verified(self.request)
+        return (
+            is_internal_user(self.request.user)
+            and internal_mfa_is_verified(self.request)
+            and action_permissions.allows(self.request.user, self.required_action)
+        )
+
+
+class PositionReferenceManagerRequiredMixin(ActionPermissionRequiredMixin):
+    """The HR office (Secretariat, HRM Chief) maintains the official position list; the System
+    Administrator keeps access to help them (client request, December 2026). Any of them may
+    have it taken away."""
+
+    required_action = "manage_position_references"
+
+
+class AuditLogReaderRequiredMixin(ActionPermissionRequiredMixin):
+    """The System Administrator reads the audit log; the System Administrator may also give
+    it to an HRM Chief account (client fix, December 2026)."""
+
+    required_action = "view_audit_log"
 
 
 class WorkflowProcessorRequiredMixin(AuthzMixin):
@@ -92,5 +109,18 @@ class WorkflowProcessorRequiredMixin(AuthzMixin):
 
 
 class EntryManagerRequiredMixin(AuthzMixin):
+    """The vacancy pages are the HR office's. A page that changes vacancies also names the
+    permission it needs (``required_action``), which the System Administrator may take away
+    from one account; the list itself stays readable to the office."""
+
+    required_action = ""
+
     def test_func(self):
-        return has_role(self.request.user, *ENTRY_MANAGER_ROLES) and internal_mfa_is_verified(self.request)
+        return (
+            has_role(self.request.user, *ENTRY_MANAGER_ROLES)
+            and internal_mfa_is_verified(self.request)
+            and (
+                not self.required_action
+                or action_permissions.allows(self.request.user, self.required_action)
+            )
+        )

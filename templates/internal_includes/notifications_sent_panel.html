@@ -51,6 +51,7 @@
                                     <span class="rg-imeta">{{ log.created_at|date:"M j, Y g:i A" }}</span>
                                 </td>
                                 <td>
+                                    {% if can_resend_notifications %}
                                     <form method="post"
                                           action="{% url 'notification-resend' application.pk log.pk %}"
                                           data-resend-form>
@@ -60,6 +61,7 @@
                                             {% if log.delivery_status == "failed" %}Resend{% else %}Send again{% endif %}
                                         </button>
                                     </form>
+                                    {% endif %}
                                 </td>
                             </tr>
                         {% endfor %}

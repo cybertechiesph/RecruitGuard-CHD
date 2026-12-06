@@ -8,6 +8,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
+from .. import action_permissions
 from ..models import (
     AuditLog,
     FinalDecision,
@@ -28,6 +29,8 @@ def user_can_reopen_case(user, case):
     return bool(
         case
         and user.role in CASE_REOPEN_ROLES
+        # Client fix (December 2026): may be taken away from one account.
+        and not action_permissions.taken_away(user, "reopen_steps")
         and case.is_stage_locked
         and case.locked_stage
     )
@@ -329,6 +332,8 @@ def reopen_recruitment_case(application, actor, reason):
     case = application.case
     if actor.role not in CASE_REOPEN_ROLES:
         raise ValueError("Only the HRM Chief can reopen a finalized case.")
+    if action_permissions.taken_away(actor, "reopen_steps"):
+        raise ValueError(action_permissions.TAKEN_AWAY_MESSAGE)
     if not case.is_stage_locked or not case.locked_stage:
         raise ValueError("Only finalized cases can be reopened.")
     # RD-7: once the vacancy's selection is recorded, a NON-selected sibling

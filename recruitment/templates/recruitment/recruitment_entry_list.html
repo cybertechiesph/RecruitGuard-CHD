@@ -14,7 +14,9 @@
         <h1 class="rg-page-title">Vacancies</h1>
     </div>
     <div class="rg-page-actions">
-        <a href="{% url 'recruitment-entry-create' %}" class="btn btn-rg-primary btn-sm">New vacancy</a>
+        {% if can_manage_vacancies %}
+            <a href="{% url 'recruitment-entry-create' %}" class="btn btn-rg-primary btn-sm">New vacancy</a>
+        {% endif %}
     </div>
 </div>
 
@@ -46,15 +48,23 @@
     </div>
 </div>
 
-{% url 'recruitment-entry-create' as create_entry_url %}
+{% if can_manage_vacancies %}{% url 'recruitment-entry-create' as create_entry_url %}{% endif %}
 {% if not entries %}
     <div class="rg-icard">
         {% if status_filter == "closed" %}
             {% include "internal_includes/state_empty.html" with title="No closed vacancies yet" copy="Vacancies you close or cancel will be listed here." %}
         {% elif entry_filter_counts.all %}
-            {% include "internal_includes/state_empty.html" with title="No open vacancies" copy="Every vacancy is closed or cancelled. Create a new vacancy to start another recruitment." action_url=create_entry_url action_label="New vacancy" %}
+            {% if can_manage_vacancies %}
+                {% include "internal_includes/state_empty.html" with title="No open vacancies" copy="Every vacancy is closed or cancelled. Create a new vacancy to start another recruitment." action_url=create_entry_url action_label="New vacancy" %}
+            {% else %}
+                {% include "internal_includes/state_empty.html" with title="No open vacancies" copy="Every vacancy is closed or cancelled." %}
+            {% endif %}
         {% else %}
-            {% include "internal_includes/state_empty.html" with title="No vacancies yet" copy="Create a Plantilla or COS vacancy to start taking applications for a position." action_url=create_entry_url action_label="Create the first vacancy" %}
+            {% if can_manage_vacancies %}
+                {% include "internal_includes/state_empty.html" with title="No vacancies yet" copy="Create a Plantilla or COS vacancy to start taking applications for a position." action_url=create_entry_url action_label="Create the first vacancy" %}
+            {% else %}
+                {% include "internal_includes/state_empty.html" with title="No vacancies yet" copy="Vacancies the office creates will be listed here." %}
+            {% endif %}
         {% endif %}
     </div>
 {% else %}
@@ -148,12 +158,14 @@
                             </td>
                             <td class="col-actions">
                                 <div class="rg-itbl-actions">
+                                    {% if can_manage_vacancies %}
                                     <a href="{% url 'recruitment-entry-update' entry.pk %}"
                                        class="btn btn-outline-secondary btn-sm">Edit</a>
 
                                     {% if entry.branch == "plantilla" %}
                                         <a href="{% url 'vacancy-assessment-weights' entry.pk %}"
                                            class="btn btn-outline-secondary btn-sm">Weights</a>
+                                    {% endif %}
                                     {% endif %}
 
                                     {% if entry.pk in filing_copy_entry_ids %}
@@ -168,6 +180,7 @@
                                            target="_blank" rel="noopener">CAR filing copy</a>
                                     {% endif %}
 
+                                    {% if can_manage_vacancies %}
                                     {% if entry.status != "active" and entry.status != "cancelled" and not entry.selection_stands %}
                                         <form method="post" action="{% url 'recruitment-entry-status' entry.pk 'active' %}">
                                             {% csrf_token %}
@@ -241,8 +254,9 @@
                                             {% endif %}
                                         {% endif %}
                                     {% endif %}
+                                    {% endif %}
 
-                                    {% if entry.status != "cancelled" and entry.status != "draft" and not entry.selection_stands %}
+                                    {% if can_cancel_vacancies and entry.status != "cancelled" and entry.status != "draft" and not entry.selection_stands %}
                                         {% comment %}
                                         SL-11: cancelling is not another status toggle — it closes
                                         every live case and emails those applicants — so it asks

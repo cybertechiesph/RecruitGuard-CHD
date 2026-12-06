@@ -23,6 +23,7 @@ from ..notification_services import (
     send_reminder_notification,
     send_requirement_checklist_notification,
     user_can_send_reminder_notification,
+    user_can_email_applicants,
     user_can_send_requirement_checklist_notification,
 )
 from ..permissions import InternalUserRequiredMixin
@@ -154,7 +155,7 @@ class NotificationResendView(LoginRequiredMixin, InternalUserRequiredMixin, View
         application = get_object_or_404(RecruitmentApplication, pk=pk)
         if not (
             user_can_view_application(request.user, application)
-            and request.user.role in NOTIFICATION_MANAGER_ROLES
+            and user_can_email_applicants(request.user)
         ):
             raise PermissionDenied
         notification_log = get_object_or_404(

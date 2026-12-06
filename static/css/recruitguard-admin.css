@@ -435,3 +435,36 @@ a.rg-adm-tile:focus-visible {
 @media (max-width: 767.98px) {
     .rg-adm-log__who, .rg-adm-log__case { width: auto; }
 }
+
+/* ---- Account permissions (client fix, December 2026) -------------------- */
+.rg-adm-perm .rg-adm-panel + .rg-adm-panel { margin-top: var(--adm-gap); }
+.rg-adm-perm .rg-adm-access__text span { display: block; }
+.rg-adm-perm .form-switch .form-check-input { width: 2.5em; height: 1.25em; cursor: pointer; }
+.rg-adm-perm .form-switch .form-check-input:disabled { cursor: not-allowed; }
+.rg-adm-perm__usual { margin-top: 0.2rem; font-size: 0.8125rem; }
+.rg-adm-access__text .rg-adm-perm__note {
+    margin-top: 0.3rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: var(--rgi-radius-sm);
+    background: var(--adm-soft);
+    color: var(--rgi-ink);
+    font-size: 0.8125rem;
+}
+.rg-adm-access__text .rg-adm-perm__warn {
+    margin-top: 0.3rem;
+    color: var(--rgi-accent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+.rg-adm-perm__rule .rg-adm-feed__time { font-weight: 700; color: var(--rgi-ink); }
+.rg-adm-perm-tag {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: var(--adm-amber-soft);
+    color: var(--rgi-ink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    vertical-align: middle;
+}

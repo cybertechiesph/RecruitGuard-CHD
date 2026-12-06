@@ -39,14 +39,16 @@
 <div class="alert alert-warning d-flex flex-wrap align-items-start gap-3" role="status" data-batch-on-loan>
     <div class="flex-grow-1">
         <strong>{{ loaned_out|length }} case{{ loaned_out|length|pluralize }} on loan to the {{ loaned_to_label }}.</strong>
-        You can follow them here and take the batch back at any step.
+        You can follow them here{% if can_recall_batch %} and take the batch back at any step{% endif %}.
     </div>
+    {% if can_recall_batch %}
     <form method="post" action="{% url 'vacancy-batch-handoff' entry.pk %}" class="d-flex gap-2 align-items-start">
         {% csrf_token %}
         <input type="hidden" name="operation" value="recall">
         <input type="text" name="remarks" class="form-control form-control-sm" placeholder="Reason (required)" required aria-label="Reason for recalling the batch">
         <button type="submit" class="btn btn-outline-secondary btn-sm">Recall the batch</button>
     </form>
+    {% endif %}
 </div>
 {% endif %}
 {% if can_send_batch %}

@@ -6,6 +6,7 @@ actions and the generic workflow action processor.
 from django.db import transaction
 from django.utils import timezone
 
+from .. import action_permissions
 from ..models import (
     AuditLog,
     Notification,
@@ -144,11 +145,17 @@ def _batch_cases_held_by(posting, actor):
     ]
 
 
-def user_can_send_vacancy_batch(user, posting):
+def user_can_lend_batches(user):
+    """The Secretariat and the HRM Chief lend each other batches, unless the System
+    Administrator took that away from this account (client fix, December 2026)."""
     return user.role in {
         RecruitmentUser.Role.SECRETARIAT,
         RecruitmentUser.Role.HRM_CHIEF,
-    } and bool(_batch_cases_held_by(posting, user))
+    } and not action_permissions.taken_away(user, "lend_batches")
+
+
+def user_can_send_vacancy_batch(user, posting):
+    return user_can_lend_batches(user) and bool(_batch_cases_held_by(posting, user))
 
 
 @transaction.atomic
@@ -162,6 +169,8 @@ def hand_off_vacancy_batch(posting, actor, remarks):
         raise ValueError("Add a short reason before sending the batch.")
     if actor.role not in {RecruitmentUser.Role.SECRETARIAT, RecruitmentUser.Role.HRM_CHIEF}:
         raise ValueError("Only the Secretariat and the HRM Chief lend batches to each other.")
+    if not user_can_lend_batches(actor):
+        raise ValueError(action_permissions.TAKEN_AWAY_MESSAGE)
     held = _batch_cases_held_by(posting, actor)
     if not held:
         raise ValueError("You hold no cases in this vacancy's batch right now.")
@@ -192,6 +201,8 @@ def recall_vacancy_batch(posting, actor, remarks):
     remarks = (remarks or "").strip()
     if not remarks:
         raise ValueError("Add a short reason before recalling the batch.")
+    if action_permissions.taken_away(actor, "lend_batches"):
+        raise ValueError(action_permissions.TAKEN_AWAY_MESSAGE)
     loaned = list(get_loaned_out_applications(actor).filter(position=posting))
     if not loaned:
         raise ValueError("No cases of this vacancy are on loan from you.")
@@ -984,6 +995,7 @@ def get_available_actions(application, user):
         and current_stage in common.SCREENING_STAGES
         and case
         and case.case_status == RecruitmentCase.CaseStatus.AWAITING_RESUBMISSION
+        and not action_permissions.taken_away(user, "screen_applications")
     ):
         return [("remove_applicant", "Remove from Batch")]
 
@@ -1003,6 +1015,9 @@ def get_available_actions(application, user):
         ]
 
     return []
+
+
+SCREENING_WORKFLOW_ACTIONS = {"remove_applicant", "return_to_applicant", "reject"}
 
 
 def _transition_target(application, effective_role, action):
@@ -1029,6 +1044,8 @@ def remove_applicant_from_batch(application, actor, reason):
         raise ValueError("Only an applicant awaiting resubmission can be removed from the batch.")
     if not access.user_can_process_application(actor, application):
         raise ValueError("This case is not currently assigned to you.")
+    if action_permissions.taken_away(actor, "screen_applications"):
+        raise ValueError(action_permissions.TAKEN_AWAY_MESSAGE)
 
     screening_record = screening.get_screening_record(application, stage=case.current_stage)
     missed_deadline = bool(screening_record and screening_record.resubmission_is_overdue)
@@ -1079,6 +1096,12 @@ def process_workflow_action(application, actor, action, remarks):
                 "Secretariat can handle a Level 2 case only after HRM Chief sends it to Secretariat."
             )
         raise ValueError("This case is not currently assigned to you.")
+    # Client fix (December 2026): these are screening decisions, which the System
+    # Administrator may take away from one account.
+    if action in SCREENING_WORKFLOW_ACTIONS and action_permissions.taken_away(
+        actor, "screen_applications"
+    ):
+        raise ValueError(action_permissions.TAKEN_AWAY_MESSAGE)
     current_section = get_current_workflow_section(application)
     # A return that flags specific documents is a RESUBMISSION request: the case stays
     # visible in the reviewing role's batch as "awaiting resubmission" and the applicant

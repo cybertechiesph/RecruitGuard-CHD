@@ -12,7 +12,8 @@ from ..forms import (
     VacancyAssessmentWeightsForm,
     VacancyAssessmentWeightsUnlockForm,
 )
-from ..models import PositionPosting, RecruitmentUser
+from .. import action_permissions
+from ..models import PositionPosting
 from ..permissions import EntryManagerRequiredMixin, InternalUserRequiredMixin
 from ..services import (
     get_office_policy,
@@ -26,6 +27,7 @@ from ..services import (
 
 class VacancyAssessmentWeightsView(LoginRequiredMixin, EntryManagerRequiredMixin, View):
     template_name = "recruitment/vacancy_assessment_weights.html"
+    required_action = "manage_vacancies"
 
     def _get_entry(self, pk):
         # RD-5: both branches use the weights now — post-RD-2 the COS exam
@@ -114,7 +116,9 @@ class OfficePolicyView(LoginRequiredMixin, InternalUserRequiredMixin, View):
     template_name = "recruitment/office_policy.html"
 
     def _require_owner(self, request):
-        if request.user.role != RecruitmentUser.Role.HRM_CHIEF:
+        # Client fix (December 2026): the HRM Chief by default; the System Administrator may
+        # give it to a Secretariat account or take it away (action_permissions.py).
+        if not action_permissions.allows(request.user, "change_office_policy"):
             raise PermissionDenied
 
     def get(self, request):

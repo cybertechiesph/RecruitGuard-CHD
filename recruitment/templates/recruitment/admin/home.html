@@ -65,7 +65,9 @@
             <button type="submit" class="btn btn-outline-secondary">Find</button>
         </form>
         <a href="{% url 'audit-log-list' %}?date_from={{ today|date:'Y-m-d' }}" class="btn btn-outline-secondary">Today&rsquo;s activity</a>
-        <a href="{% url 'position-reference-list' %}" class="btn btn-outline-secondary">Position references</a>
+        {% if user|allowed_to:"manage_position_references" %}
+            <a href="{% url 'position-reference-list' %}" class="btn btn-outline-secondary">Position references</a>
+        {% endif %}
     </div>
 
     {# ── Recent ──────────────────────────────────────────────────── #}

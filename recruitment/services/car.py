@@ -7,7 +7,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.db import transaction
 from django.utils import timezone
 
-from .. import blinding
+from .. import action_permissions, blinding
 from ..models import (
     ApplicationETERating,
     AuditLog,
@@ -223,6 +223,10 @@ def user_can_manage_comparative_assessment_report(user, application):
     current_stage = routing.get_current_review_stage(application)
     if application.branch != PositionPosting.Branch.PLANTILLA:
         return False
+    # Client fix (December 2026): may be taken away from one account. Seeing the case (the
+    # preparer's view access) is not affected.
+    if action_permissions.taken_away(user, "prepare_car"):
+        return False
     if current_stage != CAR_REVIEW_STAGE:
         return False
     if routing.get_current_workflow_section(application) != "car":
@@ -259,6 +263,8 @@ def user_can_generate_entry_car_filing_copy(user, posting):
         return False
     if user.role not in common.PLANTILLA_CAR_PREPARATION_ROLES_BY_LEVEL.get(posting.level, set()):
         return False
+    if action_permissions.taken_away(user, "prepare_car"):
+        return False
     return bool(get_entry_finalized_car(posting))
 
 
@@ -277,6 +283,8 @@ def user_can_generate_car_filing_copy(user, application):
     if user.role not in common.PLANTILLA_CAR_PREPARATION_ROLES_BY_LEVEL.get(
         application.level, set()
     ):
+        return False
+    if action_permissions.taken_away(user, "prepare_car"):
         return False
     return bool(get_latest_finalized_comparative_assessment_report(application))
 
@@ -706,6 +714,7 @@ def autosave_comparative_assessment_report_notes(application, actor, cleaned_dat
     ):
         raise ValueError(screening.get_applicant_pool_finalization_block_message(application))
     if not user_can_manage_comparative_assessment_report(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "prepare_car")
         raise ValueError(
             "This case is not currently assigned to you for CAR preparation."
         )
@@ -761,6 +770,7 @@ def generate_comparative_assessment_report(application, actor, cleaned_data, fin
     ):
         raise ValueError(screening.get_applicant_pool_finalization_block_message(application))
     if not user_can_manage_comparative_assessment_report(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "prepare_car")
         raise ValueError(
             "This case is not currently assigned to you for CAR preparation."
         )

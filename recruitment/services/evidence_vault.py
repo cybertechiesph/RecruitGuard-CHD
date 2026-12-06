@@ -25,6 +25,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 from .. import blinding
+from .. import action_permissions
 from ..models import (
     AuditLog,
     ComparativeAssessmentReport,
@@ -64,7 +65,14 @@ def user_can_manage_evidence_archive(user, application):
 
 
 def user_can_export_application(user, application):
-    return user.role in common.EXPORT_ROLES and access.user_can_view_application(user, application)
+    # Client fix (December 2026): EXPORT_ROLES is the role default of "Download a case's
+    # records" (action_permissions.py); the System Administrator may take it away from one
+    # account.
+    return (
+        user.role in common.EXPORT_ROLES
+        and action_permissions.allows(user, "export_case_records")
+        and access.user_can_view_application(user, application)
+    )
 
 
 # Files that can carry the applicant's name, which the blind-reviewing panel never opens.

@@ -6,7 +6,7 @@ the stage records every step reads. case.py adds the current step's keys on top.
 from django.urls import reverse
 from django.utils import timezone
 
-from .. import blinding
+from .. import action_permissions, blinding
 from ..forms import (
     ReminderNotificationForm,
     RequirementChecklistNotificationForm,
@@ -31,6 +31,7 @@ from ..notification_services import (
     INTERNAL_AUDIENCE_NOTIFICATION_TYPES,
     NOTIFICATION_MANAGER_ROLES,
     user_can_send_reminder_notification,
+    user_can_email_applicants,
     user_can_send_requirement_checklist_notification,
 )
 from ..permissions import WORKFLOW_PROCESSOR_ROLES
@@ -398,9 +399,39 @@ def build(application, user):
         context["notification_log_has_failure"] = any(
             entry.delivery_status == "failed" for entry in context["notification_log_entries"]
         )
+        context["can_resend_notifications"] = user_can_email_applicants(user)
     context["result_hold"] = _result_hold(application, user)
+    context["step_taken_away"] = _step_taken_away(application, user, context["current_detail_tab"]["key"])
     context["can_export"] = user_can_export_application(user, application)
     return context
+
+
+# Client fix (December 2026): the permission each case step's work needs
+# (recruitment/action_permissions.py).
+STEP_PERMISSIONS = {
+    "screening": "screen_applications",
+    "exam": "run_exams",
+    "interview": "run_interviews",
+    "car": "prepare_car",
+    "completion": "track_completion",
+}
+# Steps the case's handling office works on itself; the interview and the CAR are worked
+# on while the case is with the panel.
+OWN_OFFICE_STEPS = {"screening", "exam", "completion"}
+
+
+def _step_taken_away(application, user, step):
+    """The action the step on screen needs, when the System Administrator took it away from
+    this account and this account would otherwise do it now. The page then says why the step
+    is read-only, instead of "not yet available"."""
+    key = STEP_PERMISSIONS.get(step)
+    if not key or not action_permissions.taken_away(user, key):
+        return None
+    if get_current_workflow_section(application) != step:
+        return None
+    if step in OWN_OFFICE_STEPS and application.current_handler_role != user.role:
+        return None
+    return action_permissions.get_action(key)
 
 
 def _result_hold(application, user):

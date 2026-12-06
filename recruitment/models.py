@@ -100,6 +100,44 @@ class RecruitmentUser(AbstractUser):
         return self.get_full_name() or self.username
 
 
+class AccountPermission(TimestampedModel):
+    """One account's change to its role's usual permissions for one action (client fix,
+    December 2026; the actions are listed in recruitment/action_permissions.py). Given: the
+    account may do something its role usually can't. Taken away: it may not do something its
+    role usually can. A change counts only while the account keeps the role it was set for."""
+
+    class Effect(models.TextChoices):
+        GIVEN = "given", "Given"
+        TAKEN_AWAY = "taken_away", "Taken away"
+
+    account = models.ForeignKey(
+        RecruitmentUser,
+        on_delete=models.CASCADE,
+        related_name="permission_changes",
+    )
+    action = models.CharField(max_length=64)
+    effect = models.CharField(max_length=16, choices=Effect.choices)
+    role = models.CharField(max_length=40, choices=RecruitmentUser.Role.choices)
+    reason = models.TextField()
+    set_by = models.ForeignKey(
+        RecruitmentUser,
+        on_delete=models.PROTECT,
+        related_name="permission_changes_made",
+    )
+
+    class Meta:
+        ordering = ["account_id", "action"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["account", "action"],
+                name="unique_account_permission_per_action",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.account.username}: {self.action} {self.get_effect_display().lower()}"
+
+
 class InternalMFAChallenge(TimestampedModel):
     user = models.ForeignKey(
         RecruitmentUser,
@@ -5321,6 +5359,7 @@ class AuditLog(TimestampedModel):
         COMPLETION_DEADLINE_CHANGED = "completion_deadline_changed", "Completion Deadline Changed"
         FINAL_SELECTION_RESCINDED = "final_selection_rescinded", "Selection Taken Back"
         RESULTS_SENT = "results_sent", "Results Sent to Applicants"
+        ACCOUNT_PERMISSION_CHANGED = "account_permission_changed", "Account Permission Changed"
         COMPLETION_RECORDED = "completion_recorded", "Completion Recorded"
         CASE_CLOSED = "case_closed", "Case Closed"
         NOTIFICATION_SENT = "notification_sent", "Notification Sent"
@@ -5510,6 +5549,7 @@ AUDIT_ACTION_DISPLAY_LABELS = {
     AuditLog.Action.DECISION_RECORDED: "Decision Saved",
     AuditLog.Action.NO_APPOINTMENT_RECORDED: "No Appointment Recorded",
     AuditLog.Action.RESULTS_SENT: "Results Sent to Applicants",
+    AuditLog.Action.ACCOUNT_PERMISSION_CHANGED: "Permission Changed",
     AuditLog.Action.COMPLETION_RECORDED: "Completion Saved",
     AuditLog.Action.CASE_CLOSED: "Case Closed",
     AuditLog.Action.NOTIFICATION_SENT: "Notification Sent",
@@ -5645,6 +5685,7 @@ AUDIT_ACTION_CATEGORIES = {
             AuditLog.Action.INTERNAL_ACCOUNT_ACTIVATED,
             AuditLog.Action.INTERNAL_ACCOUNT_DEACTIVATED,
             AuditLog.Action.INTERNAL_ROLE_CHANGED,
+            AuditLog.Action.ACCOUNT_PERMISSION_CHANGED,
             AuditLog.Action.PASSWORD_RESET_SENT_BY_ADMIN,
             AuditLog.Action.INTERNAL_ACCOUNT_UNLOCKED,
             AuditLog.Action.ASSESSMENT_WEIGHTS_UPDATED,

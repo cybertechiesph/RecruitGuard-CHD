@@ -34,6 +34,7 @@ class DashboardView(LoginRequiredMixin, InternalUserRequiredMixin, TemplateView)
         AuditLog.Action.INTERNAL_ACCOUNT_ACTIVATED,
         AuditLog.Action.INTERNAL_ACCOUNT_DEACTIVATED,
         AuditLog.Action.INTERNAL_ROLE_CHANGED,
+        AuditLog.Action.ACCOUNT_PERMISSION_CHANGED,
         AuditLog.Action.INTERNAL_EMAIL_CHANGE_REQUESTED,
         AuditLog.Action.INTERNAL_EMAIL_CHANGE_VERIFIED,
         AuditLog.Action.PASSWORD_RESET_SENT_BY_ADMIN,

@@ -1,0 +1,17 @@
+{% comment %}
+Client fix (December 2026): the System Administrator took this step's work away from this
+account (recruitment/action_permissions.py), so the step is read-only here. Says so plainly,
+instead of "not yet available".
+
+Inputs:
+  step_taken_away : Action | None (views/case_shared.py _step_taken_away)
+{% endcomment %}
+{% if step_taken_away %}
+<div class="rg-icard mb-3" data-step-taken-away="{{ step_taken_away.key }}">
+    <h3 class="rg-icard__title">You can only read this step</h3>
+    <p class="rg-icard__subtitle mb-0">
+        The System Administrator took &ldquo;{{ step_taken_away.label }}&rdquo; away from your
+        account. Ask the System Administrator if you need it back.
+    </p>
+</div>
+{% endif %}

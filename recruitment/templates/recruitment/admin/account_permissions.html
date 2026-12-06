@@ -1,0 +1,132 @@
+{% extends "internal_base.html" %}
+{% load recruitment_ui %}
+
+{% block internal_title %}Permissions &middot; {{ account.get_full_name|default:account.username }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="rg-breadcrumb-sep">&rsaquo;</span>
+<a href="{% url 'internal-user-list' %}" class="rg-breadcrumb-home">Accounts</a>
+<span class="rg-breadcrumb-sep">&rsaquo;</span>
+<a href="{% url 'internal-user-detail' account.pk %}" class="rg-breadcrumb-home">{{ account.get_full_name|default:account.username }}</a>
+<span class="rg-breadcrumb-sep">&rsaquo;</span>
+<span class="rg-breadcrumb-current">Permissions</span>
+{% endblock %}
+
+{% block content %}
+{% comment %}
+Client fix (December 2026): permissions per account, besides the role
+(recruitment/action_permissions.py). Each switch is one action; it starts at what the account can
+do now. The role's usual permissions are the starting point; the System Administrator can take one
+away, or give one the role may be given. Every change needs a reason and goes to the audit log.
+{% endcomment %}
+<div class="rg-adm rg-adm-form rg-adm-perm">
+    <header class="rg-adm-head">
+        <div>
+            <h1 class="rg-adm-head__title">Permissions</h1>
+            <p class="rg-adm-head__lead">
+                {{ account.get_full_name|default:account.username }} &middot; {{ account.get_role_display }}
+                {% if is_self %}&middot; <span class="rg-adm-muted">This is your account</span>{% endif %}
+            </p>
+        </div>
+        <div class="rg-adm-head__actions">
+            <a href="{% url 'internal-user-detail' account.pk %}" class="btn btn-outline-secondary">Back to account</a>
+        </div>
+    </header>
+
+    <p class="rg-adm-muted mb-3">
+        Every account starts with the usual permissions of its role. Here you can take one away
+        from this account, or give it one that its role can be given, without changing the role.
+        Every change needs a reason and is recorded in the audit log.
+    </p>
+
+    {% if is_self %}
+        <div class="rg-adm-callout mb-3" data-own-permissions>
+            You can't change your own permissions. Another System Administrator must do it.
+        </div>
+    {% elif can_change and groups and account.is_active and not colleagues %}
+        <div class="rg-adm-callout mb-3" data-only-account>
+            This is the only active {{ account.get_role_display }} account. Anything you take away
+            from it waits until another account can do it.
+        </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% for group in groups %}
+            <section class="rg-adm-panel" aria-labelledby="perm-group-{{ group.group.key }}" data-permission-group="{{ group.group.key }}">
+                <h2 class="rg-adm-panel__title" id="perm-group-{{ group.group.key }}">{{ group.group.label }}</h2>
+                {% if group.group.note %}<p class="rg-adm-muted small mb-2">{{ group.group.note }}</p>{% endif %}
+                <ul class="rg-adm-access">
+                    {% for row in group.rows %}
+                        <li class="rg-adm-access__row" data-permission="{{ row.action.key }}" data-allowed="{{ row.allowed|yesno:'yes,no' }}">
+                            <div class="rg-adm-access__text">
+                                <strong id="perm-label-{{ row.action.key }}">{{ row.action.label }}</strong>
+                                <span>{{ row.action.description }}</span>
+                                {% if row.change %}
+                                    <span class="rg-adm-perm__note" data-permission-change="{{ row.change.effect }}">
+                                        {% if row.change.effect == "given" %}Given{% else %}Taken away{% endif %}
+                                        by {{ row.change.set_by.get_full_name|default:row.change.set_by.username }}
+                                        on {{ row.change.updated_at|date:"M j, Y" }}: {{ row.change.reason }}
+                                    </span>
+                                {% elif row.usual %}
+                                    <span class="rg-adm-perm__usual">Usual for this role.</span>
+                                {% else %}
+                                    <span class="rg-adm-perm__usual">Not usual for this role, but it can be given.</span>
+                                {% endif %}
+                                {% comment %} Only when other accounts share the role but none of them can do this (the note above covers a role with one account). {% endcomment %}
+                                {% if colleagues and row.allowed and row.usual and not row.others_allowed and account.is_active %}
+                                    <span class="rg-adm-perm__warn" data-only-one-can>No other active {{ account.get_role_display }} account can do this. If you take it away, this work waits until someone can.</span>
+                                {% endif %}
+                            </div>
+                            <div class="form-check form-switch m-0">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       role="switch"
+                                       name="{{ row.field.html_name }}"
+                                       id="{{ row.field.id_for_label }}"
+                                       aria-labelledby="perm-label-{{ row.action.key }}"
+                                       {% if row.field.value %}checked{% endif %}
+                                       {% if not can_change %}disabled{% endif %}>
+                                <label class="form-check-label small" for="{{ row.field.id_for_label }}">Allowed</label>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% empty %}
+            <section class="rg-adm-panel" data-nothing-to-change>
+                <p class="mb-0">Nothing can be changed for this account. Its role ({{ account.get_role_display }}) works by the rules below.</p>
+            </section>
+        {% endfor %}
+
+        {% if groups and can_change %}
+            <section class="rg-adm-panel">
+                <label class="form-label fw-semibold" for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>
+                <textarea name="{{ form.reason.html_name }}"
+                          id="{{ form.reason.id_for_label }}"
+                          rows="2"
+                          maxlength="500"
+                          class="form-control{% if form.reason.errors %} is-invalid{% endif %}"
+                          aria-describedby="perm-reason-help">{{ form.reason.value|default:"" }}</textarea>
+                {% for error in form.reason.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                <div class="form-text" id="perm-reason-help">{{ form.reason.help_text }}</div>
+                <div class="rg-adm-form-actions">
+                    <button type="submit" class="btn btn-rg-primary">Save permissions</button>
+                    <a href="{% url 'internal-user-detail' account.pk %}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </section>
+        {% endif %}
+    </form>
+
+    <h2 class="rg-adm-section-title">Always the same</h2>
+    <p class="rg-adm-muted small">These rules never change for any account.</p>
+    <ul class="rg-adm-feed" data-fixed-rules>
+        {% for rule in fixed_rules %}
+            <li class="rg-adm-feed__item rg-adm-perm__rule">
+                <span class="rg-adm-feed__time">{{ rule.title }}</span>
+                <span class="rg-adm-feed__what">{{ rule.text }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

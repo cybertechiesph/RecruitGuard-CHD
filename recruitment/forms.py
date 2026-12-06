@@ -19,6 +19,7 @@ from django.utils.html import format_html
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from . import action_permissions
 from .captcha import (
     captcha_uses_recaptcha,
     captcha_uses_turnstile,
@@ -629,6 +630,52 @@ class InternalUserUpdateForm(_InternalAccountFieldsMixin, BootstrapFormMixin, fo
         super().__init__(*args, **kwargs)
         self._setup_account_fields()
         self._apply_bootstrap()
+
+
+class AccountPermissionsForm(BootstrapFormMixin, forms.Form):
+    """Client fix (December 2026): the System Administrator's choices for one account's
+    permissions. One tick box per action that can be changed for the account's role
+    (recruitment/action_permissions.py), ticked when the account can do it now, plus the
+    reason, which every change needs."""
+
+    reason = forms.CharField(
+        label="Why are you changing these?",
+        required=False,
+        max_length=500,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text="Needed when you change anything. It is saved with the change and in the audit log.",
+    )
+
+    def __init__(self, *args, account, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.account = account
+        self.permission_keys = []
+        for action in action_permissions.actions_for_role(account.role):
+            self.fields[self.field_name(action.key)] = forms.BooleanField(
+                required=False,
+                label=action.label,
+                initial=action_permissions.allows(account, action.key),
+            )
+            self.permission_keys.append(action.key)
+        self._apply_bootstrap()
+
+    @staticmethod
+    def field_name(key):
+        return f"allow_{key}"
+
+    def wanted(self):
+        """{action key: should the account be able to do it}, from the ticks."""
+        return {
+            key: bool(self.cleaned_data.get(self.field_name(key)))
+            for key in self.permission_keys
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        changed = [name for name in self.changed_data if name.startswith("allow_")]
+        if changed and not (cleaned_data.get("reason") or "").strip():
+            self.add_error("reason", "Write why you are changing these permissions.")
+        return cleaned_data
 
 
 class PositionReferenceForm(BootstrapFormMixin, forms.ModelForm):

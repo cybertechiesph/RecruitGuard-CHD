@@ -2,6 +2,7 @@ import functools
 import logging
 import smtplib
 import socket
+from . import action_permissions
 from .blinding import blind_text, is_blind_viewer
 from datetime import timedelta
 
@@ -215,12 +216,24 @@ def purge_old_notifications(days=IN_APP_NOTIFICATION_RETENTION_DAYS):
     return Notification.objects.filter(created_at__lt=cutoff).delete()
 
 
+def user_can_email_applicants(user):
+    """The Secretariat and the HRM Chief email applicants (reminders, a failed email sent
+    again), unless the System Administrator took that away from this account (client fix,
+    December 2026)."""
+    return bool(
+        getattr(user, "role", "") in NOTIFICATION_MANAGER_ROLES
+        and not action_permissions.taken_away(user, "email_applicants")
+    )
+
+
 def user_can_send_requirement_checklist_notification(user, application):
     case = getattr(application, "case", None)
     return bool(
         getattr(user, "is_authenticated", False)
         and getattr(user, "is_active", False)
         and user.role in NOTIFICATION_MANAGER_ROLES
+        # Client fix (December 2026): part of completion, which may be taken away.
+        and not action_permissions.taken_away(user, "track_completion")
         and application.status == RecruitmentApplication.Status.APPROVED
         # Client fix (December 2026): nothing goes to the applicant before the results.
         and not application.result_is_held
@@ -237,6 +250,7 @@ def user_can_send_reminder_notification(user, application):
         getattr(user, "is_authenticated", False)
         and getattr(user, "is_active", False)
         and user.role in NOTIFICATION_MANAGER_ROLES
+        and user_can_email_applicants(user)
         and application.submitted_at
         and application.status
         not in {
@@ -872,6 +886,8 @@ def resend_notification(notification_log, actor):
     """
     if actor.role not in NOTIFICATION_MANAGER_ROLES:
         raise ValueError("Only Secretariat or HRM Chief may resend applicant emails.")
+    if not user_can_email_applicants(actor):
+        raise ValueError(action_permissions.TAKEN_AWAY_MESSAGE)
     if _email_audience_for(notification_log.notification_type) != "applicant":
         # The recipient below is re-resolved from the application, so resending a staff
         # notice would deliver an internal email to the applicant.
@@ -1547,6 +1563,8 @@ def send_requirement_checklist_notification(
     case = getattr(application, "case", None)
     if actor.role not in NOTIFICATION_MANAGER_ROLES:
         raise ValueError("Only Secretariat or HRM Chief may send the requirement checklist.")
+    if action_permissions.taken_away(actor, "track_completion"):
+        raise ValueError(action_permissions.TAKEN_AWAY_MESSAGE)
     if application.status != RecruitmentApplication.Status.APPROVED:
         raise ValueError("Requirement checklists can only be sent for approved applications.")
     if application.result_is_held:
@@ -1624,6 +1642,8 @@ def send_reminder_notification(
     case = getattr(application, "case", None)
     if actor.role not in NOTIFICATION_MANAGER_ROLES:
         raise ValueError("Only Secretariat or HRM Chief may send reminders.")
+    if not user_can_email_applicants(actor):
+        raise ValueError(action_permissions.TAKEN_AWAY_MESSAGE)
     if not application.submitted_at:
         raise ValueError("Reminders can only be sent after an application has been submitted.")
     if application.status in {

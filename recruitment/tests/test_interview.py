@@ -680,12 +680,14 @@ class VacancyBatchInterviewTests(BaseRecruitmentTestCase):
         self.assertEqual(decision.decision_outcome, FinalDecision.Outcome.SELECTED)
         self.assertEqual(winner.case.current_stage, RecruitmentCase.Stage.COMPLETION)
         self.assertEqual(FinalDecision.objects.filter(application=loser).count(), 0)
-        self.assertTrue(
-            NotificationLog.objects.filter(
-                application=winner,
-                notification_type=NotificationLog.NotificationType.SELECTED_APPLICANT,
-            ).exists()
+        # Client fix (December 2026): the result waits for the memo; the office sends it.
+        selected_notice = NotificationLog.objects.filter(
+            application=winner,
+            notification_type=NotificationLog.NotificationType.SELECTED_APPLICANT,
         )
+        self.assertFalse(selected_notice.exists())
+        self.send_results_for(self.cos_position)
+        self.assertTrue(selected_notice.exists())
 
     def test_the_pick_does_not_close_candidates_it_never_deliberated(self):
         # SL-01/SL-02 AC#1: a sibling still in screening was never in the comparison and
@@ -757,12 +759,14 @@ class VacancyBatchInterviewTests(BaseRecruitmentTestCase):
         self.assertEqual(second.status, RecruitmentApplication.Status.REJECTED)
         self.assertEqual(second.current_handler_role, "")
         self.assertTrue(second.case.is_stage_locked)
-        self.assertTrue(
-            NotificationLog.objects.filter(
-                application=second,
-                notification_type=NotificationLog.NotificationType.NON_SELECTED_APPLICANT,
-            ).exists()
+        # Client fix (December 2026): the result waits for the memo; the office sends it.
+        non_selected_notice = NotificationLog.objects.filter(
+            application=second,
+            notification_type=NotificationLog.NotificationType.NON_SELECTED_APPLICANT,
         )
+        self.assertFalse(non_selected_notice.exists())
+        self.send_results_for(self.cos_position)
+        self.assertTrue(non_selected_notice.exists())
         # The selected case is untouched by the sibling sweep.
         self.assertEqual(first.case.current_stage, RecruitmentCase.Stage.COMPLETION)
 

@@ -15,6 +15,7 @@ from .forms import (
     RecruitmentEntryCancellationForm,
     RecruitmentEntryForm,
 )
+from . import action_permissions
 from .models import AuditLog, EvidenceVaultItem, PositionPosting, RecruitmentApplication
 from .permissions import EntryManagerRequiredMixin
 from .services import (
@@ -87,6 +88,10 @@ class RecruitmentEntryListView(LoginRequiredMixin, EntryManagerRequiredMixin, Li
             if user_can_generate_entry_car_filing_copy(self.request.user, entry)
         }
         context["office_policy"] = get_office_policy()
+        # Client fix (December 2026): the list stays readable to the office; the buttons follow
+        # what this account may do (action_permissions.py).
+        context["can_manage_vacancies"] = action_permissions.allows(self.request.user, "manage_vacancies")
+        context["can_cancel_vacancies"] = action_permissions.allows(self.request.user, "cancel_vacancies")
         funnel = _applicant_portal_funnel(entries)
         for entry in entries:
             entry.portal_funnel = funnel.get(entry.pk)
@@ -181,6 +186,7 @@ class _RecruitmentEntryDocumentMixin:
 class RecruitmentEntryCreateView(
     _RecruitmentEntryDocumentMixin, LoginRequiredMixin, EntryManagerRequiredMixin, CreateView
 ):
+    required_action = "manage_vacancies"
     template_name = "recruitment/recruitment_entry_form.html"
     model = PositionPosting
     form_class = RecruitmentEntryForm
@@ -213,6 +219,7 @@ class RecruitmentEntryCreateView(
 class RecruitmentEntryUpdateView(
     _RecruitmentEntryDocumentMixin, LoginRequiredMixin, EntryManagerRequiredMixin, UpdateView
 ):
+    required_action = "manage_vacancies"
     template_name = "recruitment/recruitment_entry_form.html"
     model = PositionPosting
     form_class = RecruitmentEntryForm
@@ -289,6 +296,8 @@ class RecruitmentEntryCancelView(LoginRequiredMixin, EntryManagerRequiredMixin, 
     toggle. It closes live cases and emails their applicants, so it demands its own form
     with a required reason rather than a one-click status link."""
 
+    required_action = "cancel_vacancies"
+
     def post(self, request, pk):
         entry = get_object_or_404(PositionPosting, pk=pk)
         form = RecruitmentEntryCancellationForm(request.POST)
@@ -312,6 +321,8 @@ class RecruitmentEntryCancelView(LoginRequiredMixin, EntryManagerRequiredMixin, 
 
 
 class RecruitmentEntryStatusUpdateView(LoginRequiredMixin, EntryManagerRequiredMixin, View):
+    required_action = "manage_vacancies"
+
     def post(self, request, pk, status):
         entry = get_object_or_404(PositionPosting, pk=pk)
         if status not in PositionPosting.EntryStatus.values:

@@ -78,7 +78,7 @@
                                 <a class="rg-adm-name" href="{% url 'internal-user-detail' account.pk %}">{{ account.get_full_name|default:account.username }}</a>
                                 <span class="rg-adm-sub">{{ account.username }}{% if account == user %} &middot; you{% endif %}</span>
                             </td>
-                            <td>{{ account.get_role_display }}</td>
+                            <td>{{ account.get_role_display }}{% if account.has_permission_changes %}<span class="rg-adm-perm-tag" data-permissions-changed title="Some permissions were given or taken away">Changed permissions</span>{% endif %}</td>
                             <td>{{ account.office_name|default:"—" }}</td>
                             <td>
                                 {% if account.locked_until %}

@@ -111,6 +111,35 @@
         </div>
     </div>
 
+    {% comment %} Client fix (December 2026): permissions per account, besides the role. {% endcomment %}
+    <section class="rg-adm-panel mt-3" aria-labelledby="permissions-title" data-account-permissions>
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <h2 class="rg-adm-panel__title mb-2" id="permissions-title">Permissions</h2>
+            {% if has_changeable_permissions %}
+                <a href="{% url 'internal-user-permissions' account.pk %}" class="btn btn-outline-secondary btn-sm">{% if can_change_permissions %}Change permissions{% else %}View permissions{% endif %}</a>
+            {% endif %}
+        </div>
+        {% if permission_changes %}
+            <p class="small mb-2">This account's permissions differ from the usual {{ account.get_role_display }} permissions:</p>
+            <ul class="small mb-0" data-permission-changes>
+                {% for item in permission_changes %}
+                    <li>
+                        <strong>{% if item.change.effect == "given" %}Given{% else %}Taken away{% endif %}:</strong>
+                        {{ item.action.label }}
+                        <span class="rg-adm-muted">&mdash; {{ item.change.reason }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% elif has_changeable_permissions %}
+            <p class="small rg-adm-muted mb-0">The usual {{ account.get_role_display }} permissions. Nothing has been given or taken away.</p>
+        {% else %}
+            <p class="small rg-adm-muted mb-0">Nothing can be changed for this role. It works by the system's fixed rules.</p>
+        {% endif %}
+        {% if is_self and has_changeable_permissions %}
+            <p class="small rg-adm-muted mt-2 mb-0">You can't change your own permissions. Another System Administrator must do it.</p>
+        {% endif %}
+    </section>
+
     <h2 class="rg-adm-section-title">Recent activity</h2>
     <ul class="rg-adm-feed" data-account-activity>
         {% for entry in recent_activity %}

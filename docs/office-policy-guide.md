@@ -16,7 +16,8 @@ setting below, the HRM Chief flips the switch and the system follows.
 
 ## The seven settings (and how they ship)
 
-Open **Office Policy** from the sidebar (visible to the HRM Chief only).
+Open **Office Policy** from the sidebar (visible to the HRM Chief, and to a
+Secretariat account the System Administrator has given it to).
 
 1. **Extending a vacancy after the exam is scheduled — OFF.**
    Once an examination has been scheduled, the publication period can no

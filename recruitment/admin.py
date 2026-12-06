@@ -3,6 +3,7 @@ from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import PermissionDenied
 
 from .models import (
+    AccountPermission,
     AuditLog,
     ComparativeAssessmentReport,
     ComparativeAssessmentReportItem,
@@ -720,6 +721,29 @@ class AuditLogAdmin(admin.ModelAdmin):
         return tuple(field.name for field in self.model._meta.fields)
 
     def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AccountPermission)
+class AccountPermissionAdmin(admin.ModelAdmin):
+    """Client fix (December 2026): permissions given to or taken away from one account. Read
+    only here: changes go through the account's Permissions page, which asks for a reason and
+    writes the audit log."""
+
+    list_display = ("account", "action", "effect", "role", "set_by", "updated_at")
+    list_filter = ("effect", "role", "action")
+    search_fields = ("account__username", "account__first_name", "account__last_name", "action")
+
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(field.name for field in self.model._meta.fields)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
         return False
 
     def has_delete_permission(self, request, obj=None):

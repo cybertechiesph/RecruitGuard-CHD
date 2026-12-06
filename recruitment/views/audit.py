@@ -23,7 +23,7 @@ from ..models import (
     AuditLogArchive,
     RecruitmentApplication,
 )
-from ..permissions import SystemAdministratorRequiredMixin
+from ..permissions import AuditLogReaderRequiredMixin, SystemAdministratorRequiredMixin
 from ..services import (
     build_audit_session_summary,
     record_system_audit_event,
@@ -39,7 +39,7 @@ from .common import _should_record_audit_review
 
 class ApplicationAuditLogView(
     LoginRequiredMixin,
-    SystemAdministratorRequiredMixin,
+    AuditLogReaderRequiredMixin,
     DetailView,
 ):
     model = RecruitmentApplication
@@ -85,7 +85,7 @@ class ApplicationAuditLogView(
         return context
 
 
-class AuditLogListView(LoginRequiredMixin, SystemAdministratorRequiredMixin, TemplateView):
+class AuditLogListView(LoginRequiredMixin, AuditLogReaderRequiredMixin, TemplateView):
     """Round F2: the log first, as a table grouped by day, under one toolbar; routine sign-ins
     hidden by default; archives live on the Maintenance page (Round F3)
     (docs/admin-area-rebuild-plan.md section 4.5)."""
@@ -249,7 +249,7 @@ def _describe_audit_filters(cleaned, session_tag, signins_hidden=False):
     return "; ".join(parts) if parts else "no filters (full trail)"
 
 
-class AuditLogExportCsvView(LoginRequiredMixin, SystemAdministratorRequiredMixin, View):
+class AuditLogExportCsvView(LoginRequiredMixin, AuditLogReaderRequiredMixin, View):
     """REV-F: CSV export of the filtered audit view. The export itself is
     audit-logged."""
 
@@ -291,7 +291,7 @@ class AuditLogExportCsvView(LoginRequiredMixin, SystemAdministratorRequiredMixin
         return response
 
 
-class AuditLogReportView(LoginRequiredMixin, SystemAdministratorRequiredMixin, View):
+class AuditLogReportView(LoginRequiredMixin, AuditLogReaderRequiredMixin, View):
     """REV-F: print-ready audit report — the filtered view as a document a
     director can hold: header with the filters applied, the summary strip,
     then the entries."""

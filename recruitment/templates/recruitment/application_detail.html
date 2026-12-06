@@ -139,6 +139,7 @@
             {% include "internal_includes/attendance_exception_card.html" %}
             {% include "internal_includes/cos_authoritative_pick.html" %}
             {% include "internal_includes/result_hold_card.html" %}
+            {% include "internal_includes/step_taken_away_card.html" %}
 
             {% comment %}
             The original "Overview" tab rendered an Applicant Snapshot card.
@@ -168,7 +169,7 @@
                     
                     {% include "internal_includes/screening_locked_body.html" %}
 
-                {% else %}
+                {% elif not step_taken_away %}
                     
                     {% include "internal_includes/state_empty.html" with title="Screening not yet available" copy="This step will open when the case is assigned to Secretariat or HRM Chief." %}
                 {% endif %}
@@ -223,7 +224,7 @@
 
                     {% include "internal_includes/state_empty.html" with title="Exam batch on hold" copy=exam_batch_block_message %}
 
-                {% else %}
+                {% elif not step_taken_away %}
 
                     {% include "internal_includes/state_empty.html" with title="Examination not yet available" copy="This step will open when the case reaches examination." %}
                 {% endif %}
@@ -249,7 +250,7 @@
 
                     {% include "internal_includes/interview_body.html" %}
 
-                {% else %}
+                {% elif not step_taken_away %}
                     
                     {% include "internal_includes/state_empty.html" with title="Interview / Rating not yet available" copy="This step will open when the case is assigned to HRMPSB or HRM Chief." %}
                 {% endif %}
@@ -273,7 +274,7 @@
 
                     {% include "internal_includes/comparative_assessment.html" %}
 
-                {% else %}
+                {% elif not step_taken_away %}
 
                     {% include "internal_includes/state_empty.html" with title="Deliberation not yet available" copy="This step will open when the case reaches the proper deliberation review." %}
                 {% endif %}

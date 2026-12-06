@@ -8,6 +8,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from .. import action_permissions
 from ..models import (
     AuditLog,
     PositionPosting,
@@ -70,6 +71,10 @@ def user_can_manage_screening(user, application):
         or current_stage not in common.SCREENING_STAGES
         or routing.get_current_workflow_section(application) != "screening"
     ):
+        return False
+    # Client fix (December 2026): the System Administrator may take screening away from one
+    # account; the routing above still decides whose case it is.
+    if action_permissions.taken_away(user, "screen_applications"):
         return False
     return access.user_can_process_application(user, application)
 
@@ -429,6 +434,7 @@ def save_screening_review(
     if screening_record and screening_record.is_finalized:
         raise ValueError("Finalized screening records cannot be edited.")
     if not user_can_manage_screening(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "screen_applications")
         raise ValueError("This case is not currently assigned to you for screening.")
     if review_stage not in common.SCREENING_STAGES:
         raise ValueError("Screening can only be edited while the case is assigned to Secretariat or HRM Chief review.")
@@ -699,6 +705,7 @@ def user_can_extend_resubmission_deadline(user, application):
         not entries.get_office_policy().allow_resubmission_deadline_extension
         or case is None
         or case.case_status != RecruitmentCase.CaseStatus.AWAITING_RESUBMISSION
+        or action_permissions.taken_away(user, "screen_applications")
         or not access.user_can_process_application(user, application)
     ):
         return False
@@ -711,6 +718,7 @@ def extend_document_resubmission_deadline(application, actor, new_deadline, reas
     if not entries.get_office_policy().allow_resubmission_deadline_extension:
         raise ValueError("Office Policy does not allow resubmission deadline extensions.")
     if not user_can_extend_resubmission_deadline(actor, application):
+        action_permissions.refuse_if_taken_away(actor, "screen_applications")
         raise ValueError(
             "This resubmission is not currently assigned to you."
         )

@@ -12,13 +12,15 @@ from django.contrib.auth.views import (
 )
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.db.models import F, Q
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
+from . import action_permissions
 from .forms import (
+    AccountPermissionsForm,
     InternalAuthenticationForm,
     InternalMFAOTPForm,
     InternalPasswordChangeForm,
@@ -27,7 +29,7 @@ from .forms import (
     InternalUserCreateForm,
     InternalUserUpdateForm,
 )
-from .models import AuditLog, RecruitmentUser
+from .models import AccountPermission, AuditLog, RecruitmentUser
 from .permissions import (
     INTERNAL_MFA_USER_SESSION_KEY,
     INTERNAL_MFA_VERIFIED_SESSION_KEY,
@@ -36,6 +38,14 @@ from .permissions import (
     internal_mfa_is_verified,
 )
 from .services import (
+    OWN_PERMISSIONS_MESSAGE,
+    account_permission_changes,
+    account_permission_rows,
+    accounts_with_permission_changes,
+    active_colleague_count,
+    clear_permission_changes_for_new_role,
+    save_account_permissions,
+    user_can_manage_account_permissions,
     clear_internal_login_failures,
     get_internal_account_locks,
     get_internal_login_lock,
@@ -346,8 +356,10 @@ class InternalUserListView(LoginRequiredMixin, SystemAdministratorRequiredMixin,
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        changed_ids = accounts_with_permission_changes(a.pk for a in context["accounts"])
         for account in context["accounts"]:
             account.locked_until = self.locks.get(account.username.strip().lower())
+            account.has_permission_changes = account.pk in changed_ids
         everyone = self.everyone
         role_counts = {}
         for account in everyone:
@@ -391,7 +403,84 @@ class InternalUserDetailView(LoginRequiredMixin, SystemAdministratorRequiredMixi
         context["recent_activity"] = (
             AuditLog.objects.filter(actor=account).select_related("application").order_by("-created_at")[:20]
         )
+        # Client fix (December 2026): permissions per account, besides the role.
+        context["permission_changes"] = account_permission_changes(account)
+        context["has_changeable_permissions"] = bool(action_permissions.actions_for_role(account.role))
+        context["can_change_permissions"] = user_can_manage_account_permissions(self.request.user, account)
         return context
+
+
+class InternalUserPermissionsView(LoginRequiredMixin, SystemAdministratorRequiredMixin, View):
+    """Client fix (December 2026): what one account may do, besides its role. The System
+    Administrator ticks or unticks each action that can be changed for the account's role,
+    gives a reason, and saves; every change is written to the audit log. An administrator sees
+    their own permissions here but another administrator must change them."""
+
+    template_name = "recruitment/admin/account_permissions.html"
+
+    def _account(self, pk):
+        return get_object_or_404(
+            RecruitmentUser.objects.filter(role__in=RecruitmentUser.internal_roles()), pk=pk
+        )
+
+    def _render(self, request, account, form):
+        groups = account_permission_rows(account)
+        for group in groups:
+            for row in group["rows"]:
+                row["field"] = form[form.field_name(row["action"].key)]
+        return render(
+            request,
+            self.template_name,
+            {
+                "account": account,
+                "form": form,
+                "groups": groups,
+                "fixed_rules": action_permissions.FIXED_RULES,
+                "is_self": account.pk == request.user.pk,
+                "can_change": user_can_manage_account_permissions(request.user, account),
+                "colleagues": active_colleague_count(account),
+            },
+        )
+
+    def get(self, request, pk):
+        account = self._account(pk)
+        return self._render(request, account, AccountPermissionsForm(account=account))
+
+    def post(self, request, pk):
+        account = self._account(pk)
+        if not user_can_manage_account_permissions(request.user, account):
+            messages.error(
+                request,
+                OWN_PERMISSIONS_MESSAGE
+                if account.pk == request.user.pk
+                else "Only a System Administrator can change permissions.",
+            )
+            return redirect("internal-user-permissions", pk=account.pk)
+        form = AccountPermissionsForm(request.POST, account=account)
+        if not form.is_valid():
+            messages.error(request, "Nothing was saved. Fix the problem below first.")
+            return self._render(request, account, form)
+        try:
+            made = save_account_permissions(
+                account, request.user, form.wanted(), form.cleaned_data["reason"]
+            )
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return self._render(request, account, form)
+        if not made:
+            messages.info(request, "Nothing changed.")
+        else:
+            parts = []
+            for action, change in made:
+                if change == AccountPermission.Effect.GIVEN:
+                    parts.append(f"gave “{action.label}”")
+                elif change == AccountPermission.Effect.TAKEN_AWAY:
+                    parts.append(f"took away “{action.label}”")
+                else:
+                    parts.append(f"“{action.label}” is back to the usual")
+            name = account.get_full_name() or account.username
+            messages.success(request, f"Permissions saved for {name}: {'; '.join(parts)}.")
+        return redirect("internal-user-permissions", pk=account.pk)
 
 
 class InternalUserSendResetView(LoginRequiredMixin, SystemAdministratorRequiredMixin, View):
@@ -545,6 +634,13 @@ class InternalUserUpdateView(LoginRequiredMixin, SystemAdministratorRequiredMixi
                     "new_role": self.object.role,
                 },
             )
+            # Client fix (December 2026): a new role starts from its usual permissions.
+            if clear_permission_changes_for_new_role(self.object, self.request.user, previous_role):
+                messages.info(
+                    self.request,
+                    "Their permission changes were cleared because the role changed. They now "
+                    "have the usual permissions of the new role.",
+                )
         if previous_is_active != self.object.is_active:
             action = (
                 AuditLog.Action.INTERNAL_ACCOUNT_ACTIVATED

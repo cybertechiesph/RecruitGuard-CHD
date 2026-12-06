@@ -24,6 +24,7 @@ from .identity_views import (
     InternalUserListView,
     InternalUserSendResetView,
     InternalUserUnlockView,
+    InternalUserPermissionsView,
     InternalUserToggleActiveView,
     InternalUserUpdateView,
 )
@@ -141,6 +142,11 @@ urlpatterns = [
     path("users/<int:pk>/edit/", InternalUserUpdateView.as_view(), name="internal-user-update"),
     path("users/<int:pk>/send-reset/", InternalUserSendResetView.as_view(), name="internal-user-send-reset"),
     path("users/<int:pk>/unlock/", InternalUserUnlockView.as_view(), name="internal-user-unlock"),
+    path(
+        "users/<int:pk>/permissions/",
+        InternalUserPermissionsView.as_view(),
+        name="internal-user-permissions",
+    ),
     path(
         "users/email-change/<uuid:token>/verify/",
         InternalEmailChangeVerifyView.as_view(),
