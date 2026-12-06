@@ -3,9 +3,9 @@
 By default everyone sees applicant names (client request, December 2026: "do not censor any
 names"). The HRM Chief can switch names off on the Office Policy page
 (`OfficePolicy.hide_applicant_names`). With names off, the blind review recommended at the
-thesis defense comes back: staff pages identify an applicant by case number (the Ronel
+thesis defense comes back: staff pages identify an applicant by application number (the Ronel
 revision) and the HRMPSB panel by candidate code only (REV-B / RD-5), never by name, email
-address or case number.
+address or application number.
 
 Pages, dialogs and in-app notices all go through these helpers so a new screen cannot quietly
 forget the rule.
@@ -43,10 +43,28 @@ def identity_for(application, user):
 
 
 def name_for(application, user):
-    """The applicant's name to show beside the case number, or "" while names are hidden."""
+    """The applicant's name to show with the application number, or "" while names are hidden."""
     if applicant_names_hidden():
         return ""
     return application.applicant_display_name
+
+
+def subject_line(application, user, names_hidden=None):
+    """Who an application is and what it is for, to head a notice or a list row:
+    "Maria Santos · Nurse II". The position alone while names are hidden, and the candidate
+    code for the HRMPSB panel then. Pass `names_hidden` when a page already looked it up."""
+    if application is None:
+        return ""
+    if names_hidden is None:
+        names_hidden = applicant_names_hidden()
+    position = application.position.title
+    if not names_hidden:
+        who = application.applicant_display_name
+    elif getattr(user, "role", None) == RecruitmentUser.Role.HRMPSB_MEMBER:
+        who = candidate_label(application)
+    else:
+        who = ""
+    return f"{who} · {position}" if who else position
 
 
 def shared_label(application):
@@ -58,7 +76,7 @@ def shared_label(application):
 
 
 def case_ref_for(application, user):
-    """The case reference to show to this viewer (the candidate code for the blind panel)."""
+    """The application number to show to this viewer (the candidate code for the blind panel)."""
     if is_blind_viewer(user):
         return candidate_label(application)
     return application.reference_label
@@ -82,8 +100,8 @@ def blind_text(text, application):
         return text
     label = candidate_label(application)
     for value in (
+        application.case_number_short and f"Application No. {application.case_number_short}",
         application.reference_number,
-        application.case_number_short and f"Case No. {application.case_number_short}",
         application.applicant_display_name,
         application.applicant_email,
     ):

@@ -110,9 +110,9 @@
                     </span>
                 </div>
                 <div class="rg-pkt-row">
-                    <span class="rg-pkt-row__label">Reference No.</span>
+                    <span class="rg-pkt-row__label">Application No.</span>
                     <span class="rg-pkt-row__value">
-                        {{ sctx.application_reference|default:"—" }}
+                        {{ sctx.application_reference|application_no|default:"—" }}
                     </span>
                 </div>
                 <div class="rg-pkt-row">
@@ -212,13 +212,13 @@
             {% if dec.decision_outcome == "selected" %}
                 <strong>Decision recorded.</strong>
                 This application has been marked <em>Selected</em>.
-                The recruitment case will proceed to appointment processing.
+                The application will proceed to appointment processing.
                 The {{ completion_handler_label }} prepares and issues the appointment document
                 in accordance with CSC rules.
             {% else %}
                 <strong>Decision recorded.</strong>
                 This application has been marked <em>Not Selected</em>.
-                The recruitment case for this applicant is now closed.
+                The application for this applicant is now closed.
                 The official record has been preserved and archived.
             {% endif %}
         {% else %}
@@ -226,12 +226,12 @@
             {% if dec.decision_outcome == "selected" %}
                 <strong>Decision recorded.</strong>
                 This application has been marked <em>Selected</em>.
-                The recruitment case will proceed to contract preparation.
+                The application will proceed to contract preparation.
                 The {{ completion_handler_label }} prepares and issues the contract of service.
             {% else %}
                 <strong>Decision recorded.</strong>
                 This application has been marked <em>Not Selected</em>.
-                The recruitment case for this applicant is now closed.
+                The application for this applicant is now closed.
                 The official record has been preserved and archived.
             {% endif %}
         {% endif %}

@@ -6,7 +6,7 @@
                 {% if recruitment_case and recruitment_case.current_stage == "appointing_authority_review" %}
                     A return reopens the ETE ratings and the recommendation. Finalized exam and interview scores are not re-opened.
                 {% else %}
-                    Choose what happens next for this case.
+                    Choose what happens next for this application.
                 {% endif %}
             </p>
         </div>
@@ -31,7 +31,7 @@
                     Reason <span class="text-danger" aria-hidden="true">*</span>
                 </label>
                 {{ action_form.remarks }}
-                <div class="form-text">Required. This is saved to the case history.</div>
+                <div class="form-text">Required. This is saved to the application history.</div>
                 <div class="invalid-feedback" id="wf-remarks-error" style="display:none;">
                     Add a short reason before you continue.
                 </div>
@@ -52,7 +52,7 @@
                 </label>
                 {{ action_form.remarks }}
                 <div class="form-text">
-                    Required. This is saved to the case history.
+                    Required. This is saved to the application history.
                 </div>
                 <div class="invalid-feedback" id="wf-remarks-error" style="display:none;">
                     Add a short reason before you continue.
@@ -170,7 +170,7 @@
                     <strong>This cannot be undone.</strong>
                 </p>
                 <p class="mb-0" style="font-size:0.78rem;color:#6b7280;">
-                    Your <strong>reason</strong> above is saved to the case history.
+                    Your <strong>reason</strong> above is saved to the application history.
                 </p>
             </div>
             <div class="modal-footer" style="border-top:1px solid #e2e8f0;padding:0.875rem 1.25rem;display:flex;justify-content:flex-end;gap:0.625rem;">

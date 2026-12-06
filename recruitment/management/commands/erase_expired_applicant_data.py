@@ -18,7 +18,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--dry-run",
             action="store_true",
-            help="List what would be erased, by case number, without changing anything.",
+            help="List what would be erased, by application number, without changing anything.",
         )
         parser.add_argument(
             "--as-of",

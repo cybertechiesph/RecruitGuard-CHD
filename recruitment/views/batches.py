@@ -161,8 +161,8 @@ class VacancyBatchDetailView(LoginRequiredMixin, WorkflowProcessorRequiredMixin,
         if get_closed_cases_for_user(request.user).filter(position_id=pk).exists():
             messages.info(
                 request,
-                "Every case you handled for this vacancy is closed, so its batch page is no "
-                "longer active. You can still look them up under Closed cases.",
+                "Every application you handled for this vacancy is closed, so its batch page is no "
+                "longer active. You can still look them up under Past Records.",
             )
             return redirect("vacancy-batches")
         raise Http404("No batch is available for this vacancy.")
@@ -366,8 +366,8 @@ class VacancyBatchExamView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, V
         if not vacancy_uses_batch_exam(entry):
             messages.error(
                 request,
-                "This vacancy's exam is recorded per case — open the candidate's "
-                "case to schedule or score it.",
+                "This vacancy's exam is recorded per application — open the candidate's "
+                "application to schedule or score it.",
             )
             return redirect("vacancy-batch-detail", pk=entry.pk)
         pool = self._scoped_pool(request, entry)
@@ -404,8 +404,8 @@ class VacancyBatchExamView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, V
         if not vacancy_uses_batch_exam(entry):
             messages.error(
                 request,
-                "This vacancy's exam is recorded per case — open the candidate's "
-                "case to schedule or score it.",
+                "This vacancy's exam is recorded per application — open the candidate's "
+                "application to schedule or score it.",
             )
             return redirect("vacancy-batch-detail", pk=entry.pk)
         pool = self._scoped_pool(request, entry)
@@ -689,8 +689,8 @@ class VacancyBatchInterviewView(LoginRequiredMixin, WorkflowProcessorRequiredMix
         if not vacancy_uses_batch_exam(entry):
             messages.error(
                 request,
-                "This vacancy's interview is recorded per case — open the "
-                "candidate's case to schedule or score it.",
+                "This vacancy's interview is recorded per application — open the "
+                "candidate's application to schedule or score it.",
             )
             return redirect("vacancy-batch-detail", pk=entry.pk)
         pool = self._scoped_pool(request, entry)
@@ -716,8 +716,8 @@ class VacancyBatchInterviewView(LoginRequiredMixin, WorkflowProcessorRequiredMix
         if not vacancy_uses_batch_exam(entry):
             messages.error(
                 request,
-                "This vacancy's interview is recorded per case — open the "
-                "candidate's case to schedule or score it.",
+                "This vacancy's interview is recorded per application — open the "
+                "candidate's application to schedule or score it.",
             )
             return redirect("vacancy-batch-detail", pk=entry.pk)
         pool = self._scoped_pool(request, entry)
@@ -866,7 +866,7 @@ def _interview_finalize_next_step(entry, user):
             "Next: the Secretariat prepares the Comparative Assessment Report. You can follow "
             "it from this vacancy's page."
         )
-    return "Next: prepare the Comparative Assessment Report from any candidate's case."
+    return "Next: prepare the Comparative Assessment Report from any candidate's application."
 
 
 class VacancyBatchCosDeliberationView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View):
@@ -1070,14 +1070,14 @@ class VacancyBatchHandoffView(LoginRequiredMixin, WorkflowProcessorRequiredMixin
                 target = "HRM Chief" if request.user.role == RecruitmentUser.Role.SECRETARIAT else "Secretariat"
                 messages.success(
                     request,
-                    f"Sent {len(moved)} case{'' if len(moved) == 1 else 's'} to the {target}. "
+                    f"Sent {len(moved)} application{'' if len(moved) == 1 else 's'} to the {target}. "
                     "You can still follow the batch here and recall it.",
                 )
             elif operation == "recall":
                 moved = recall_vacancy_batch(entry, request.user, remarks)
                 messages.success(
                     request,
-                    f"Recalled {len(moved)} case{'' if len(moved) == 1 else 's'}. The batch is back with you.",
+                    f"Recalled {len(moved)} application{'' if len(moved) == 1 else 's'}. The batch is back with you.",
                 )
             else:
                 messages.error(request, "This action is not available.")

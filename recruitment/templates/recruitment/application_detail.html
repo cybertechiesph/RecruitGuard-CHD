@@ -1,14 +1,14 @@
 {% extends "internal_base.html" %}
 {% load recruitment_ui %}
 
-{% block internal_title %}{% if request.user|panel_is_blind %}Candidate {{ application.candidate_code_label }}{% else %}{{ application.reference_label }}{% endif %}{% endblock %}
+{% block internal_title %}{% if request.user|panel_is_blind %}Candidate {{ application.candidate_code_label }}{% else %}{% with applicant_name=application|applicant_name_for:request.user %}{% if applicant_name %}{{ applicant_name }} &middot; {% endif %}{% endwith %}{{ application.reference_label }}{% endif %}{% endblock %}
 {% block workspace_body_class %}rg-cws-page{% endblock %}
 
 {% block breadcrumb %}
 <span class="rg-breadcrumb-sep">&rsaquo;</span>
 <a href="{% url 'workflow-queue' %}">My Queue</a>
 <span class="rg-breadcrumb-sep">&rsaquo;</span>
-<span class="rg-breadcrumb-current">{% if request.user|panel_is_blind %}Candidate {{ application.candidate_code_label }}{% else %}{{ application.reference_label }}{% endif %}</span>
+<span class="rg-breadcrumb-current">{% if request.user|panel_is_blind %}Candidate {{ application.candidate_code_label }}{% else %}{% with applicant_name=application|applicant_name_for:request.user %}{% if applicant_name %}{{ applicant_name }} &middot; {% endif %}{% endwith %}{{ application.reference_label }}{% endif %}</span>
 {% endblock %}
 
 {% block content %}
@@ -19,8 +19,8 @@
 
 {% if next_batch_case %}
 <div class="alert alert-info d-flex flex-wrap align-items-center gap-2 mt-2 mb-0" role="status">
-    <span>Next in this batch: <strong>{% if request.user|panel_is_blind %}Candidate {{ next_batch_case.candidate_code_label }}{% else %}{{ next_batch_case.reference_label }}{% with applicant_name=next_batch_case|applicant_name_for:request.user %}{% if applicant_name %} &mdash; {{ applicant_name }}{% endif %}{% endwith %}{% endif %}</strong>{% if next_batch_case_in_screening %}, still in screening{% endif %}</span>
-    <a class="btn btn-rg-primary btn-sm" href="{% url 'application-detail' next_batch_case.pk %}?from=batch">Open next case</a>
+    <span>Next in this batch: <strong>{% if request.user|panel_is_blind %}Candidate {{ next_batch_case.candidate_code_label }}{% else %}{% with applicant_name=next_batch_case|applicant_name_for:request.user %}{% if applicant_name %}{{ applicant_name }} &mdash; {% endif %}{% endwith %}{{ next_batch_case.reference_label }}{% endif %}</strong>{% if next_batch_case_in_screening %}, still in screening{% endif %}</span>
+    <a class="btn btn-rg-primary btn-sm" href="{% url 'application-detail' next_batch_case.pk %}?from=batch">Open next application</a>
 </div>
 {% endif %}
 
@@ -172,7 +172,7 @@
 
                 {% elif not step_taken_away %}
                     
-                    {% include "internal_includes/state_empty.html" with title="Screening not yet available" copy="This step will open when the case is assigned to Secretariat or HRM Chief." %}
+                    {% include "internal_includes/state_empty.html" with title="Screening not yet available" copy="This step will open when the application is assigned to Secretariat or HRM Chief." %}
                 {% endif %}
 
                 {% if resubmission_deadline_extension_form %}
@@ -227,7 +227,7 @@
 
                 {% elif not step_taken_away %}
 
-                    {% include "internal_includes/state_empty.html" with title="Examination not yet available" copy="This step will open when the case reaches examination." %}
+                    {% include "internal_includes/state_empty.html" with title="Examination not yet available" copy="This step will open when the application reaches examination." %}
                 {% endif %}
             </div>
             {% endif %}
@@ -253,7 +253,7 @@
 
                 {% elif not step_taken_away %}
                     
-                    {% include "internal_includes/state_empty.html" with title="Interview / Rating not yet available" copy="This step will open when the case is assigned to HRMPSB or HRM Chief." %}
+                    {% include "internal_includes/state_empty.html" with title="Interview / Rating not yet available" copy="This step will open when the application is assigned to HRMPSB or HRM Chief." %}
                 {% endif %}
             </div>
             {% endif %}
@@ -277,7 +277,7 @@
 
                 {% elif not step_taken_away %}
 
-                    {% include "internal_includes/state_empty.html" with title="Deliberation not yet available" copy="This step will open when the case reaches the proper deliberation review." %}
+                    {% include "internal_includes/state_empty.html" with title="Deliberation not yet available" copy="This step will open when the application reaches the proper deliberation review." %}
                 {% endif %}
             </div>
             {% endif %}
@@ -301,7 +301,7 @@
 
                 {% else %}
                     
-                    {% include "internal_includes/state_empty.html" with title="Decision not yet available" copy="This step will open when the case reaches the proper decision review." %}
+                    {% include "internal_includes/state_empty.html" with title="Decision not yet available" copy="This step will open when the application reaches the proper decision review." %}
                 {% endif %}
             </div>
             {% endif %}
@@ -367,14 +367,14 @@
 
             
             <details class="rg-cws-disclosure" id="cws-timeline">
-                <summary class="rg-cws-disclosure__summary">Case history</summary>
+                <summary class="rg-cws-disclosure__summary">Application history</summary>
 
                 <div class="rg-icard">
                     <div class="rg-icard__header">
                         <div>
-                            <h3 class="rg-icard__title">Case Updates</h3>
+                            <h3 class="rg-icard__title">Application Updates</h3>
                             <p class="rg-icard__subtitle">
-                                Important case events and step changes.
+                                Important application events and step changes.
                             </p>
                         </div>
                     </div>
@@ -415,7 +415,7 @@
                             {% endfor %}
                         </div>
                     {% else %}
-                        {% include "internal_includes/state_empty.html" with title="No case updates yet" copy="Case events and step changes will appear here." %}
+                        {% include "internal_includes/state_empty.html" with title="No updates yet" copy="Events and step changes of this application will appear here." %}
                     {% endif %}
                 </div>
 

@@ -14,7 +14,7 @@
     <h1 class="rg-pub-h1">{% translate "Resubmit your documents" %}</h1>
     <p class="rg-pub-lead">
         {% blocktranslate trimmed with case=application.case_number_short %}
-        Case Reference: <strong>Case No. {{ case }}</strong>
+        Application No.: <strong>{{ case }}</strong>
         {% endblocktranslate %}
     </p>
     {% if resubmission_deadline %}
@@ -122,7 +122,7 @@
     <p class="rg-note">
         {% blocktranslate trimmed with email=contact.hrmu.email phone=contact.hrmu.phone %}
         Questions about what to fix? Contact the HRMU at {{ phone }} or
-        <a href="mailto:{{ email }}">{{ email }}</a> and give your case number.
+        <a href="mailto:{{ email }}">{{ email }}</a> and give your application number.
         {% endblocktranslate %}
     </p>
     <div class="rg-pub-back-row">

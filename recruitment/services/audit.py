@@ -23,7 +23,7 @@ from ..models import (
     AuditLogArchive,
     audit_action_codes_matching,
 )
-from . import evidence_vault
+from . import common, evidence_vault
 
 
 def _copy_metadata(metadata):
@@ -79,7 +79,7 @@ def record_protected_record_access(application, actor, source):
         application=application,
         actor=actor,
         action=AuditLog.Action.PROTECTED_RECORD_VIEWED,
-        description="Reviewed a protected recruitment case record.",
+        description="Reviewed a protected application record.",
         metadata={
             "access_source": source,
         },
@@ -306,7 +306,7 @@ def _filter_audit_logs(
         # Viewed"), which is a display label rather than a stored field, so the
         # search covers what the reviewer actually sees on each record.
         search_filter = (
-            Q(case_reference__icontains=search_query)
+            Q(case_reference__icontains=common.reference_search_term(search_query))
             | Q(workflow_stage__icontains=search_query)
             | Q(description__icontains=search_query)
             | Q(actor__username__icontains=search_query)

@@ -410,24 +410,24 @@
                 {% if application.branch == "plantilla" and not current_comparative_assessment_report.is_finalized %}
                     HRMPSB endorsement complete
                 {% else %}
-                    Deliberation complete — case advancing
+                    Deliberation complete — application advancing
                 {% endif %}
             </div>
             <p style="font-size:0.8125rem;color:#5f6c78;margin:0;">
                 {% if application.branch == "plantilla" %}
                     {% if current_comparative_assessment_report and current_comparative_assessment_report.is_finalized %}
                     The deliberation record and Comparative Assessment Report are finalized.
-                    The case is advancing to the
+                    The application is advancing to the
                     <strong>Decision</strong> step for Appointing Authority review.
                     {% else %}
                     HRMPSB endorsement is finalized. The Secretariat must finalize the Comparative Assessment Report
-                    before the case can advance to Appointing Authority review.
+                    before the application can advance to Appointing Authority review.
                     {% endif %}
                 {% else %}
-                    The deliberation record is finalized. This COS case is advancing toward
+                    The deliberation record is finalized. This COS application is advancing toward
                     the <strong>Decision</strong> step.
                 {% endif %}
-                Finalized records can't be edited. Only the HRM Chief can reopen a closed case to correct one.
+                Finalized records can't be edited. Only the HRM Chief can reopen a closed application to correct one.
             </p>
         </div>
     </div>

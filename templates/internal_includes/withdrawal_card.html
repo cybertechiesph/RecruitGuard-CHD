@@ -21,11 +21,11 @@ Inputs:
         <strong>The applicant asked to withdraw</strong> through the applicant portal on
         {{ application.withdrawal_requested_at|date:"F d, Y g:i A" }}.
         {% if application.withdrawal_request_reason %}Reason given: &ldquo;{{ application.withdrawal_request_reason }}&rdquo;{% endif %}
-        The details are filled in below; record it to close the case as withdrawn.
+        The details are filled in below; record it to close the application as withdrawn.
     </div>
     {% endif %}
     <p class="rg-icard__subtitle">
-        Use this when the applicant tells the office they are stepping out. The case closes
+        Use this when the applicant tells the office they are stepping out. The application closes
         as <strong>withdrawn</strong> &mdash; a neutral exit, kept distinct from a rejection
         in the record, the reports, and the email the applicant receives &mdash; and leaves
         every active pool.

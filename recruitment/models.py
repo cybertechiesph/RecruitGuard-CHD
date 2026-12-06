@@ -1156,17 +1156,27 @@ class RecruitmentApplication(TimestampedModel):
 
     @property
     def reference_label(self):
-        return self.reference_number or "Generated after final submission"
+        """This application's number as people read it: "Application No. 2026-0147"."""
+        if not self.reference_number:
+            return "Generated after final submission"
+        return f"Application No. {self.case_number_short}"
 
     @property
     def case_number_short(self):
-        """Display rule: templates print "Case No. 2026-0147" — the label comes
-        from the page, so the stored CASE- prefix is stripped to avoid
-        "Case No. CASE-…" stutter. Raw contexts (exports, audit data) keep the
-        self-describing full value."""
+        """The number alone: "2026-0147". The stored value still begins with CASE- (a key
+        the code has used since the first version, like the model names), but nothing people
+        read shows it: the office asked in December 2026 that the portal say "application",
+        never "case". Stored data (audit metadata, the audit archive) keeps the full value."""
         if not self.reference_number:
             return ""
         return self.reference_number.removeprefix("CASE-")
+
+    @property
+    def export_name(self):
+        """Name of this application's export folder and ZIP file."""
+        if not self.reference_number:
+            return f"application-{self.pk}"
+        return f"Application-{self.case_number_short}"
 
     @property
     def candidate_code_label(self):
@@ -1180,7 +1190,9 @@ class RecruitmentApplication(TimestampedModel):
         ).first()
 
     def __str__(self):
-        return self.reference_number or f"Draft Application #{self.pk or 'new'}"
+        if not self.reference_number:
+            return f"Draft Application #{self.pk or 'new'}"
+        return self.reference_label
 
 
 class RecruitmentCase(TimestampedModel):
@@ -1296,7 +1308,7 @@ class RecruitmentCase(TimestampedModel):
         }
 
     def __str__(self):
-        return f"Case for {self.application.reference_label}"
+        return f"Processing record of {self.application.reference_label}"
 
 
 class WorkflowOverride(TimestampedModel):
@@ -1336,7 +1348,7 @@ class WorkflowOverride(TimestampedModel):
         self.save(update_fields=["is_active", "revoked_at", "updated_at"])
 
     def __str__(self):
-        return f"Special authorization for {self.application.reference_number}"
+        return f"Special authorization for {self.application.reference_label}"
 
 
 class RoutingHistory(TimestampedModel):
@@ -1345,7 +1357,7 @@ class RoutingHistory(TimestampedModel):
         FORWARD = "forward", "Forward Routing"
         OVERRIDE = "override", "Override Routing"
         REOPEN = "reopen", "Reopen Routing"
-        CLOSE = "close", "Case Closure"
+        CLOSE = "close", "Application Closure"
 
     application = models.ForeignKey(
         RecruitmentApplication,
@@ -1917,7 +1929,7 @@ class OfficePolicy(TimestampedModel):
         PANEL = "panel", "The HRMPSB panel"
 
     class RescindCutoff(models.TextChoices):
-        CASE_CLOSED = "case_closed", "Blocked once the case is closed"
+        CASE_CLOSED = "case_closed", "Blocked once the application is closed"
         CONTRACT_RECORDED = (
             "contract_recorded",
             "Blocked once a contract/appointment reference is recorded",
@@ -1985,7 +1997,7 @@ class OfficePolicy(TimestampedModel):
     hide_applicant_names = models.BooleanField(
         default=False,
         help_text=(
-            "On: staff pages show case numbers instead of applicant names, and the HRMPSB panel "
+            "On: staff pages show application numbers instead of applicant names, and the HRMPSB panel "
             "sees candidate codes (like C-01). Off: everyone sees applicant names."
         ),
     )
@@ -2198,7 +2210,7 @@ class ExamRecord(TimestampedModel):
             )
             if not evidence_matches_context:
                 errors["evidence_item"] = (
-                    "Exam evidence must belong to the same application, case, or vacancy context."
+                    "Exam evidence must belong to the same application or vacancy."
                 )
             if self.evidence_item.stage != self.review_stage:
                 errors["evidence_item"] = "Exam evidence must match the examination review stage."
@@ -2446,10 +2458,10 @@ class ExamSchedule(TimestampedModel):
     def clean(self):
         errors = {}
         if not self.recruitment_case_id:
-            errors["recruitment_case"] = "Exam schedules must be linked to a recruitment case."
+            errors["recruitment_case"] = "Exam schedules must be linked to an application."
         elif self.application_id and self.recruitment_case.application_id != self.application_id:
             errors["recruitment_case"] = (
-                "Exam schedules must stay linked to the recruitment case of the same application."
+                "Exam schedules must stay linked to their own application."
             )
         if not self.recruitment_entry_id:
             errors["recruitment_entry"] = "Exam schedules must reference the vacancy of the application."
@@ -2576,10 +2588,10 @@ class InterviewSession(TimestampedModel):
             PositionPosting.Level.LEVEL_2: {RecruitmentUser.Role.HRM_CHIEF},
         }
         if not self.recruitment_case_id:
-            errors["recruitment_case"] = "Interview sessions must be linked to a recruitment case."
+            errors["recruitment_case"] = "Interview sessions must be linked to an application."
         elif self.application_id and self.recruitment_case.application_id != self.application_id:
             errors["recruitment_case"] = (
-                "Interview sessions must stay linked to the recruitment case of the same application."
+                "Interview sessions must stay linked to their own application."
             )
         if not self.recruitment_entry_id:
             errors["recruitment_entry"] = "Interview sessions must reference the vacancy of the application."
@@ -2716,7 +2728,7 @@ class InterviewRating(TimestampedModel):
         if self.application_id and self.interview_session_id and self.interview_session.application_id != self.application_id:
             errors["application"] = "Interview ratings must stay linked to the same application as the interview session."
         if self.recruitment_case_id and self.interview_session_id and self.interview_session.recruitment_case_id != self.recruitment_case_id:
-            errors["recruitment_case"] = "Interview ratings must stay linked to the same recruitment case as the interview session."
+            errors["recruitment_case"] = "Interview ratings must stay linked to the same application as the interview session."
         if self.interview_session_id and self.review_stage != self.interview_session.review_stage:
             errors["review_stage"] = "Interview ratings must use the same review step as the interview session."
         if self.review_stage not in allowed_roles:
@@ -3181,7 +3193,7 @@ class StageRecordVersion(TimestampedModel):
         INTERVIEW = "interview", "Interview Session"
 
     class Trigger(models.TextChoices):
-        AUTHORIZED_REOPEN = "authorized_reopen", "Authorized Case Reopen"
+        AUTHORIZED_REOPEN = "authorized_reopen", "Authorized Application Reopen"
         APPLICANT_RESUBMISSION = "applicant_resubmission", "Applicant Resubmission"
 
     application = models.ForeignKey(
@@ -3434,10 +3446,10 @@ class DeliberationRecord(TimestampedModel):
         }
         expected_stage, expected_role = expected_roles.get(self.branch, ("", ""))
         if not self.recruitment_case_id:
-            errors["recruitment_case"] = "Deliberation records must be linked to a recruitment case."
+            errors["recruitment_case"] = "Deliberation records must be linked to an application."
         elif self.application_id and self.recruitment_case.application_id != self.application_id:
             errors["recruitment_case"] = (
-                "Deliberation records must stay linked to the recruitment case of the same application."
+                "Deliberation records must stay linked to their own application."
             )
         if not self.recruitment_entry_id:
             errors["recruitment_entry"] = "Deliberation records must reference the vacancy of the application."
@@ -4146,7 +4158,7 @@ class ComparativeAssessmentReportItem(TimestampedModel):
             and self.recruitment_case.application.position_id != self.report.recruitment_entry_id
         ):
             errors["recruitment_case"] = (
-                "CAR items must stay linked to a recruitment case from the same vacancy as the report."
+                "CAR items must stay linked to an application from the same vacancy as the report."
             )
         if (
             self.deliberation_record_id
@@ -4154,7 +4166,7 @@ class ComparativeAssessmentReportItem(TimestampedModel):
             and self.deliberation_record.recruitment_case_id != self.recruitment_case_id
         ):
             errors["deliberation_record"] = (
-                "CAR items must stay linked to the same recruitment case as the deliberation record."
+                "CAR items must stay linked to the same application as the deliberation record."
             )
         if self.rank_order is not None and self.rank_order < 1:
             errors["rank_order"] = "CAR rank order must be a positive whole number."
@@ -4327,7 +4339,7 @@ class FinalSelection(TimestampedModel):
             ):
                 errors["selected_application"] = "Selected application must match the selected CAR item."
             if self.selected_case_id and self.selected_item.recruitment_case_id != self.selected_case_id:
-                errors["selected_case"] = "Selected case must match the selected CAR item."
+                errors["selected_case"] = "Selected application must match the selected CAR item."
             # SL-08: competition ranking already gives a tied band one shared ordinal, so a
             # tie straddling fifth place leaves every member of it at rank 5 — inside.
             selected_rank = self.selected_item.rank_order
@@ -4497,10 +4509,10 @@ class FinalDecision(TimestampedModel):
                 f"Final decisions are only supported during the {expected_stage_label} stage."
             )
         if not self.recruitment_case_id:
-            errors["recruitment_case"] = "Final decisions must be linked to the recruitment case."
+            errors["recruitment_case"] = "Final decisions must be linked to the application."
         elif self.application_id and self.recruitment_case.application_id != self.application_id:
             errors["recruitment_case"] = (
-                "Final decisions must stay linked to the recruitment case of the same application."
+                "Final decisions must stay linked to their own application."
             )
         if not self.recruitment_entry_id:
             errors["recruitment_entry"] = (
@@ -4648,8 +4660,8 @@ class NotificationLog(TimestampedModel):
 
 class Notification(TimestampedModel):
     class Kind(models.TextChoices):
-        CASE_ASSIGNED = "case_assigned", "Case assigned to you"
-        CASE_RETURNED = "case_returned", "Case returned to you"
+        CASE_ASSIGNED = "case_assigned", "Application assigned to you"
+        CASE_RETURNED = "case_returned", "Application returned to you"
         SCREENING_FINALIZED = "screening_finalized", "Screening finalized"
         RESUBMISSION_RECEIVED = "resubmission_received", "Resubmission received"
         WITHDRAWAL_REQUESTED = "withdrawal_requested", "Applicant asked to withdraw"
@@ -4770,7 +4782,7 @@ class CompletionRecord(TimestampedModel):
             and self.recruitment_case_id
             and self.recruitment_case.application_id != self.application_id
         ):
-            errors["recruitment_case"] = "Completion tracking must point to the same application as the recruitment case."
+            errors["recruitment_case"] = "Completion tracking must point to its own application."
         if self.tracked_by.role not in {
             RecruitmentUser.Role.SECRETARIAT,
             RecruitmentUser.Role.HRM_CHIEF,
@@ -4871,15 +4883,15 @@ class CompletionRecord(TimestampedModel):
             ]
         completion_label = self.completion_label.lower()
         if not self.requirements.exists():
-            blockers.append("Add at least one completion requirement item before closing the case.")
+            blockers.append("Add at least one completion requirement item before closing the application.")
         elif self.has_pending_requirements:
             blockers.append(
-                "All completion requirements must be marked completed or not applicable before closing the case."
+                "All completion requirements must be marked completed or not applicable before closing the application."
             )
         if not self.has_completion_reference_for_closure:
-            blockers.append(f"Record the {completion_label} reference before closing the case.")
+            blockers.append(f"Record the {completion_label} reference before closing the application.")
         if not self.has_completion_date_for_closure:
-            blockers.append(f"Record the {completion_label} date before closing the case.")
+            blockers.append(f"Record the {completion_label} date before closing the application.")
         return blockers
 
     @property
@@ -5026,7 +5038,7 @@ INLINE_VIEWABLE_CONTENT_TYPES = frozenset(
 class EvidenceVaultItem(TimestampedModel):
     class OwnerScope(models.TextChoices):
         APPLICATION = "application", "Application"
-        CASE = "case", "Recruitment Case"
+        CASE = "case", "Application (office files)"
         ENTRY = "entry", "Vacancy"
 
     class Stage(models.TextChoices):
@@ -5168,12 +5180,12 @@ class EvidenceVaultItem(TimestampedModel):
         )
         if owner_count != 1:
             errors["artifact_scope"] = (
-                "Saved files must belong to exactly one owner: application, recruitment case, or vacancy."
+                "Saved files must belong to exactly one owner: an application or a vacancy."
             )
         if self.artifact_scope == self.OwnerScope.APPLICATION and not self.application_id:
             errors["application"] = "Application files must point to an application."
         if self.artifact_scope == self.OwnerScope.CASE and not self.recruitment_case_id:
-            errors["recruitment_case"] = "Case files must point to a recruitment case."
+            errors["recruitment_case"] = "Application files must point to an application."
         if self.artifact_scope == self.OwnerScope.ENTRY and not self.recruitment_entry_id:
             errors["recruitment_entry"] = "Vacancy files must point to a vacancy."
         if self.is_archived and not self.archive_tag.strip():
@@ -5251,7 +5263,7 @@ class EvidenceVaultItem(TimestampedModel):
     def __str__(self):
         owner = self.owning_application
         if owner is not None:
-            owner_label = owner.reference_number or f"application-{owner.pk}"
+            owner_label = str(owner)
         else:
             entry = self.owning_recruitment_entry
             owner_label = entry.job_code if entry is not None else f"artifact-{self.pk or 'new'}"
@@ -5400,8 +5412,8 @@ class AuditLog(TimestampedModel):
         APPLICATION_OTP_LOCKED = "application_otp_locked", "Application OTP Locked"
         APPLICATION_OTP_VERIFIED = "application_otp_verified", "Application OTP Verified"
         APPLICATION_SUBMITTED = "application_submitted", "Application Submitted"
-        CASE_CREATED = "case_created", "Case Created"
-        CASE_REOPENED = "case_reopened", "Case Reopened"
+        CASE_CREATED = "case_created", "Processing Started"
+        CASE_REOPENED = "case_reopened", "Application Reopened"
         STAGE_RECORD_REOPENED = "stage_record_reopened", "Stage Record Reopened for Correction"
         ROUTED = "routed", "Application Routed"
         SCREENING_RECORDED = "screening_recorded", "Screening Recorded"
@@ -5440,7 +5452,7 @@ class AuditLog(TimestampedModel):
         APPLICANT_DETAILS_ERASED = "applicant_details_erased", "Applicant Details Erased"
         OLD_RECORDS_CLEANED = "old_records_cleaned", "Old Records Cleaned Up"
         COMPLETION_RECORDED = "completion_recorded", "Completion Recorded"
-        CASE_CLOSED = "case_closed", "Case Closed"
+        CASE_CLOSED = "case_closed", "Application Closed"
         NOTIFICATION_SENT = "notification_sent", "Notification Sent"
         NOTIFICATION_FAILED = "notification_failed", "Notification Failed"
         NOTIFICATION_RESENT = "notification_resent", "Notification Resent"
@@ -5542,6 +5554,12 @@ class AuditLog(TimestampedModel):
             self.is_sensitive_access = True
         super().save(*args, **kwargs)
 
+    @property
+    def application_no(self):
+        """The application number as people read it ("2026-0147"); the stored value keeps
+        its CASE- prefix (see RecruitmentApplication.case_number_short)."""
+        return (self.case_reference or "").removeprefix("CASE-")
+
     def __str__(self):
         return f"{self.get_action_display()} @ {self.created_at:%Y-%m-%d %H:%M}"
 
@@ -5607,9 +5625,9 @@ AUDIT_ACTION_DISPLAY_LABELS = {
     AuditLog.Action.APPLICATION_WITHDRAWAL_REQUESTED: "Applicant Asked to Withdraw",
     AuditLog.Action.APPLICATION_OTP_VERIFIED: "Email Verified",
     AuditLog.Action.APPLICATION_SUBMITTED: "Application Submitted",
-    AuditLog.Action.CASE_CREATED: "Case Created",
-    AuditLog.Action.CASE_REOPENED: "Case Reopened",
-    AuditLog.Action.ROUTED: "Case Assigned",
+    AuditLog.Action.CASE_CREATED: "Processing Started",
+    AuditLog.Action.CASE_REOPENED: "Application Reopened",
+    AuditLog.Action.ROUTED: "Application Assigned",
     AuditLog.Action.SCREENING_RECORDED: "Screening Saved",
     AuditLog.Action.SCREENING_FINALIZED: "Screening Finalized",
     AuditLog.Action.SCREENING_REOPENED: "Screening Reopened for Re-verification",
@@ -5633,7 +5651,7 @@ AUDIT_ACTION_DISPLAY_LABELS = {
     AuditLog.Action.APPLICANT_DETAILS_ERASED: "Applicant Details Erased",
     AuditLog.Action.OLD_RECORDS_CLEANED: "Old Records Cleaned Up",
     AuditLog.Action.COMPLETION_RECORDED: "Completion Saved",
-    AuditLog.Action.CASE_CLOSED: "Case Closed",
+    AuditLog.Action.CASE_CLOSED: "Application Closed",
     AuditLog.Action.NOTIFICATION_SENT: "Notification Sent",
     AuditLog.Action.NOTIFICATION_FAILED: "Notification Failed",
     AuditLog.Action.NOTIFICATION_RESENT: "Notification Resent",
@@ -5694,8 +5712,8 @@ AUDIT_ACTION_CATEGORIES = {
             AuditLog.Action.AUDIT_LOG_VIEWED,
         ],
     },
-    "case": {
-        "label": "Case activity",
+    "application": {
+        "label": "Application activity",
         "actions": [
             AuditLog.Action.APPLICATION_CREATED,
             AuditLog.Action.APPLICATION_DRAFT_REMINDER_SENT,

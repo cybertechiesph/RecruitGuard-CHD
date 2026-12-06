@@ -455,7 +455,7 @@ INTERNAL_ROLE_DESCRIPTIONS = {
     RecruitmentUser.Role.HRM_CHIEF: "Runs Level 2 recruitment and COS selection; sets the Office Policy.",
     RecruitmentUser.Role.HRMPSB_MEMBER: "Rates candidates on the selection board panel.",
     RecruitmentUser.Role.APPOINTING_AUTHORITY: "Records the final selection from the board's report.",
-    RecruitmentUser.Role.SYSTEM_ADMIN: "Manages staff accounts and reviews the audit log. No access to cases.",
+    RecruitmentUser.Role.SYSTEM_ADMIN: "Manages staff accounts and reviews the audit log. No access to applications.",
 }
 
 INTERNAL_USERNAME_HELP = "Letters, numbers and @ . + - _ only. Used to sign in."
@@ -1185,7 +1185,7 @@ class AuditLogSearchForm(BootstrapFormMixin, forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["q"].help_text = (
-            "Search by case reference, step, description, or username."
+            "Search by application number, step, description, or username."
         )
         self.fields["category"].choices = [
             ("", "All categories"),
@@ -1212,11 +1212,11 @@ class ClosedCaseFilterForm(BootstrapFormMixin, forms.Form):
     )
     SORT_NEWEST = "newest"
     SORT_OLDEST = "oldest"
-    SORT_CASE = "case"
+    SORT_CASE = "number"
     SORT_CHOICES = (
         (SORT_NEWEST, "Newest closed first"),
         (SORT_OLDEST, "Oldest closed first"),
-        (SORT_CASE, "Case number"),
+        (SORT_CASE, "Application number"),
     )
 
     outcome = forms.ChoiceField(required=False, choices=OUTCOME_CHOICES, label="Outcome")
@@ -1350,7 +1350,7 @@ class CaseHandoffForm(BootstrapFormMixin, forms.Form):
         target_role = self.cleaned_data["target_role"]
         valid_roles = {value for value, _label in self.fields["target_role"].choices}
         if target_role not in valid_roles:
-            raise forms.ValidationError("This receiving office is not allowed for this case.")
+            raise forms.ValidationError("This receiving office is not allowed for this application.")
         return target_role
 
 
@@ -1514,7 +1514,7 @@ class CompletionTrackingForm(BootstrapFormMixin, forms.ModelForm):
                     and case.stage_entered_at
                 ):
                     start = timezone.localdate(case.stage_entered_at)
-                    reason = "when the case reached Completion"
+                    reason = "when the application reached Completion"
                 else:
                     start = timezone.localdate()
                     reason = "today"
@@ -2232,7 +2232,7 @@ class ExamRecordForm(DeferredModelValidationMixin, BootstrapFormMixin, forms.Mod
     evidence_file = forms.FileField(
         label="Optional Supporting File",
         required=False,
-        help_text="Attach a supporting exam file when available. This is saved with the secured case files.",
+        help_text="Attach a supporting exam file when available. This is saved with the secured application files.",
     )
 
     class Meta:
@@ -2825,7 +2825,7 @@ class RecruitmentEntryCancellationForm(BootstrapFormMixin, forms.Form):
         label="Reason for cancelling this vacancy",
         widget=forms.Textarea(attrs={"rows": 3}),
         help_text=(
-            "Recorded on the vacancy, on every affected case, and in the notice each "
+            "Recorded on the vacancy, on every affected application, and in the notice each "
             "applicant receives."
         ),
     )
@@ -3136,7 +3136,7 @@ class ComparativeAssessmentReportForm(DeferredModelValidationMixin, BootstrapFor
 class CARItemChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, item):
         application = item.application
-        reference = application.reference_number or application.reference_label
+        reference = application.reference_label
         return f"#{item.rank_order} - {application.applicant_display_name} ({reference})"
 
 

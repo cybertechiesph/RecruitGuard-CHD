@@ -90,7 +90,7 @@ from . import audit, clock, evidence_vault
 # What takes the place of a name, email or phone inside a sentence that is kept.
 ERASED_TEXT = "[erased]"
 ERASED_FILE_NAME = "file-removed"
-ERASED_FILE_TAG = "File removed: the keeping period after the case closed has ended"
+ERASED_FILE_TAG = "File removed: the keeping period after the application closed has ended"
 
 CLOSED_STATUSES = (
     RecruitmentApplication.Status.APPROVED,
@@ -635,7 +635,7 @@ def _record_erasure(application, now):
     if application.submitted_at:
         description = (
             f"Erased the applicant's personal details and files: the {retention_years()}-year "
-            "keeping period after the case closed has ended. Only this short record is kept."
+            "keeping period after the application closed has ended. Only this short record is kept."
         )
     else:
         description = (
@@ -879,7 +879,7 @@ def describe_application(application):
     since = clock.local_day(kept_since(application))
     if application.submitted_at:
         return (
-            f"{application.reference_number or f'application #{application.pk}'} "
+            f"{application.reference_label if application.reference_number else f'application #{application.pk}'} "
             f"({application.position.job_code}, closed {since:%Y-%m-%d})"
         )
     return (

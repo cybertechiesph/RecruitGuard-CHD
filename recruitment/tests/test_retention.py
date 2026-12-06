@@ -184,7 +184,7 @@ class KeepingPeriodCleanupTests(BaseRecruitmentTestCase):
         call_command("erase_expired_applicant_data", "--dry-run", "--as-of", as_of, stdout=out)
         output = out.getvalue()
 
-        self.assertIn(f"would erase {withdrawn.reference_number}", output)
+        self.assertIn(f"would erase {withdrawn.reference_label}", output)
         # The cut-off is shown in Manila time: the end of that day, three years earlier.
         cutoff = retention_cutoff(end_of_local_day(timezone.localdate(later())))
         self.assertIn(f"closed on or before {cutoff:%Y-%m-%d} 23:59 are due", output)
@@ -445,7 +445,7 @@ class KeepingPeriodCleanupTests(BaseRecruitmentTestCase):
                 to_status=RecruitmentApplication.Status.SECRETARIAT_REVIEW,
                 to_role=RecruitmentUser.Role.SECRETARIAT,
                 route_type=RoutingHistory.RouteType.REOPEN,
-                description="Tried to reopen an erased case.",
+                description="Tried to reopen an erased application.",
             )
 
     def test_the_case_page_says_so_and_removed_files_cannot_be_downloaded(self):
@@ -546,7 +546,7 @@ class SharedVacancyRecordsTests(BaseRecruitmentTestCase):
             {"closure_notes": "Completion finished."},
         )
         application.refresh_from_db()
-        self.assertIsNotNone(application.closed_at, "the chosen applicant's case did not close")
+        self.assertIsNotNone(application.closed_at, "the chosen applicant's application did not close")
 
     def _snapshot_names(self, report):
         report.refresh_from_db()

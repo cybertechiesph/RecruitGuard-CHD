@@ -46,9 +46,9 @@ GROUPS = (
     Group("setup", "Vacancies and office settings", ""),
     Group(
         "cases",
-        "Case work",
-        "Case work follows the level rule: Level 1 cases go to the Secretariat and Level 2 "
-        "cases to the HRM Chief. These can be taken away from an account, but not given to "
+        "Application work",
+        "Application work follows the level rule: Level 1 applications go to the Secretariat and Level 2 "
+        "applications to the HRM Chief. These can be taken away from an account, but not given to "
         "another role.",
     ),
     Group("records", "Records", ""),
@@ -136,7 +136,7 @@ ACTIONS = (
         "reopen_steps",
         "cases",
         "Reopen a finished step",
-        "Unlock a finished step of a case so it can be corrected.",
+        "Unlock a finished step of an application so it can be corrected.",
         frozenset({Role.HRM_CHIEF}),
         frozenset(),
     ),
@@ -175,17 +175,17 @@ ACTIONS = (
     Action(
         "track_completion",
         "cases",
-        "Track completion and close cases",
+        "Track completion and close applications",
         "Record the chosen applicant's requirements, send the checklist email, and close "
-        "the case.",
+        "the application.",
         _OFFICE,
         frozenset(),
     ),
     Action(
         "export_case_records",
         "records",
-        "Download a case's records",
-        "Download a case's full record package: documents, history and file fingerprints.",
+        "Download an application's records",
+        "Download an application's full record package: documents, history and file fingerprints.",
         _OFFICE | {Role.APPOINTING_AUTHORITY},
         frozenset(),
     ),
@@ -205,8 +205,8 @@ ACTIONS_BY_KEY = {action.key: action for action in ACTIONS}
 FIXED_RULES = (
     FixedRule(
         "Level routing",
-        "Level 1 cases go to the Secretariat and Level 2 cases to the HRM Chief. The "
-        "Secretariat never handles a Level 2 case unless the HRM Chief gives a special "
+        "Level 1 applications go to the Secretariat and Level 2 applications to the HRM Chief. The "
+        "Secretariat never handles a Level 2 application unless the HRM Chief gives a special "
         "authorization, which is recorded.",
     ),
     FixedRule(

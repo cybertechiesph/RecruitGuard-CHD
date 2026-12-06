@@ -374,6 +374,18 @@ html .internal-portal-body .rg-display-menu .rg-textsize__btn { border-radius: 3
 /* Batch interview: the absence note box was too narrow to show its own hint. */
 html .internal-portal-body td.col-actions input[type="text"].form-control-sm { min-width: 13rem; }
 
-/* Applicant name under the case number in lists (shown unless the Office Policy hides names) */
+/* Lists name the person first and the application number second (December 2026). While the
+   Office Policy hides names, the number leads. Batch lists keep the number first. */
+html .internal-portal-body .rg-list-name.rg-list-name--lead { margin-top: 0; font-size: 0.875rem; }
+html .internal-portal-body .rg-list-ref { margin-top: 2px; font-family: var(--rg-font-sans); font-size: 0.75rem; font-variant-numeric: tabular-nums; color: #5f6c78; white-space: nowrap; }
+html .internal-portal-body .rg-list-ref--lead { margin-top: 0; font-size: 0.8125rem; font-weight: 700; color: var(--rg-ink, #1f2937); }
+html[data-theme="dark"] .internal-portal-body .rg-list-ref { color: #9aa8b6; }
+html[data-theme="dark"] .internal-portal-body .rg-list-ref--lead { color: #e5e7eb; }
+/* Notices: who and what the notice is about, above its message. */
+html .internal-portal-body .rg-notif__item-who,
+html .internal-portal-body .rg-notif-page__who { display: block; font-size: 0.75rem; font-weight: 600; color: #5f6c78; }
+html[data-theme="dark"] .internal-portal-body .rg-notif__item-who,
+html[data-theme="dark"] .internal-portal-body .rg-notif-page__who { color: #9aa8b6; }
+/* Applicant name in lists (shown unless the Office Policy hides names) */
 html .internal-portal-body .rg-list-name { margin-top: 2px; font-family: var(--rg-font-sans); font-size: 0.8125rem; font-weight: 600; color: var(--rg-ink, #1f2937); }
 html[data-theme="dark"] .internal-portal-body .rg-list-name { color: #e5e7eb; }

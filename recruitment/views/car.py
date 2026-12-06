@@ -118,7 +118,7 @@ class ComparativeAssessmentPrintView(LoginRequiredMixin, WorkflowProcessorRequir
         if report is None:
             report = get_latest_finalized_comparative_assessment_report(application)
         if report is None:
-            messages.error(request, "No comparative assessment report exists for this case yet.")
+            messages.error(request, "No comparative assessment report exists for this application yet.")
             return redirect("application-detail", pk=application.pk)
         return _car_sheet_response(
             request,
@@ -126,7 +126,7 @@ class ComparativeAssessmentPrintView(LoginRequiredMixin, WorkflowProcessorRequir
             named=not blinding.applicant_names_hidden(),
             application=application,
             back_url=f"{reverse('application-detail', args=[application.pk])}?tab=deliberation",
-            back_label="Back to case",
+            back_label="Back to application",
             filing_copy=False,
         )
 
@@ -263,7 +263,7 @@ class ComparativeAssessmentReportView(LoginRequiredMixin, WorkflowProcessorRequi
                 if report.is_finalized:
                     messages.success(
                         request,
-                        "Comparative Assessment Report finalized. The candidates' cases are now "
+                        "Comparative Assessment Report finalized. The candidates' applications are now "
                         "with the Appointing Authority for the decision. The CAR filing copy "
                         "is on the Vacancies page.",
                     )

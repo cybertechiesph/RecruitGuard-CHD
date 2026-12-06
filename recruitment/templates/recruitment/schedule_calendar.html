@@ -12,8 +12,8 @@
     <div>
         <h1 class="rg-page-title">Schedule</h1>
         <p class="rg-page-copy">
-            Exams, interviews and deadlines for the cases you handle. This view is read-only &mdash;
-            open an event to schedule or change it on its case or batch page.
+            Exams, interviews and deadlines for the applications you handle. This view is read-only &mdash;
+            open an event to schedule or change it on its application or batch page.
         </p>
     </div>
     <div class="rg-page-actions">
@@ -72,7 +72,7 @@
             </section>
         {% empty %}
             <div class="rg-icard">
-                {% include "internal_includes/state_empty.html" with title="Nothing scheduled this month" copy="Exams, interviews and deadlines for your cases will appear here." %}
+                {% include "internal_includes/state_empty.html" with title="Nothing scheduled this month" copy="Exams, interviews and deadlines for the applications you handle will appear here." %}
             </div>
         {% endfor %}
     </div>
@@ -85,7 +85,7 @@
             </section>
         {% empty %}
             <div class="rg-icard">
-                {% include "internal_includes/state_empty.html" with title="Nothing coming up" copy="No exams, interviews or deadlines in the next 30 days for your cases." %}
+                {% include "internal_includes/state_empty.html" with title="Nothing coming up" copy="No exams, interviews or deadlines in the next 30 days for the applications you handle." %}
             </div>
         {% endfor %}
     </div>

@@ -154,7 +154,7 @@ def record_attendance_absence(application, actor, assessment_stage, notes=""):
     is meant to inform. Recording an absence is never itself the terminal outcome."""
     case = getattr(application, "case", None)
     if case is None:
-        raise ValueError("A case must exist before an absence can be recorded.")
+        raise ValueError("The application must be submitted before an absence can be recorded.")
     existing = get_pending_attendance_exception(application, assessment_stage)
     if existing:
         return existing
@@ -198,7 +198,7 @@ def record_attendance_letter_of_intent(exception, actor, uploaded_file, notes=""
         )
     application = exception.application
     if not user_can_manage_attendance_exception(actor, exception):
-        raise ValueError("This case is not currently assigned to you.")
+        raise ValueError("This application is not currently assigned to you.")
     validate_applicant_document_upload(uploaded_file)
     evidence = evidence_vault.upload_evidence_item(
         application=application,
@@ -254,7 +254,7 @@ def resolve_attendance_absence(exception, actor, outcome, reason):
         raise ValueError("Choose whether the candidate is rescheduled or does not proceed.")
     application = exception.application
     if not user_can_manage_attendance_exception(actor, exception):
-        raise ValueError("This case is not currently assigned to you.")
+        raise ValueError("This application is not currently assigned to you.")
 
     exception.outcome = outcome
     exception.decided_by = actor
@@ -269,7 +269,7 @@ def resolve_attendance_absence(exception, actor, outcome, reason):
         description=(
             "Rescheduled the candidate after a recorded absence."
             if outcome == AttendanceException.Outcome.RESCHEDULED
-            else "Closed the case after a recorded absence."
+            else "Closed the application after a recorded absence."
         ),
         metadata={
             "attendance_exception_id": exception.id,
@@ -422,15 +422,15 @@ def user_can_manage_exam(user, application):
 @transaction.atomic
 def save_exam_schedule(application, actor, cleaned_data, record_audit=True):
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before the exam can be scheduled.")
+        raise ValueError("The application must be submitted before the exam can be scheduled.")
     review_stage = application.case.current_stage
     if review_stage not in EXAM_STAGES:
         raise ValueError(
-            "Exam scheduling is available only while the case is assigned to Secretariat or HRM Chief review."
+            "Exam scheduling is available only while the application is assigned to Secretariat or HRM Chief review."
         )
     if not user_can_manage_exam(actor, application):
         action_permissions.refuse_if_taken_away(actor, "run_exams")
-        raise ValueError("This case is not currently assigned to you for exam scheduling.")
+        raise ValueError("This application is not currently assigned to you for exam scheduling.")
 
     exam_schedule = get_exam_schedule(application, stage=review_stage)
     created = exam_schedule is None
@@ -529,7 +529,7 @@ def save_exam_record(
     record_audit=True,
 ):
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before exam details can be recorded.")
+        raise ValueError("The application must be submitted before exam details can be recorded.")
     review_stage = application.case.current_stage
     exam_record = get_exam_record(application, stage=review_stage)
     if exam_record and exam_record.is_finalized:
@@ -537,10 +537,10 @@ def save_exam_record(
     if not user_can_manage_exam(actor, application):
         action_permissions.refuse_if_taken_away(actor, "run_exams")
         raise ValueError(
-            "This case is not currently assigned to you for exam details."
+            "This application is not currently assigned to you for exam details."
         )
     if review_stage not in EXAM_STAGES:
-        raise ValueError("Exam details can only be edited while the case is assigned to Secretariat or HRM Chief review.")
+        raise ValueError("Exam details can only be edited while the application is assigned to Secretariat or HRM Chief review.")
     if finalize:
         exam_schedule = get_exam_schedule(application, stage=review_stage)
         schedule_satisfied = bool(exam_schedule and exam_schedule.applicant_was_notified)

@@ -113,7 +113,7 @@ class ServicesPackageArchitectureTests(SimpleTestCase):
                         and node.func.attr == "update"
                         and guarded & {keyword.arg for keyword in node.keywords}
                     ):
-                        self.fail(f"{relative}:{node.lineno} {function.name} bulk-updates a case field")
+                        self.fail(f"{relative}:{node.lineno} {function.name} bulk-updates an application field")
 
     def test_dates_come_from_manila_time(self):
         """F15 round 4 (keeps F3 fixed): a bare `.date()` on an aware date-time gives the UTC

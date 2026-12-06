@@ -196,7 +196,7 @@ def _emit_exam_finalized_in_app_notification(application, actor):
         recipients,
         kind=Notification.Kind.EXAM_FINALIZED,
         title=f"{application.reference_label} exam finalized",
-        body="The examination record is locked; the case moves to its next step.",
+        body="The examination record is locked; the application moves to its next step.",
         tab="exam",
     )
 
@@ -224,7 +224,7 @@ def emit_notification_failed_in_app_alert(notification_log):
             f"{application.reference_label} applicant email failed: "
             f"{notification_log.get_notification_type_display()}"
         ),
-        body="The applicant did NOT receive this email. Open the case to resend it.",
+        body="The applicant did NOT receive this email. Open the application to resend it.",
         tab="overview",
     )
 
@@ -307,7 +307,7 @@ def emit_car_finalized_panel_notifications(report):
         kind=Notification.Kind.CAR_FINALIZED,
         title=f"The CAR for {entry.title} ({entry.job_code}) is finalized",
         body=(
-            f"{recommendation} The cases are now with the Appointing Authority for the decision."
+            f"{recommendation} The applications are now with the Appointing Authority for the decision."
         ).strip(),
     )
 

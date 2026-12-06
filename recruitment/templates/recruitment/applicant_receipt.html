@@ -19,7 +19,7 @@
         <div class="rg-receipt-print-head__title">{% translate "Application Submission Receipt" %}</div>
         <div class="rg-receipt-print-head__meta">
             {% blocktranslate trimmed with case=application.case_number_short date=application.submitted_at|date:"F j, Y g:i A" %}
-            Case No. {{ case }} &middot; Submitted {{ date }}
+            Application No. {{ case }} &middot; Submitted {{ date }}
             {% endblocktranslate %}
         </div>
     </div>
@@ -55,11 +55,11 @@
         </button>
 
         <p class="rg-pub-receipt-label">
-            {% translate "Case reference" %}
+            {% translate "Application No." %}
         </p>
-        <p class="rg-pub-receipt-id" style="font-size:1.05rem;">{% blocktranslate with case=application.case_number_short %}Case No. {{ case }}{% endblocktranslate %}</p>
+        <p class="rg-pub-receipt-id" style="font-size:1.05rem;">{{ application.case_number_short }}</p>
         <p style="font-size:0.8125rem; color:#5f6c78; margin:0 0 1rem;">
-            {% translate "Quote this case number if you call or email the office about your application." %}
+            {% translate "Quote this application number if you call or email the office about your application." %}
         </p>
 
         <hr style="border-color:#e5e9ed; margin:0 0 1rem;">
@@ -116,7 +116,7 @@
     <div class="rg-pub-info-box rg-pub-info-box--warning" style="margin-bottom:1.5rem;">
         <p>
             <strong>{% translate "Keep your Tracking Code private." %}</strong>
-            {% translate "Staff will never ask for it. If you contact the office, give your case number instead." %}
+            {% translate "Staff will never ask for it. If you contact the office, give your application number instead." %}
         </p>
         <p>
             {% blocktranslate trimmed with email=application.applicant_email %}

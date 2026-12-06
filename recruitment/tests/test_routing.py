@@ -101,7 +101,7 @@ class WorkflowRoutingTests(BaseRecruitmentTestCase):
 
         with self.assertRaisesMessage(
             ValueError,
-            "Secretariat can handle a Level 2 case only after HRM Chief sends it to Secretariat.",
+            "Secretariat can handle a Level 2 application only after HRM Chief sends it to Secretariat.",
         ):
             process_workflow_action(
                 application,
@@ -160,7 +160,7 @@ class WorkflowRoutingTests(BaseRecruitmentTestCase):
 
     def test_completion_cases_offer_no_handoff_and_refuse_direct_routing(self):
         refusal = (
-            "Completion is handled by the case's designated office and cannot be sent "
+            "Completion is handled by the application's designated office and cannot be sent "
             "between offices."
         )
         postings = [
@@ -291,8 +291,8 @@ class WorkflowRoutingTests(BaseRecruitmentTestCase):
         self.assertEqual(get_case_handoff_options(application, self.secretariat), [])
 
         refusal = (
-            "This case is waiting for the applicant's resubmission. Wait for it, or remove "
-            "the applicant from the batch, before sending the case."
+            "This application is waiting for the applicant's resubmission. Wait for it, or remove "
+            "the applicant from the batch, before sending the application."
         )
         with self.assertRaisesMessage(ValueError, refusal):
             route_case_between_secretariat_and_hrm_chief(
@@ -479,7 +479,7 @@ class WorkflowRoutingTests(BaseRecruitmentTestCase):
         self.assertEqual(override_audits.count(), 1)
         self.assertEqual(
             override_audits.get().description,
-            "Special authorization ended when the case moved on.",
+            "Special authorization ended when the application moved on.",
         )
         automatic_routes = list(
             AuditLog.objects.filter(
@@ -676,7 +676,7 @@ class WorkflowRoutingTests(BaseRecruitmentTestCase):
 
         with self.assertRaisesMessage(
             ValueError,
-            "Special authorization is only available while the case is assigned to HRM Chief review.",
+            "Special authorization is only available while the application is assigned to HRM Chief review.",
         ):
             grant_secretariat_override(
                 application=application,
@@ -1287,7 +1287,8 @@ class RecruitmentCaseWorkflowTests(BaseRecruitmentTestCase):
         self.force_login_with_mfa(client, self.secretariat)
         response = client.get(reverse("application-detail", kwargs={"pk": application.pk}))
 
-        self.assertContains(response, "CASE-")
+        self.assertContains(response, application.reference_label)
+        self.assertNotContains(response, "CASE-")
         self.assertContains(response, "Qualification Screening")
         self.assertContains(response, 'rg-cws-layout rg-cws-layout--full')
         self.assertNotContains(response, "Workflow Snapshot")

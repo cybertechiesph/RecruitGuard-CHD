@@ -409,7 +409,7 @@ class CompletionTrackingTests(BaseRecruitmentTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(
             response,
-            "Record the contract reference before closing the case.",
+            "Record the contract reference before closing the application.",
         )
         application.refresh_from_db()
         application.case.refresh_from_db()
@@ -458,7 +458,7 @@ class CompletionTrackingTests(BaseRecruitmentTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(
             response,
-            "Record the appointment date before closing the case.",
+            "Record the appointment date before closing the application.",
         )
         application.refresh_from_db()
         application.case.refresh_from_db()
@@ -502,14 +502,14 @@ class CompletionTrackingTests(BaseRecruitmentTestCase):
 
         detail_response = client.get(reverse("application-detail", kwargs={"pk": application.pk}))
         self.assertEqual(detail_response.status_code, 200)
-        self.assertContains(detail_response, "The case can't be closed yet.")
+        self.assertContains(detail_response, "The application can't be closed yet.")
         self.assertContains(
             detail_response,
-            "Record the contract reference before closing the case.",
+            "Record the contract reference before closing the application.",
         )
         self.assertContains(
             detail_response,
-            "Record the contract date before closing the case.",
+            "Record the contract date before closing the application.",
         )
         self.assertNotContains(detail_response, "Ready to Close")
 
@@ -547,7 +547,7 @@ class CompletionTrackingTests(BaseRecruitmentTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(
             response,
-            "All completion requirements must be marked completed or not applicable before closing the case.",
+            "All completion requirements must be marked completed or not applicable before closing the application.",
         )
         application.refresh_from_db()
         application.case.refresh_from_db()
@@ -582,7 +582,7 @@ class CompletionTrackingTests(BaseRecruitmentTestCase):
                 completion_reference="PL2-APPT-001",
                 announcement_reference="ANN-PL2-001",
                 announcement_date=timezone.localdate().isoformat(),
-                remarks="Ready for case closure.",
+                remarks="Ready for application closure.",
             ),
             follow=True,
         )

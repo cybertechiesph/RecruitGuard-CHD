@@ -65,7 +65,7 @@ class FinalSelectionRescindView(LoginRequiredMixin, WorkflowProcessorRequiredMix
             messages.success(
                 request,
                 f"Selection taken back. The original decision stays on file, and "
-                f"{len(restored)} case(s) are back at the Appointing Authority step so a "
+                f"{len(restored)} application(s) are back at the Appointing Authority step so a "
                 "replacement decision can be recorded.",
             )
         return redirect("application-detail", pk=pk)
@@ -106,7 +106,7 @@ class CosVacancyDeliberationRescindView(
             messages.success(
                 request,
                 f"COS deliberation pick taken back. The original pick stays on file, and "
-                f"{len(restored)} case(s) are back at the HRM Chief's deliberation step so "
+                f"{len(restored)} application(s) are back at the HRM Chief's deliberation step so "
                 "a replacement pick can be recorded.",
             )
         # The case may have left this user's view on the way in or out, so check retained

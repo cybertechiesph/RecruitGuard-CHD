@@ -402,7 +402,7 @@ class InterviewFallbackUploadView(LoginRequiredMixin, WorkflowProcessorRequiredM
                 messages.success(
                     request,
                     f"Paper rating sheet saved for {member.get_full_name() or member.username} "
-                    f"({form.cleaned_data['rating_score']}). The scan is kept with the case files.",
+                    f"({form.cleaned_data['rating_score']}). The scan is kept with the application files.",
                 )
         else:
             # Say exactly what is wrong (a missing justification, a score over 100, ...)

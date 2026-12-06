@@ -17,7 +17,7 @@
     <div class="alert alert-warning" role="status" data-withdrawal-requests>
         <strong>{{ withdrawal_requests|length }} applicant{{ withdrawal_requests|length|pluralize }} asked to withdraw:</strong>
         {% for application in withdrawal_requests %}<a href="{% url 'application-detail' application.pk %}?from=batch">{{ application|case_ref_for:request.user }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
-        Record the withdrawal on the case first, so they aren't sent this batch's schedule.
+        Record the withdrawal on the application first, so they aren't sent this batch's schedule.
     </div>
 {% endif %}
 
@@ -90,7 +90,7 @@
 <div class="card p-4 mb-3">
     <h2 class="h6 mb-1">2. Score &amp; finalize</h2>
     <p class="rg-note mb-3">
-        Each candidate is scored on the competency rating sheet from their case page
+        Each candidate is scored on the competency rating sheet from their application page
         (the HRMPSB rates online, or the Secretariat types in paper sheets). Finalize the whole pool once every
         attending candidate has the required panel ratings. A recorded absence waits here
         for the office's letter-of-intent decision and does not block the rest of the pool.
@@ -135,7 +135,7 @@
                             <td class="col-actions">
                                 <div class="d-flex flex-column align-items-end gap-2">
                                     <a href="{% url 'application-detail' candidate.application.pk %}?from=batch"
-                                       class="btn btn-outline-secondary btn-sm">Open case</a>
+                                       class="btn btn-outline-secondary btn-sm">Open application</a>
                                     {% if candidate.can_mark_absent %}
                                         <form method="post" class="d-flex flex-column align-items-end gap-1">
                                             {% csrf_token %}
@@ -169,7 +169,7 @@
                 <input type="number" id="first-deliberation-members" name="first_deliberation_members" class="form-control" min="1" max="20" step="1">
             </div>
         </div>
-        <div class="form-text mb-2">If the board's first (pre-CAR) deliberation has been held, note it here — recorded in the case history when the batch is finalized.</div>
+        <div class="form-text mb-2">If the board's first (pre-CAR) deliberation has been held, note it here — recorded in the application history when the batch is finalized.</div>
         <div class="rg-form-actions mt-2">
             <button type="button" class="btn btn-rg-primary" data-bs-toggle="modal" data-bs-target="#confirmFinalizeInterview">Finalize interview batch</button>
         </div>

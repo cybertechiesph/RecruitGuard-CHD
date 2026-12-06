@@ -34,7 +34,7 @@
     <div class="alert alert-warning" role="status" data-withdrawal-requests>
         <strong>{{ withdrawal_requests|length }} applicant{{ withdrawal_requests|length|pluralize }} asked to withdraw:</strong>
         {% for application in withdrawal_requests %}<a href="{% url 'application-detail' application.pk %}?from=batch">{{ application|case_ref_for:request.user }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
-        Record the withdrawal on the case first, so they aren't sent this batch's schedule.
+        Record the withdrawal on the application first, so they aren't sent this batch's schedule.
     </div>
 {% endif %}
 {% if not screening_batch.is_ready %}

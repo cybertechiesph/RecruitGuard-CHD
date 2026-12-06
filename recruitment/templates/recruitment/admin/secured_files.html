@@ -13,7 +13,7 @@
     <header class="rg-adm-head">
         <div>
             <h1 class="rg-adm-head__title">Secured Files</h1>
-            <p class="rg-adm-head__lead">Every file saved to a case, with its fingerprint (SHA-256). Contents stay with the offices handling each case.</p>
+            <p class="rg-adm-head__lead">Every file saved to an application, with its fingerprint (SHA-256). Contents stay with the offices handling each application.</p>
         </div>
     </header>
 
@@ -25,7 +25,7 @@
         <div class="rg-adm-toolbar__search">
             <label class="visually-hidden" for="files-q">Search files</label>
             <input id="files-q" class="form-control" type="search" name="q" value="{{ filters.q }}"
-                   placeholder="Case number, file name, label, hash or uploader" autocomplete="off">
+                   placeholder="Application number, file name, label, hash or uploader" autocomplete="off">
             <button type="submit" class="btn btn-outline-secondary">Search</button>
         </div>
         <span class="rg-adm-toolbar__count" data-count-line>
@@ -65,7 +65,7 @@
                 <thead>
                     <tr>
                         <th scope="col">Document</th>
-                        <th scope="col">Case</th>
+                        <th scope="col">Application No.</th>
                         <th scope="col">Step</th>
                         <th scope="col">Uploaded by</th>
                         <th scope="col">Date</th>
@@ -80,7 +80,7 @@
                                 <span class="rg-adm-what">{{ item.label }}</span>
                                 <span class="rg-adm-sub">{{ item.original_filename }}{% if item.is_archived %} &middot; archived{% if item.archive_tag %}: {{ item.archive_tag }}{% endif %}{% endif %}</span>
                             </td>
-                            <td class="rg-adm-num">{% if item.owner_application %}{{ item.owner_application.reference_label }}{% else %}<span class="rg-adm-muted">&mdash;</span>{% endif %}</td>
+                            <td class="rg-adm-num">{% if item.owner_application %}{{ item.owner_application.case_number_short }}{% else %}<span class="rg-adm-muted">&mdash;</span>{% endif %}</td>
                             <td>{% if item.stage %}{{ item.stage|stage_label }}{% else %}<span class="rg-adm-muted">&mdash;</span>{% endif %}</td>
                             <td>{% if item.uploaded_by %}{{ item.uploaded_by.get_full_name|default:item.uploaded_by.username }}{% else %}System{% endif %}</td>
                             <td class="rg-adm-num">{{ item.created_at|date:"M j, Y" }}<span class="rg-adm-sub">{{ item.created_at|date:"g:i A" }}</span></td>

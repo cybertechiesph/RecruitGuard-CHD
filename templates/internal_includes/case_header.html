@@ -10,7 +10,7 @@
             <h1 class="rg-cws-header__title">Candidate {{ application.candidate_code_label }}</h1>
         {% elif applicant_name %}
             {% comment %} Default (client request, December 2026): the applicant's name heads
-               the case, with its case number beside the vacancy code. {% endcomment %}
+               the page, with the application number beside the vacancy code. {% endcomment %}
             <div class="rg-cws-header__ref">{{ application.position.job_code }} &middot; {{ application.reference_label }}</div>
             <h1 class="rg-cws-header__title">{{ applicant_name }}</h1>
         {% else %}
@@ -27,7 +27,7 @@
             {{ application.position.job_code }}
         </div>
     </div>
-    <div class="rg-cws-header__facts" aria-label="Case details">
+    <div class="rg-cws-header__facts" aria-label="Application details">
         <span>{{ application.get_branch_display }}</span>
         <span>{{ application.get_level_display }}</span>
         {% if current_detail_tab.key == "car" %}
@@ -79,7 +79,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title h5" id="caseHandoffModalLabel">
-                    Send this case to the {{ recipient }}?
+                    Send this application to the {{ recipient }}?
                 </h2>
                 <button type="button"
                         class="btn-close"
@@ -90,9 +90,9 @@
                 {% csrf_token %}
                 <div class="modal-body">
                     <p class="mb-3 rg-modal-confirm__body-copy">
-                        The {{ recipient }} will take over handling this case.
+                        The {{ recipient }} will take over handling this application.
                         The workflow step does not change &mdash; this only passes the
-                        case to the other office.
+                        application to the other office.
                     </p>
                     {# target_role is fixed to a single value; keep it in the form so it posts. #}
                     <div style="display:none;" aria-hidden="true">{{ case_handoff_form.target_role }}</div>
@@ -105,9 +105,9 @@
                             <span class="text-danger" aria-hidden="true">*</span>
                         </label>
                         {{ case_handoff_form.remarks }}
-                        <div class="form-text">Required. Saved to the case history.</div>
+                        <div class="form-text">Required. Saved to the application history.</div>
                         <div class="invalid-feedback" id="handoff-remarks-error" style="display:none;">
-                            Add a short reason before sending the case.
+                            Add a short reason before sending the application.
                         </div>
                         {% for error in case_handoff_form.remarks.errors %}
                             <div class="invalid-feedback d-block">{{ error }}</div>

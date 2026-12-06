@@ -62,7 +62,7 @@ class ScreeningReviewView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, Vi
                 if is_return:
                     messages.success(
                         request,
-                        "Flagged documents returned to the applicant. The case stays in "
+                        "Flagged documents returned to the applicant. The application stays in "
                         "your queue as awaiting resubmission.",
                     )
                 elif screening_record.is_finalized:

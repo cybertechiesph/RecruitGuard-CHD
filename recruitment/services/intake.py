@@ -142,7 +142,7 @@ def record_application_withdrawal(
         raise ValueError("Record the reason and reference for this withdrawal.")
     case = getattr(application, "case", None)
     if case is None:
-        raise ValueError("A case must exist before a withdrawal can be recorded.")
+        raise ValueError("The application must be submitted before a withdrawal can be recorded.")
     if case.case_status == RecruitmentCase.CaseStatus.WITHDRAWN:
         raise ValueError("This application is already recorded as withdrawn.")
     if case.current_stage in {
@@ -150,12 +150,12 @@ def record_application_withdrawal(
         RecruitmentCase.Stage.CLOSED,
     }:
         raise ValueError(
-            "This case has already passed selection. A selected appointee who withdraws "
+            "This application has already passed selection. A selected appointee who withdraws "
             "needs the selection taken back, not a withdrawal recorded."
         )
     if not user_can_record_withdrawal(actor, application):
         action_permissions.refuse_if_taken_away(actor, "record_withdrawals")
-        raise ValueError("This case is not currently assigned to you.")
+        raise ValueError("This application is not currently assigned to you.")
 
     evidence = None
     if uploaded_file is not None:
@@ -267,7 +267,7 @@ def update_applicant_contact(
 ):
     if not user_can_update_applicant_contact(actor, application):
         action_permissions.refuse_if_taken_away(actor, "correct_applicant_contact")
-        raise ValueError("Only the case's owning office may correct applicant contact details.")
+        raise ValueError("Only the application's owning office may correct applicant contact details.")
 
     normalized_email = normalize_applicant_email(new_email)
     try:
@@ -385,7 +385,7 @@ def request_application_withdrawal(application, reason=""):
         application.case.current_handler_role,
         kind=Notification.Kind.WITHDRAWAL_REQUESTED,
         title=f"{application.reference_label} applicant asked to withdraw",
-        body="Confirm it with Record an applicant withdrawal on the case page.",
+        body="Confirm it with Record an applicant withdrawal on the application page.",
     )
     return application
 
@@ -530,7 +530,7 @@ def _upsert_recruitment_case_for_submission(application, actor, next_role, next_
         },
     )
     if not created:
-        raise ValueError("A recruitment case already exists for this application.")
+        raise ValueError("This application is already being processed.")
     case_notices._emit_case_assignment_notification(
         application,
         actor,
@@ -543,7 +543,7 @@ def _upsert_recruitment_case_for_submission(application, actor, next_role, next_
         application=application,
         actor=actor,
         action=AuditLog.Action.CASE_CREATED,
-        description="Recruitment case created from the finalized application.",
+        description="The office started processing the submitted application.",
         metadata={"created": created, **routing._case_timeline_metadata(case)},
     )
     return case
@@ -1013,7 +1013,7 @@ def _send_resubmission_reminder(screening_record):
     text_body = gettext(
         "Hello %(name)s,\n\n"
         "The recruitment team is still waiting for the corrected documents for your application "
-        "for %(title)s (Case No. %(case)s). Please send them on or before %(date)s.\n\n"
+        "for %(title)s (Application No. %(case)s). Please send them on or before %(date)s.\n\n"
         "Open this link to see which documents and why, then upload them:\n%(link)s\n\n"
         "DOH–CHD CALABARZON Recruitment Portal"
     ) % {

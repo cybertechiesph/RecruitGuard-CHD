@@ -106,12 +106,12 @@ def scoped_application_ids(user):
 
 
 def _case_label(user, application):
-    # Mirrors the queue: the case number, plus the name unless the Office Policy hides names
-    # (then the HRMPSB panel sees the candidate code only).
+    # Mirrors the queue: the name first, then the application number; the number alone while
+    # the Office Policy hides names (then the HRMPSB panel sees the candidate code only).
     if blinding.is_blind_viewer(user):
         return blinding.candidate_label(application)
     name = blinding.name_for(application, user)
-    return f"{application.reference_label} — {name}" if name else application.reference_label
+    return f"{name} — {application.reference_label}" if name else application.reference_label
 
 
 def _case_has_ended(application):

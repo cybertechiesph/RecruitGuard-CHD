@@ -12,6 +12,7 @@ from django.utils.timesince import timesince as django_timesince
 from recruitment.blinding import (
     actor_for as _actor_for,
     case_ref_for as _case_ref_for,
+    subject_line as _subject_line,
     identity_for as _identity_for,
     is_blind_viewer,
     applicant_names_hidden as _names_hidden,
@@ -66,14 +67,14 @@ def identity_for(application, user):
 
 @register.filter
 def actor_for(entry, user):
-    """A case-history entry's actor: name and role for staff, role only for the panel."""
+    """An application-history entry's actor: name and role for staff, role only for the panel."""
     actor = _actor_for(entry, user)
     return role_label(actor) if is_blind_viewer(user) and actor else actor
 
 
 @register.filter
 def case_ref_for(application, user):
-    """Case reference; the candidate code for the HRMPSB panel while names are hidden."""
+    """Application number; the candidate code for the HRMPSB panel while names are hidden."""
     return _case_ref_for(application, user)
 
 
@@ -91,8 +92,20 @@ def panel_is_blind(user):
 
 @register.filter
 def applicant_name_for(application, user):
-    """The applicant's name to show beside the case number, or "" while names are hidden."""
+    """The applicant's name to show with the application number, or "" while names are hidden."""
     return _name_for(application, user)
+
+
+@register.filter
+def application_no(reference):
+    """A saved application number ("CASE-2026-0147") as people read it: "2026-0147"."""
+    return _STORED_NUMBER_PREFIX.sub("", str(reference or ""))
+
+
+@register.simple_tag
+def application_subject(application, user, names_hidden=None):
+    """ "Maria Santos · Nurse II" for the line that heads a notice (blinding.subject_line)."""
+    return _subject_line(application, user, names_hidden)
 
 
 @register.filter
@@ -297,7 +310,26 @@ AUDIT_METADATA_LABELS = {
     "sign_ins_cleared": "Applicant sign-ins cleared",
     "email_codes_deleted": "Email codes deleted",
     "audit_archives_updated": "Audit archives updated",
+    # December 2026: the office reads "application", never "case". The saved keys keep their
+    # old names; only what the page prints changes.
+    "case_reference": "Application No.",
+    "application_reference": "Application No.",
+    "reference_number": "Application No.",
+    "case_id": "Processing record ID",
+    "recruitment_case_id": "Processing record ID",
+    "source_case_id": "Processing record ID",
 }
+# The stored application number begins with CASE-; pages print the number alone.
+_STORED_NUMBER_PREFIX = re.compile(r"\bCASE-(?=\d{4}-\d)")
+
+
+def _audit_metadata_label(key):
+    """A saved detail's name as the page prints it."""
+    if key in AUDIT_METADATA_LABELS:
+        return AUDIT_METADATA_LABELS[key]
+    words = key.replace("_", " ")
+    words = words.replace("recruitment case", "processing record").replace("case", "application")
+    return words.capitalize()
 # Date-times saved as ISO text, shown in Manila time.
 AUDIT_METADATA_DATE_KEYS = {"kept_since", "erased_at", "closed_on_or_before"}
 AUDIT_METADATA_ROLE_KEYS = {"role", "previous_role", "old_role", "new_role"}
@@ -411,8 +443,8 @@ def audit_detail_summary(log):
         text = _format_audit_metadata_value(key, value)
         if not text:
             continue
-        label = AUDIT_METADATA_LABELS.get(key, key.replace("_", " ").capitalize())
-        lines.append(f"{label}: {text}")
+        text = _STORED_NUMBER_PREFIX.sub("", text)
+        lines.append(f"{_audit_metadata_label(key)}: {text}")
     return lines
 
 

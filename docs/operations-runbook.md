@@ -8,7 +8,7 @@ in the README ("Scheduled jobs").
 
 | Piece | Where | Why it matters |
 |---|---|---|
-| Database | PostgreSQL (`POSTGRES_DB`, usually `recruitguard_chd`) | Every case, record and audit entry, **and every uploaded or generated file** (applicant documents, exam and interview evidence, CAR PDFs), stored encrypted inside the database. |
+| Database | PostgreSQL (`POSTGRES_DB`, usually `recruitguard_chd`) | Every application, record and audit entry, **and every uploaded or generated file** (applicant documents, exam and interview evidence, CAR PDFs), stored encrypted inside the database. |
 | Secrets | the server's `.env` | `DJANGO_SECRET_KEY`, `EVIDENCE_ENCRYPTION_SECRET`, `INTERNAL_MFA_OTP_HASH_SECRET`, database and email passwords. |
 
 So one database dump holds everything; there is no separate files folder to copy (`media/` is
@@ -42,7 +42,7 @@ than the office's records rules allow.
 1. Install the project at the same commit, with the **same** `.env` (same `EVIDENCE_ENCRYPTION_SECRET`).
 2. Create an empty database, then: `pg_restore --no-owner --dbname "$POSTGRES_DB" database.dump`
 3. `python manage.py migrate` (applies any newer migrations), then start the service.
-4. Check: sign in, open a closed case, open one of its files (proves the key matches), export it.
+4. Check: sign in, open a closed application, open one of its files (proves the key matches), export it.
 
 Do the whole restore on a spare machine once a quarter. A backup that has never been restored
 is a hope, not a backup.

@@ -79,7 +79,7 @@ class NotificationManagementTests(BaseRecruitmentTestCase):
         self.assertFalse(user_can_update_applicant_contact(self.hrm_chief, application))
         with self.assertRaisesMessage(
             ValueError,
-            "Only the case's owning office may correct applicant contact details.",
+            "Only the application's owning office may correct applicant contact details.",
         ):
             update_applicant_contact(
                 application,
@@ -346,7 +346,7 @@ class NotificationManagementTests(BaseRecruitmentTestCase):
         self.assertIsNotNone(notification.sent_at)
         self.assertEqual(notification.recipient_email, "applicant@example.com")
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn(f"Case No. {application.case_number_short}", mail.outbox[0].subject)
+        self.assertIn(f"Application No. {application.case_number_short}", mail.outbox[0].subject)
         status_link = reverse("applicant-status-link", kwargs={"token": application.public_token})
         self.assertIn(status_link, mail.outbox[0].body)
         self.assertEqual(len(mail.outbox[0].alternatives), 1)
@@ -355,7 +355,7 @@ class NotificationManagementTests(BaseRecruitmentTestCase):
         self.assertIn("Application Received", html_body)
         self.assertIn("DOH–CHD CALABARZON", html_body)
         # REV-G dual-ID email: labeled short case number + private tracking code.
-        self.assertIn(f"Case No. {application.case_number_short}", html_body)
+        self.assertIn(f"Application No. {application.case_number_short}", html_body)
         self.assertIn(application.tracking_code, html_body)
         self.assertIn(application.position.title, html_body)
         self.assertIn(status_link, html_body)
@@ -803,7 +803,7 @@ class NotificationManagementTests(BaseRecruitmentTestCase):
         sent = [m for m in mail.outbox if "corrected documents received" in m.subject]
         self.assertEqual(len(sent), 1)
         self.assertIn(first_requirement.title, sent[0].body)
-        self.assertIn(f"Case No. {application.case_number_short}", sent[0].body)
+        self.assertIn(f"Application No. {application.case_number_short}", sent[0].body)
         html_body, _mime = sent[0].alternatives[0]
         self.assertIn("Corrected documents received", html_body)
 

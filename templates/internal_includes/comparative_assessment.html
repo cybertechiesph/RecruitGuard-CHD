@@ -334,7 +334,7 @@ HRM Chief on COS). Two states:
             </div>
             <div class="modal-body" style="padding:1.25rem; font-size:0.83rem; color:#374151; line-height:1.6;">
                 <p class="mb-2">
-                    Once finalized, this CAR locks in. It can't be changed without an authorized reopen, and the case moves to the Decision step.
+                    Once finalized, this CAR locks in. It can't be changed without an authorized reopen, and the application moves to the Decision step.
                 </p>
                 <p class="mb-2">
                     Make sure the candidate rankings are correct before continuing.
@@ -492,7 +492,7 @@ HRM Chief on COS). Two states:
                 {% if current_comparative_assessment_report.finalized_at %}
                     on {{ current_comparative_assessment_report.finalized_at|date:"M j, Y" }}
                 {% endif %}.
-                The case moves to the Decision step.
+                The application moves to the Decision step.
             </p>
             {% with snapshot_split=current_comparative_assessment_report.consolidated_snapshot.assessment_weight_display %}
             {% if snapshot_split %}

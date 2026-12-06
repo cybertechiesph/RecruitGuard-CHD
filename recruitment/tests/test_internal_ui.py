@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from ..models import (
     ExamSchedule,
+    Notification,
     RecruitmentApplication,
     RecruitmentCase,
     RecruitmentUser,
@@ -352,6 +353,8 @@ class ScheduleCalendarTests(BaseRecruitmentTestCase):
     def test_events_never_name_the_applicant(self):
         client = Client()
         self.force_login_with_mfa(client, self.hrm_chief)
+        # The bell's notices name whose application each is about; this test reads the events.
+        Notification.objects.filter(recipient=self.hrm_chief).delete()
         response = client.get(reverse("schedule-calendar"), {"view": "agenda"})
         self.assertNotContains(response, self.l2_app.applicant_last_name)
         self.assertNotContains(response, self.l2_app.applicant_email)

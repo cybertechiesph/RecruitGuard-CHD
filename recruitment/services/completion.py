@@ -68,11 +68,11 @@ def user_can_close_case(user, application):
 @common.locks_workflow_row("case")
 def save_completion_tracking(application, actor, cleaned_data, requirement_formset):
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before completion details can be recorded.")
+        raise ValueError("The application must be submitted before completion details can be recorded.")
     if not user_can_manage_completion(actor, application):
         action_permissions.refuse_if_taken_away(actor, "track_completion")
         raise ValueError(
-            "This case is not currently assigned to you for completion details."
+            "This application is not currently assigned to you for completion details."
         )
 
     completion_record = get_completion_record(application)
@@ -216,39 +216,39 @@ def save_completion_tracking(application, actor, cleaned_data, requirement_forms
 @common.locks_workflow_row("case")
 def close_recruitment_case(application, actor, closure_notes):
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before it can be closed.")
+        raise ValueError("The application must be submitted before it can be closed.")
     if not user_can_manage_completion(actor, application):
         action_permissions.refuse_if_taken_away(actor, "track_completion")
-        raise ValueError("This case is not currently assigned to you for closure.")
+        raise ValueError("This application is not currently assigned to you for closure.")
 
     case = application.case
     if case.current_stage != RecruitmentCase.Stage.COMPLETION:
-        raise ValueError("Case closure is available only from the completion step.")
+        raise ValueError("Application closure is available only from the completion step.")
     if application.result_is_held:
         raise ValueError(
             "The applicant has not been told the result yet. Post the memo and send the "
-            "vacancy's results before closing the case."
+            "vacancy's results before closing the application."
         )
 
     completion_record = get_completion_record(application)
     if not completion_record:
-        raise ValueError("Record completion tracking before closing the recruitment case.")
+        raise ValueError("Record completion tracking before closing the application.")
     if completion_record.is_voided:
         raise ValueError(
             "This completion record no longer applies because the selection was taken "
             "back. Record fresh completion tracking after a new selection."
         )
     if not completion_record.requirements.exists():
-        raise ValueError("Add at least one completion requirement item before closing the case.")
+        raise ValueError("Add at least one completion requirement item before closing the application.")
     if completion_record.has_pending_requirements:
         raise ValueError(
-            "All completion requirements must be marked completed or not applicable before closing the case."
+            "All completion requirements must be marked completed or not applicable before closing the application."
         )
     completion_label = completion_record.completion_label.lower()
     if not completion_record.has_completion_reference_for_closure:
-        raise ValueError(f"Record the {completion_label} reference before closing the case.")
+        raise ValueError(f"Record the {completion_label} reference before closing the application.")
     if not completion_record.has_completion_date_for_closure:
-        raise ValueError(f"Record the {completion_label} date before closing the case.")
+        raise ValueError(f"Record the {completion_label} date before closing the application.")
 
     previous_stage = case.current_stage
     previous_case_status = case.case_status
@@ -260,7 +260,7 @@ def close_recruitment_case(application, actor, closure_notes):
         to_status=application.status,
         to_role="",
         route_type=RoutingHistory.RouteType.CLOSE,
-        description="Recruitment case closed after completion tracking.",
+        description="Application closed after completion tracking.",
         notes=closure_notes,
     )
 
@@ -268,7 +268,7 @@ def close_recruitment_case(application, actor, closure_notes):
         application=application,
         actor=actor,
         action=AuditLog.Action.CASE_CLOSED,
-        description="Closed the recruitment case after completion tracking.",
+        description="Closed the application after completion tracking.",
         metadata={
             "remarks": closure_notes,
             "from_stage": previous_stage,

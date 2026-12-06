@@ -983,7 +983,7 @@ class RoundBTests(BatchExamHelpers, BaseRecruitmentTestCase):
         first, second = self._two_screened(self.level1_position, self.secretariat)
         sec = self._staff_client(self.secretariat)
         response = self._batch_handoff(sec, self.level1_position, "send")
-        self.assertContains(response, "2 cases")
+        self.assertContains(response, "2 applications")
         for application in (first, second):
             application.refresh_from_db()
             self.assertEqual(application.current_handler_role, RecruitmentUser.Role.HRM_CHIEF)
@@ -1112,6 +1112,8 @@ class RoundBTests(BatchExamHelpers, BaseRecruitmentTestCase):
         later = self._extra_submitted_application(posting, "3")
         self._cos_l2_to_deliberation(posting, [later])
         chief = self._staff_client(self.hrm_chief)
+        # The bell's notices name whose application each is about; this test reads the page.
+        Notification.objects.filter(recipient=self.hrm_chief).delete()
         later_page = chief.get(reverse("application-detail", args=[later.pk]))
         self.assertNotContains(later_page, first.applicant_display_name)
         member_page = chief.get(reverse("application-detail", args=[second.pk]))
@@ -1690,7 +1692,7 @@ class RoundBLeftoverCheckTests(BaseRecruitmentTestCase):
     def test_chief_cannot_send_a_level1_cos_batch_from_the_chiefs_own_steps(self):
         application = self._cos_case_at_chief_step()
         self.assertFalse(user_can_send_vacancy_batch(self.hrm_chief, self.cos_position))
-        with self.assertRaisesMessage(ValueError, "You hold no cases in this vacancy's batch"):
+        with self.assertRaisesMessage(ValueError, "You hold no applications in this vacancy's batch"):
             hand_off_vacancy_batch(self.cos_position, self.hrm_chief, "Lending it.")
         page = self._client_for(self.hrm_chief).get(
             reverse("vacancy-batch-detail", args=[self.cos_position.pk])

@@ -147,7 +147,7 @@
                 <span class="rg-adm-feed__time">{{ entry.created_at|date:"M j, g:i A" }}</span>
                 <span class="rg-adm-feed__what">
                     <strong>{{ entry.action|audit_action_label }}</strong> &middot; {{ entry.description }}
-                    {% if entry.application %}<span class="rg-adm-muted">&mdash; {{ entry.application.reference_number }}</span>{% endif %}
+                    {% if entry.application %}<span class="rg-adm-muted">&mdash; {{ entry.application.reference_label }}</span>{% endif %}
                 </span>
             </li>
         {% empty %}

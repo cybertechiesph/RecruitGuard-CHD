@@ -398,7 +398,7 @@ def reuse_applicant_document(application, document_key, evidence_id):
         application=application,
         actor=application.applicant,
         action=AuditLog.Action.EVIDENCE_UPLOADED,
-        description=f"Reused a document from the applicant's application {item.application.reference_label}.",
+        description=f"Reused a document from the applicant's earlier application ({item.application.reference_label}).",
         metadata={"document_key": document_key, "source_evidence_id": item.pk, "part_id": part.pk},
     )
     return part

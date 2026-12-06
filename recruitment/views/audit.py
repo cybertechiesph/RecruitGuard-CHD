@@ -19,6 +19,7 @@ from ..forms import AuditLogSearchForm
 from ..models import (
     AUDIT_ACTION_CATEGORIES,
     AUDIT_CATEGORY_BY_ACTION,
+    audit_action_label,
     AuditLog,
     AuditLogArchive,
     RecruitmentApplication,
@@ -260,7 +261,7 @@ class AuditLogExportCsvView(LoginRequiredMixin, AuditLogReaderRequiredMixin, Vie
         writer = csv.writer(buffer)
         writer.writerow(
             ["created_at", "actor", "actor_role", "action", "category",
-             "case_reference", "workflow_stage", "description", "sensitive"]
+             "application_no", "workflow_stage", "description", "sensitive"]
         )
         count = 0
         for entry in queryset.iterator():
@@ -269,9 +270,12 @@ class AuditLogExportCsvView(LoginRequiredMixin, AuditLogReaderRequiredMixin, Vie
                     entry.created_at.isoformat(),
                     entry.actor.username if entry.actor else "",
                     entry.actor_role,
-                    entry.action,
-                    AUDIT_CATEGORY_BY_ACTION.get(entry.action, "other"),
-                    entry.case_reference,
+                    # What the page shows, not the saved codes: the file is read by people.
+                    audit_action_label(entry.action),
+                    AUDIT_ACTION_CATEGORIES.get(
+                        AUDIT_CATEGORY_BY_ACTION.get(entry.action), {}
+                    ).get("label", "Other"),
+                    entry.application_no,
                     entry.workflow_stage,
                     entry.description,
                     entry.is_sensitive_access,

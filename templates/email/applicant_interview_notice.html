@@ -21,8 +21,8 @@
                     <td align="right" style="padding:8px 0; border-bottom:1px solid #e5e9ed; color:#374151; font-size:13px; line-height:1.5; font-weight:600;">{{ meta.location|default:"—" }}</td>
                 </tr>
                 <tr>
-                    <td style="padding:8px 0; color:#6b7280; font-size:13px; line-height:1.5;">{% blocktranslate trimmed %}Case Reference{% endblocktranslate %}</td>
-                    <td align="right" style="padding:8px 0; color:#1e5c2d; font-size:13px; line-height:1.5; font-weight:700;">{% blocktranslate trimmed with case=application.case_number_short %}Case No. {{ case }}{% endblocktranslate %}</td>
+                    <td style="padding:8px 0; color:#6b7280; font-size:13px; line-height:1.5;">{% blocktranslate trimmed %}Application No.{% endblocktranslate %}</td>
+                    <td align="right" style="padding:8px 0; color:#1e5c2d; font-size:13px; line-height:1.5; font-weight:700;">{{ application.case_number_short }}</td>
                 </tr>
             </table>
         </td></tr>

@@ -234,6 +234,6 @@ class ExportApplicationBundleView(LoginRequiredMixin, InternalUserRequiredMixin,
         bundle = build_export_bundle(application, request.user)
         response = HttpResponse(bundle, content_type="application/zip")
         response["Content-Disposition"] = (
-            f'attachment; filename="{application.reference_number}-export.zip"'
+            f'attachment; filename="{application.export_name}-export.zip"'
         )
         return response

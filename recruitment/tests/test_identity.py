@@ -568,7 +568,7 @@ class AdminAreaRoundF1Tests(BaseRecruitmentTestCase):
     def test_create_form_offers_role_cards_and_no_applicant_role(self):
         page = self._admin().get(reverse("internal-user-create"))
         self.assertContains(page, "rg-adm-role")
-        self.assertContains(page, "No access to cases.")
+        self.assertContains(page, "No access to applications.")
         self.assertNotContains(page, 'value="applicant"')
         self.assertNotContains(page, "Designates whether this user should be treated as active")
 

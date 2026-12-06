@@ -1,7 +1,7 @@
 {% extends "internal_base.html" %}
 {% load recruitment_ui %}
 
-{% block internal_title %}{% if is_queue %}My Queue{% elif is_closed_list %}Past Records{% else %}Cases I Can View{% endif %}{% endblock %}
+{% block internal_title %}{% if is_queue %}My Queue{% elif is_closed_list %}Past Records{% else %}Applications I Can View{% endif %}{% endblock %}
 
 {% block breadcrumb %}
 <span class="rg-breadcrumb-sep">&rsaquo;</span>
@@ -11,10 +11,10 @@
 {% block content %}
 <div class="rg-page-header">
     <div>
-        <h1 class="rg-page-title">{% if is_queue %}My Queue{% elif is_closed_list %}Past Records{% else %}Cases I Can View{% endif %}</h1>
+        <h1 class="rg-page-title">{% if is_queue %}My Queue{% elif is_closed_list %}Past Records{% else %}Applications I Can View{% endif %}</h1>
         {% if is_closed_list %}
             <p class="rg-page-copy">
-                Finished cases &mdash; selected, not selected, withdrawn or cancelled. Open a case to see its
+                Finished applications &mdash; selected, not selected, withdrawn or cancelled. Open an application to see its
                 documents and history, or to export it.
                 {% if user.role == "secretariat" or user.role == "hrm_chief" %}
                     For past vacancies, see <a href="{% url 'recruitment-entry-list' %}?status=closed">closed vacancies</a>.
@@ -36,12 +36,12 @@
   TI-4: Closed Cases is the records-request lookup, so it filters by what a request names:
   outcome, when it closed, and which vacancy - not by workflow step (every row is closed).
 {% endcomment %}
-<form method="get" class="rg-closed-filters rg-icard mb-3" role="search" aria-label="Find closed cases" data-closed-filters>
+<form method="get" class="rg-closed-filters rg-icard mb-3" role="search" aria-label="Find closed applications" data-closed-filters>
     <div class="rg-closed-filters__grid">
         <div class="rg-field mb-0 rg-closed-filters__search">
             <label class="form-label" for="q">Search</label>
             <input type="search" class="form-control" id="q" name="q" value="{{ q }}"
-                   placeholder="{% if search_includes_email %}Name, e-mail, case number, or position{% else %}Case number or position{% endif %}">
+                   placeholder="{% if search_includes_email %}Name, e-mail, application number, or position{% else %}Application number or position{% endif %}">
         </div>
         {% for field in closed_filter_form %}
             <div class="rg-field mb-0">
@@ -52,7 +52,7 @@
         {% if branch %}<input type="hidden" name="branch" value="{{ branch }}">{% endif %}
     </div>
     <div class="rg-closed-filters__actions">
-        <button type="submit" class="btn btn-rg-primary btn-sm">Find cases</button>
+        <button type="submit" class="btn btn-rg-primary btn-sm">Find applications</button>
         {% if q or branch or closed_filters_active %}
             <a href="{{ request.path }}" class="btn btn-outline-secondary btn-sm">Clear filters</a>
         {% endif %}
@@ -61,9 +61,9 @@
 {% elif show_search %}
 <form method="get" class="rg-queue-search d-flex flex-wrap align-items-end gap-2 mb-3" role="search">
     <div class="rg-field mb-0" style="flex:1 1 260px;">
-        <label class="form-label" for="q">Search applicant, case number, or position</label>
+        <label class="form-label" for="q">Search applicant, application number, or position</label>
         <input type="search" class="form-control" id="q" name="q" value="{{ q }}"
-               placeholder="Name, case number, or position title">
+               placeholder="Name, application number, or position title">
     </div>
     <div class="rg-field mb-0" style="flex:0 1 210px;">
         <label class="form-label" for="step">Needed step</label>
@@ -86,7 +86,7 @@
 {% if applications or branch or closed_filters_active %}
     <div class="rg-queue-toolbar">
         {# Server-side branch filter (GET param; works across pages, count reflects the branch-filtered total; preserves the active q/step filters). #}
-        <div class="rg-queue-filters" role="group" aria-label="Filter cases by type">
+        <div class="rg-queue-filters" role="group" aria-label="Filter applications by type">
             <a class="rg-queue-chip{% if not branch %} is-active{% endif %}"
                href="?{{ querystring_without_branch }}">All</a>
             <a class="rg-queue-chip{% if branch == 'plantilla' %} is-active{% endif %}"
@@ -96,7 +96,7 @@
         </div>
         <p class="rg-queue-count" aria-live="polite">
             <strong>{{ total_count }}</strong>
-            case{{ total_count|pluralize }}
+            application{{ total_count|pluralize }}
             {% if is_queue %}in your queue{% elif is_closed_list %}closed{% else %}you can view{% endif %}.
         </p>
     </div>
@@ -105,13 +105,13 @@
 {% if not applications %}
     <div class="rg-icard">
         {% if q or step or branch or closed_filters_active %}
-            {% include "internal_includes/state_empty.html" with title="No matching cases" copy="No cases match your search or filters. Try a different term, or clear the filters." %}
+            {% include "internal_includes/state_empty.html" with title="No matching applications" copy="No applications match your search or filters. Try a different term, or clear the filters." %}
         {% elif is_queue %}
-            {% include "internal_includes/state_empty.html" with title="You're all caught up" copy="No cases need your action right now. New assignments will appear here." %}
+            {% include "internal_includes/state_empty.html" with title="You're all caught up" copy="No applications need your action right now. New assignments will appear here." %}
         {% elif is_closed_list %}
-            {% include "internal_includes/state_empty.html" with title="No past records yet" copy="Finished cases you can view will appear here." %}
+            {% include "internal_includes/state_empty.html" with title="No past records yet" copy="Finished applications you can view will appear here." %}
         {% else %}
-            {% include "internal_includes/state_empty.html" with title="No cases to show" copy="Cases you are allowed to view will appear here." %}
+            {% include "internal_includes/state_empty.html" with title="No applications to show" copy="Applications you are allowed to view will appear here." %}
         {% endif %}
     </div>
 {% else %}
@@ -120,7 +120,7 @@
             <table class="table align-middle">
                 <thead>
                     <tr>
-                        <th>Case</th>
+                        <th>Application</th>
                         <th>Position</th>
                         {% if not is_queue %}
                             <th>Type / level</th>
@@ -142,21 +142,26 @@
                     {% for application in applications %}
                         <tr data-queue-row data-branch="{{ application.branch }}">
                             <td class="col-ref">
-                                {% comment %} Ronel revision: the case number is the identifier and
-                                   the applicant's name is never shown on the queue. RD-5: HRMPSB
-                                   members don't see the sequential case number either — REV-B's
-                                   case-header rule (it weakly leaks submission order); their row
-                                   leads with the vacancy code + candidate code instead. {% endcomment %}
+                                {% comment %} December 2026: the person first, the application
+                                   number second. While the Office Policy hides names (the Ronel
+                                   revision) the number is the identifier, and HRMPSB members
+                                   don't see the number either (RD-5; it weakly leaks submission
+                                   order) — their row leads with the vacancy code and the
+                                   candidate code. {% endcomment %}
                                 {% if request.user|panel_is_blind %}
                                     <div class="fw-bold" style="font-family:ui-monospace,SFMono-Regular,'Cascadia Mono',Consolas,Menlo,monospace;font-size:0.78rem;color:#5f6c78;">
                                         {{ application.position.job_code }}
                                     </div>
                                     <div class="rg-imeta mt-1">Candidate {{ application.candidate_code_label }}</div>
                                 {% else %}
-                                    <div class="fw-bold" style="font-family:ui-monospace,SFMono-Regular,'Cascadia Mono',Consolas,Menlo,monospace;font-size:0.78rem;color:#5f6c78;">
-                                        {{ application.reference_label }}
-                                    </div>
-                                    {% with applicant_name=application|applicant_name_for:request.user %}{% if applicant_name %}<div class="rg-list-name">{{ applicant_name }}</div>{% endif %}{% endwith %}
+                                    {% with applicant_name=application|applicant_name_for:request.user %}
+                                    {% if applicant_name %}
+                                        <div class="rg-list-name rg-list-name--lead">{{ applicant_name }}</div>
+                                        <div class="rg-list-ref">{{ application.reference_label }}</div>
+                                    {% else %}
+                                        <div class="rg-list-ref rg-list-ref--lead">{{ application.reference_label }}</div>
+                                    {% endif %}
+                                    {% endwith %}
                                 {% endif %}
                             </td>
                             <td>
@@ -248,7 +253,7 @@
                                 <div class="rg-itbl-actions">
                                     <a href="{% url 'application-detail' application.pk %}"
                                        class="btn btn-outline-secondary btn-sm">
-                                        Open case
+                                        Open application
                                     </a>
                                 </div>
                             </td>

@@ -877,7 +877,7 @@ class InterviewManagementTests(InterviewSessionHelpers, BaseRecruitmentTestCase)
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(
-            response, "No comparative assessment report exists for this case yet."
+            response, "No comparative assessment report exists for this application yet."
         )
 
     def rating_payload(self, application, level=3, **overrides):
@@ -909,7 +909,7 @@ class InterviewManagementTests(InterviewSessionHelpers, BaseRecruitmentTestCase)
 
         with self.assertRaisesMessage(
             ValueError,
-            "This case is not currently assigned to you for interview scheduling.",
+            "This application is not currently assigned to you for interview scheduling.",
         ):
             save_interview_session(
                 application=application,
@@ -2177,7 +2177,7 @@ class InterviewManagementTests(InterviewSessionHelpers, BaseRecruitmentTestCase)
 
         with self.assertRaisesMessage(
             ValueError,
-            "This case is not currently assigned to you for interview scheduling.",
+            "This application is not currently assigned to you for interview scheduling.",
         ):
             save_interview_session(
                 application=application,
@@ -2223,7 +2223,7 @@ class InterviewManagementTests(InterviewSessionHelpers, BaseRecruitmentTestCase)
 
         with self.assertRaisesMessage(
             ValueError,
-            "This case is not currently assigned to you for interview scheduling.",
+            "This application is not currently assigned to you for interview scheduling.",
         ):
             save_interview_session(
                 application=application,

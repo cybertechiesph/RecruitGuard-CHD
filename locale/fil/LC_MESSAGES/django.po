@@ -175,13 +175,9 @@ msgstr "Schedule"
 msgid "Location / medium"
 msgstr "Lugar / paano"
 
-#: templates/email/applicant_interview_notice.html templates/email/application_received.html templates/email/document_resubmission_request.html templates/email/exam_invitation.html templates/email/non_selected_applicant.html templates/email/reminder.html templates/email/requirement_checklist.html templates/email/selected_applicant.html
-msgid "Case Reference"
-msgstr "Case Reference"
-
 #: templates/email/applicant_interview_notice.html templates/email/application_received.html templates/email/document_resubmission_request.html templates/email/exam_invitation.html templates/email/non_selected_applicant.html templates/email/reminder.html templates/email/requirement_checklist.html templates/email/selected_applicant.html recruitment/templates/recruitment/applicant_receipt.html recruitment/templates/recruitment/applicant_status_lookup.html
-msgid "Case No. %(case)s"
-msgstr "Case No. %(case)s"
+msgid "Application No."
+msgstr "Application No."
 
 #: templates/email/applicant_otp.html
 msgid "DOH–CHD CALABARZON Recruitment Portal Verification Code"
@@ -222,16 +218,16 @@ msgid "<strong>Security reminder:</strong> Do not share this code. DOH–CHD CAL
 msgstr "<strong>Paalala:</strong> Huwag ibigay ang code na ito. Hindi ito hihingin ng staff ng DOH–CHD CALABARZON."
 
 #: templates/email/applicant_otp.html
-msgid "Case reference: <strong style=\"color:#374151;\">Case No. %(case)s</strong>"
-msgstr "Case reference: <strong style=\"color:#374151;\">Case No. %(case)s</strong>"
+msgid "Application No.: <strong style=\"color:#374151;\">%(case)s</strong>"
+msgstr "Application No.: <strong style=\"color:#374151;\">%(case)s</strong>"
 
 #: templates/email/application_received.html
 msgid "DOH–CHD CALABARZON Recruitment Portal Application Received"
 msgstr "DOH–CHD CALABARZON Recruitment Portal Natanggap ang Application"
 
 #: templates/email/application_received.html
-msgid "Your application for %(title)s has been received. Case No. %(case)s."
-msgstr "Natanggap na ang application mo para sa %(title)s. Case No. %(case)s."
+msgid "Your application for %(title)s has been received. Application No. %(case)s."
+msgstr "Natanggap na ang application mo para sa %(title)s. Application No. %(case)s."
 
 #: templates/email/application_received.html
 msgid "Application Received"
@@ -262,8 +258,8 @@ msgid "Current status"
 msgstr "Current status"
 
 #: templates/email/application_received.html
-msgid "<strong>Keep your Tracking Code private.</strong> You can also see every application you made on My Applications with just your email. If you contact the office, quote your case number instead — never your Tracking Code."
-msgstr "<strong>Huwag ipakita sa iba ang Tracking Code mo.</strong> Makikita mo rin lahat ng application mo sa My Applications gamit lang ang email mo. Kapag tumawag o nag-email ka sa office, case number ang ibigay mo — hindi ang Tracking Code."
+msgid "<strong>Keep your Tracking Code private.</strong> You can also see every application you made on My Applications with just your email. If you contact the office, quote your application number instead — never your Tracking Code."
+msgstr "<strong>Huwag ipakita sa iba ang Tracking Code mo.</strong> Makikita mo rin lahat ng application mo sa My Applications gamit lang ang email mo. Kapag tumawag o nag-email ka sa office, application number ang ibigay mo — hindi ang Tracking Code."
 
 #: templates/email/base.html
 msgid "DOH–CHD CALABARZON Recruitment Portal"
@@ -302,8 +298,8 @@ msgid "Dear %(name)s, we received your corrected documents for %(title)s."
 msgstr "Hi %(name)s, natanggap namin ang itinamang documents mo para sa %(title)s."
 
 #: templates/email/document_resubmission_received.html recruitment/notification_services.py
-msgid "Case No. %(ref)s"
-msgstr "Case No. %(ref)s"
+msgid "Application No. %(ref)s"
+msgstr "Application No. %(ref)s"
 
 #: templates/email/document_resubmission_received.html
 msgid "Documents received"
@@ -510,8 +506,8 @@ msgid "Please send your corrected documents for %(title)s by %(date)s."
 msgstr "Paki-submit ang corrected documents mo para sa %(title)s hanggang %(date)s."
 
 #: templates/email/resubmission_reminder.html
-msgid "Hello %(name)s, the recruitment team is still waiting for the corrected documents for your application for <strong>%(title)s</strong> (Case No. %(case)s)."
-msgstr "Hi %(name)s, hinihintay pa rin ng recruitment team ang corrected documents para sa application mo sa <strong>%(title)s</strong> (Case No. %(case)s)."
+msgid "Hello %(name)s, the recruitment team is still waiting for the corrected documents for your application for <strong>%(title)s</strong> (Application No. %(case)s)."
+msgstr "Hi %(name)s, hinihintay pa rin ng recruitment team ang corrected documents para sa application mo sa <strong>%(title)s</strong> (Application No. %(case)s)."
 
 #: templates/email/resubmission_reminder.html
 msgid "Please send them on or before <strong>%(date)s</strong>."
@@ -808,8 +804,8 @@ msgid "Can I apply for more than one position?"
 msgstr "Puwede ba akong mag-apply sa higit sa isang position?"
 
 #: recruitment/templates/recruitment/applicant_help.html
-msgid "Yes. You may apply for multiple open positions. Each position requires a separate application submission, with its own Tracking Code and case number. To see all of them in one place, open <a href=\"%(url)s\">My Applications</a> and enter your email."
-msgstr "Oo. Puwede kang mag-apply sa maraming bakanteng position. Hiwalay na application ang bawat position, may sariling Tracking Code at case number. Para makita lahat sa iisang lugar, buksan ang <a href=\"%(url)s\">My Applications</a> at ilagay ang email mo."
+msgid "Yes. You may apply for multiple open positions. Each position requires a separate application submission, with its own Tracking Code and application number. To see all of them in one place, open <a href=\"%(url)s\">My Applications</a> and enter your email."
+msgstr "Oo. Puwede kang mag-apply sa maraming bakanteng position. Hiwalay na application ang bawat position, may sariling Tracking Code at application number. Para makita lahat sa iisang lugar, buksan ang <a href=\"%(url)s\">My Applications</a> at ilagay ang email mo."
 
 #: recruitment/templates/recruitment/applicant_help.html
 msgid "What&rsquo;s the difference between Plantilla and Contract of Service?"
@@ -864,8 +860,8 @@ msgid "Can I edit or withdraw my application after submitting?"
 msgstr "Puwede ko bang i-edit o i-withdraw ang application ko pagka-submit?"
 
 #: recruitment/templates/recruitment/applicant_help.html
-msgid "Once you click <strong>&ldquo;Submit my application&rdquo;</strong>, your application can no longer be edited online. To withdraw, open your status page and use <strong>&ldquo;Withdraw my application&rdquo;</strong>; the office will record it and email you. For a correction, contact the HRMU (below) with your case number."
-msgstr "Kapag na-click mo na ang <strong>&ldquo;I-submit ang application ko&rdquo;</strong>, hindi na mae-edit online ang application mo. Para mag-withdraw, buksan ang status page mo at gamitin ang <strong>&ldquo;I-withdraw ang application ko&rdquo;</strong>; ire-record ito ng office at i-e-email ka. Para sa correction, i-contact ang HRMU (sa baba) kasama ang case number mo."
+msgid "Once you click <strong>&ldquo;Submit my application&rdquo;</strong>, your application can no longer be edited online. To withdraw, open your status page and use <strong>&ldquo;Withdraw my application&rdquo;</strong>; the office will record it and email you. For a correction, contact the HRMU (below) with your application number."
+msgstr "Kapag na-click mo na ang <strong>&ldquo;I-submit ang application ko&rdquo;</strong>, hindi na mae-edit online ang application mo. Para mag-withdraw, buksan ang status page mo at gamitin ang <strong>&ldquo;I-withdraw ang application ko&rdquo;</strong>; ire-record ito ng office at i-e-email ka. Para sa correction, i-contact ang HRMU (sa baba) kasama ang application number mo."
 
 #: recruitment/templates/recruitment/applicant_help.html
 msgid "Email verification"
@@ -914,12 +910,12 @@ msgid "After submitting"
 msgstr "Pagka-submit"
 
 #: recruitment/templates/recruitment/applicant_help.html
-msgid "What are the Tracking Code and Case Reference?"
-msgstr "Ano ang Tracking Code at Case Reference?"
+msgid "What are the Tracking Code and the application number?"
+msgstr "Ano ang Tracking Code at ang application number?"
 
 #: recruitment/templates/recruitment/applicant_help.html
-msgid "When you submit, you receive two references with different jobs. Your <strong>Tracking Code</strong> (looks like <strong>TRK-7KQ4-M9X2</strong>) is private &mdash; together with your email it lets you <a href=\"%(link2)s\">track your application</a> online. Treat it like a password. Your <strong>case number</strong> (looks like <strong>Case No. 2026-0147</strong>) is the reference you quote when you call or email the office. Both are shown on your confirmation page and sent to your email."
-msgstr "Pagka-submit mo, makakatanggap ka ng dalawang reference na magkaiba ang gamit. Pribado ang <strong>Tracking Code</strong> mo (parang <strong>TRK-7KQ4-M9X2</strong>) &mdash; kasama ng email mo, ito ang gamit para <a href=\"%(link2)s\">i-track ang application mo</a> online. Parang password ito. Ang <strong>case number</strong> mo (parang <strong>Case No. 2026-0147</strong>) ang sasabihin mo kapag tumawag o nag-email ka sa office. Parehong nakalagay ang dalawa sa confirmation page mo at in-email din sa iyo."
+msgid "When you submit, you receive two references with different jobs. Your <strong>Tracking Code</strong> (looks like <strong>TRK-7KQ4-M9X2</strong>) is private &mdash; together with your email it lets you <a href=\"%(link2)s\">track your application</a> online. Treat it like a password. Your <strong>application number</strong> (looks like <strong>Application No. 2026-0147</strong>) is the reference you quote when you call or email the office. Both are shown on your confirmation page and sent to your email."
+msgstr "Pagka-submit mo, makakatanggap ka ng dalawang reference na magkaiba ang gamit. Pribado ang <strong>Tracking Code</strong> mo (parang <strong>TRK-7KQ4-M9X2</strong>) &mdash; kasama ng email mo, ito ang gamit para <a href=\"%(link2)s\">i-track ang application mo</a> online. Parang password ito. Ang <strong>application number</strong> mo (parang <strong>Application No. 2026-0147</strong>) ang sasabihin mo kapag tumawag o nag-email ka sa office. Parehong nakalagay ang dalawa sa confirmation page mo at in-email din sa iyo."
 
 #: recruitment/templates/recruitment/applicant_help.html
 msgid "I lost my Tracking Code. Can you help?"
@@ -950,8 +946,8 @@ msgid "Can I follow up by phone?"
 msgstr "Puwede ba akong mag-follow up sa phone?"
 
 #: recruitment/templates/recruitment/applicant_help.html
-msgid "Yes. Call the Human Resource Management Unit (HRMU) at <a href=\"tel:%(tel)s\"><strong>%(phone)s</strong></a>. Have your case number ready so we can look up your case right away &mdash; never share your Tracking Code over the phone; it&rsquo;s not needed for assistance."
-msgstr "Oo. Tumawag sa Human Resource Management Unit (HRMU) sa <a href=\"tel:%(tel)s\"><strong>%(phone)s</strong></a>. Ihanda ang case number mo para mahanap agad namin ang case mo &mdash; huwag ibigay ang Tracking Code mo sa phone; hindi ito kailangan."
+msgid "Yes. Call the Human Resource Management Unit (HRMU) at <a href=\"tel:%(tel)s\"><strong>%(phone)s</strong></a>. Have your application number ready so we can look up your application right away &mdash; never share your Tracking Code over the phone; it&rsquo;s not needed for assistance."
+msgstr "Oo. Tumawag sa Human Resource Management Unit (HRMU) sa <a href=\"tel:%(tel)s\"><strong>%(phone)s</strong></a>. Ihanda ang application number mo para mahanap agad namin ang application mo &mdash; huwag ibigay ang Tracking Code mo sa phone; hindi ito kailangan."
 
 #: recruitment/templates/recruitment/applicant_help.html
 msgid "Can someone else check my application status for me?"
@@ -970,16 +966,16 @@ msgid "Can I view the documents I submitted?"
 msgstr "Puwede ko bang makita ang documents na in-submit ko?"
 
 #: recruitment/templates/recruitment/applicant_help.html
-msgid "You can see the list. Your receipt names every file we received &mdash; open <a href=\"%(link_hub)s\">My Applications</a> and tap <strong>Receipt (PDF)</strong>. For your privacy, the files themselves are not shown again online. If something looks wrong, contact the HRMU with your case number."
-msgstr "Makikita mo ang listahan. Nakalista sa resibo mo ang bawat file na natanggap namin &mdash; buksan ang <a href=\"%(link_hub)s\">My Applications</a> at i-tap ang <strong>Resibo (PDF)</strong>. Para sa privacy mo, hindi na ipinapakita ulit online ang mismong mga file. Kung may mali, i-contact ang HRMU at ibigay ang case number mo."
+msgid "You can see the list. Your receipt names every file we received &mdash; open <a href=\"%(link_hub)s\">My Applications</a> and tap <strong>Receipt (PDF)</strong>. For your privacy, the files themselves are not shown again online. If something looks wrong, contact the HRMU with your application number."
+msgstr "Makikita mo ang listahan. Nakalista sa resibo mo ang bawat file na natanggap namin &mdash; buksan ang <a href=\"%(link_hub)s\">My Applications</a> at i-tap ang <strong>Resibo (PDF)</strong>. Para sa privacy mo, hindi na ipinapakita ulit online ang mismong mga file. Kung may mali, i-contact ang HRMU at ibigay ang application number mo."
 
 #: recruitment/templates/recruitment/applicant_help.html
 msgid "What does &ldquo;Action Required&rdquo; mean?"
 msgstr "Ano ang ibig sabihin ng &ldquo;May Kailangan Kang Gawin&rdquo;?"
 
 #: recruitment/templates/recruitment/applicant_help.html
-msgid "It means something in your application needs your action &mdash; usually a document that has to be corrected. Open your status page (from My Applications or the link in our email) and follow &ldquo;What you need to do&rdquo;. If documents were returned, tap <strong>Resubmit documents</strong> there. Questions? Contact the HRMU (below) with your case number."
-msgstr "Ibig sabihin, may kailangan kang gawin sa application mo &mdash; kadalasan, document na kailangang ayusin. Buksan ang status page mo (mula sa My Applications o sa link sa email namin) at sundin ang &ldquo;Ang kailangan mong gawin&rdquo;. Kung may ibinalik na documents, i-tap doon ang <strong>I-resubmit ang documents</strong>. May tanong? I-contact ang HRMU (sa baba) at ibigay ang case number mo."
+msgid "It means something in your application needs your action &mdash; usually a document that has to be corrected. Open your status page (from My Applications or the link in our email) and follow &ldquo;What you need to do&rdquo;. If documents were returned, tap <strong>Resubmit documents</strong> there. Questions? Contact the HRMU (below) with your application number."
+msgstr "Ibig sabihin, may kailangan kang gawin sa application mo &mdash; kadalasan, document na kailangang ayusin. Buksan ang status page mo (mula sa My Applications o sa link sa email namin) at sundin ang &ldquo;Ang kailangan mong gawin&rdquo;. Kung may ibinalik na documents, i-tap doon ang <strong>I-resubmit ang documents</strong>. May tanong? I-contact ang HRMU (sa baba) at ibigay ang application number mo."
 
 #: recruitment/templates/recruitment/applicant_help.html
 msgid "How long does the recruitment process take?"
@@ -1006,8 +1002,8 @@ msgid "<span class=\"rg-help-pad__channel-label\">Email the HRMU</span> <a href=
 msgstr "<span class=\"rg-help-pad__channel-label\">Mag-email sa HRMU</span> <a href=\"mailto:%(email)s\" class=\"rg-help-pad__channel-value\">%(email)s</a>"
 
 #: recruitment/templates/recruitment/applicant_help.html
-msgid "Include your case number if you&rsquo;re asking about a specific application."
-msgstr "Isama ang case number mo kung tungkol sa isang application ang tanong mo."
+msgid "Include your application number if you&rsquo;re asking about a specific application."
+msgstr "Isama ang application number mo kung tungkol sa isang application ang tanong mo."
 
 #: recruitment/templates/recruitment/applicant_help.html
 msgid "<a href=\"%(link5)s\" class=\"rg-pub-back\"> &larr; Back to Job Openings </a>"
@@ -1022,8 +1018,8 @@ msgid "See every application you made with your email in one place: continue a d
 msgstr "Makita lahat ng application mo sa iisang lugar gamit ang email mo: ituloy ang draft, i-check ang status, o kunin ang resibo mo. Hindi kailangan ng Tracking Code."
 
 #: recruitment/templates/recruitment/applicant_my_applications.html recruitment/templates/recruitment/applicant_receipt.html
-msgid "Case No. %(case)s &middot; Submitted %(date)s"
-msgstr "Case No. %(case)s &middot; Na-submit noong %(date)s"
+msgid "Application No. %(case)s &middot; Submitted %(date)s"
+msgstr "Application No. %(case)s &middot; Na-submit noong %(date)s"
 
 #: recruitment/templates/recruitment/applicant_my_applications.html
 msgid "Applications close %(date)s"
@@ -1484,8 +1480,8 @@ msgid "Still stuck?"
 msgstr "May tanong pa?"
 
 #: recruitment/templates/recruitment/applicant_pds_guide.html
-msgid "The Human Resource Management Unit (HRMU) can help: <a href=\"tel:%(tel)s\">%(phone)s</a> &middot; <a href=\"mailto:%(email)s\">%(email)s</a>. Have your case number ready if you already applied."
-msgstr "Matutulungan ka ng Human Resource Management Unit (HRMU): <a href=\"tel:%(tel)s\">%(phone)s</a> &middot; <a href=\"mailto:%(email)s\">%(email)s</a>. Ihanda ang case number mo kung nakapag-apply ka na."
+msgid "The Human Resource Management Unit (HRMU) can help: <a href=\"tel:%(tel)s\">%(phone)s</a> &middot; <a href=\"mailto:%(email)s\">%(email)s</a>. Have your application number ready if you already applied."
+msgstr "Matutulungan ka ng Human Resource Management Unit (HRMU): <a href=\"tel:%(tel)s\">%(phone)s</a> &middot; <a href=\"mailto:%(email)s\">%(email)s</a>. Ihanda ang application number mo kung nakapag-apply ka na."
 
 #: recruitment/templates/recruitment/applicant_pds_guide.html
 msgid "<a href=\"%(link8)s\" class=\"rg-pub-back\">&larr; Back to Help</a>"
@@ -1747,13 +1743,9 @@ msgstr "I-copy ang Tracking Code"
 msgid "Copied!"
 msgstr "Na-copy na!"
 
-#: recruitment/templates/recruitment/applicant_receipt.html recruitment/templates/recruitment/applicant_status_lookup.html
-msgid "Case reference"
-msgstr "Case reference"
-
 #: recruitment/templates/recruitment/applicant_receipt.html
-msgid "Quote this case number if you call or email the office about your application."
-msgstr "Sabihin ang case number na ito kapag tumawag o nag-email ka sa office tungkol sa application mo."
+msgid "Quote this application number if you call or email the office about your application."
+msgstr "Sabihin ang application number na ito kapag tumawag o nag-email ka sa office tungkol sa application mo."
 
 #: recruitment/templates/recruitment/applicant_receipt.html recruitment/templates/recruitment/applicant_status_lookup.html recruitment/templates/recruitment/includes/applicant_journey.html
 msgid "Submitted"
@@ -1790,8 +1782,8 @@ msgid "Keep your Tracking Code private."
 msgstr "Huwag ipakita sa iba ang Tracking Code mo."
 
 #: recruitment/templates/recruitment/applicant_receipt.html
-msgid "Staff will never ask for it. If you contact the office, give your case number instead."
-msgstr "Hindi ito hihingin ng staff. Kapag nag-contact ka sa office, case number ang ibigay mo."
+msgid "Staff will never ask for it. If you contact the office, give your application number instead."
+msgstr "Hindi ito hihingin ng staff. Kapag nag-contact ka sa office, application number ang ibigay mo."
 
 #: recruitment/templates/recruitment/applicant_receipt.html
 msgid "A confirmation has also been sent to <strong>%(email)s</strong>."
@@ -1818,8 +1810,8 @@ msgid "Resubmit your documents"
 msgstr "I-resubmit ang documents mo"
 
 #: recruitment/templates/recruitment/applicant_resubmission.html
-msgid "Case Reference: <strong>Case No. %(case)s</strong>"
-msgstr "Case Reference: <strong>Case No. %(case)s</strong>"
+msgid "Application No.: <strong>%(case)s</strong>"
+msgstr "Application No.: <strong>%(case)s</strong>"
 
 #: recruitment/templates/recruitment/applicant_resubmission.html
 msgid "<strong>%(counter)s document</strong> needs to be corrected. Verify your email to see the details and re-upload."
@@ -1872,8 +1864,8 @@ msgid "Cancel"
 msgstr "Cancel"
 
 #: recruitment/templates/recruitment/applicant_resubmission.html
-msgid "Questions about what to fix? Contact the HRMU at %(phone)s or <a href=\"mailto:%(email)s\">%(email)s</a> and give your case number."
-msgstr "May tanong kung ano ang aayusin? I-contact ang HRMU sa %(phone)s o <a href=\"mailto:%(email)s\">%(email)s</a> at ibigay ang case number mo."
+msgid "Questions about what to fix? Contact the HRMU at %(phone)s or <a href=\"mailto:%(email)s\">%(email)s</a> and give your application number."
+msgstr "May tanong kung ano ang aayusin? I-contact ang HRMU sa %(phone)s o <a href=\"mailto:%(email)s\">%(email)s</a> at ibigay ang application number mo."
 
 #: recruitment/templates/recruitment/applicant_resubmission.html
 msgid "Back to my application status"
@@ -2002,6 +1994,10 @@ msgid "Didn't get it? Resend the code"
 msgstr "Hindi natanggap? I-resend ang code"
 
 #: recruitment/templates/recruitment/applicant_status_lookup.html
+msgid "Application No. %(case)s"
+msgstr "Application No. %(case)s"
+
+#: recruitment/templates/recruitment/applicant_status_lookup.html
 msgid "Application status for"
 msgstr "Status ng application ni"
 
@@ -2126,8 +2122,8 @@ msgid "Email the HRMU"
 msgstr "Mag-email sa HRMU"
 
 #: recruitment/templates/recruitment/applicant_status_lookup.html
-msgid "Have your case number ready. Never share your Tracking Code; staff will never ask for it."
-msgstr "Ihanda ang case number mo. Huwag ibigay ang Tracking Code mo; hindi ito hihingin ng staff."
+msgid "Have your application number ready. Never share your Tracking Code; staff will never ask for it."
+msgstr "Ihanda ang application number mo. Huwag ibigay ang Tracking Code mo; hindi ito hihingin ng staff."
 
 #: recruitment/templates/recruitment/applicant_vacancy_detail.html
 msgid "Home"
@@ -3594,8 +3590,8 @@ msgid "TRACKING CODE  (keep private)"
 msgstr "TRACKING CODE  (huwag ipakita sa iba)"
 
 #: recruitment/services/evidence_vault.py
-msgid "CASE REFERENCE"
-msgstr "CASE REFERENCE"
+msgid "APPLICATION NO."
+msgstr "APPLICATION NO."
 
 #: recruitment/services/evidence_vault.py
 msgid "Never share it. Staff will never ask for it."
@@ -3630,8 +3626,8 @@ msgid "Keep this receipt and your Tracking Code safe."
 msgstr "Itago ang resibong ito at ang Tracking Code mo."
 
 #: recruitment/services/evidence_vault.py
-msgid "Staff will never ask for your Tracking Code; give your case number instead. A confirmation was also sent to %(email)s."
-msgstr "Hindi hihingin ng staff ang Tracking Code mo; case number ang ibigay mo. Nagpadala rin kami ng confirmation sa %(email)s."
+msgid "Staff will never ask for your Tracking Code; give your application number instead. A confirmation was also sent to %(email)s."
+msgstr "Hindi hihingin ng staff ang Tracking Code mo; application number ang ibigay mo. Nagpadala rin kami ng confirmation sa %(email)s."
 
 #: recruitment/services/evidence_vault.py
 msgid "Generated %(when)s. This is a system-generated receipt and needs no signature."
@@ -3727,7 +3723,7 @@ msgstr "Paalala: i-submit ang corrected documents mo para sa %(title)s hanggang 
 msgid ""
 "Hello %(name)s,\n"
 "\n"
-"The recruitment team is still waiting for the corrected documents for your application for %(title)s (Case No. %(case)s). Please send them on or before %(date)s.\n"
+"The recruitment team is still waiting for the corrected documents for your application for %(title)s (Application No. %(case)s). Please send them on or before %(date)s.\n"
 "\n"
 "Open this link to see which documents and why, then upload them:\n"
 "%(link)s\n"
@@ -3736,7 +3732,7 @@ msgid ""
 msgstr ""
 "Hi %(name)s,\n"
 "\n"
-"Hinihintay pa rin ng recruitment team ang corrected documents para sa application mo sa %(title)s (Case No. %(case)s). Paki-submit hanggang %(date)s.\n"
+"Hinihintay pa rin ng recruitment team ang corrected documents para sa application mo sa %(title)s (Application No. %(case)s). Paki-submit hanggang %(date)s.\n"
 "\n"
 "Buksan ang link na ito para makita kung aling documents at bakit, tapos i-upload:\n"
 "%(link)s\n"

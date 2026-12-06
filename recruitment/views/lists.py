@@ -21,6 +21,7 @@ from ..schedule_services import (
 from ..forms import ClosedCaseFilterForm
 from ..models import PositionPosting, RecruitmentUser
 from ..permissions import InternalUserRequiredMixin, WorkflowProcessorRequiredMixin
+from ..services.common import reference_search_term
 from ..services import (
     get_current_workflow_section,
     get_closed_cases_for_user,
@@ -46,7 +47,7 @@ def _apply_workflow_list_search(queryset, q, include_email=False):
     match = (
         Q(applicant__first_name__icontains=q)
         | Q(applicant__last_name__icontains=q)
-        | Q(reference_number__icontains=q)
+        | Q(reference_number__icontains=reference_search_term(q))
         | Q(position__title__icontains=q)
     )
     if include_email:

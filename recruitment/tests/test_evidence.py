@@ -536,7 +536,7 @@ class EvidenceVaultTests(BaseRecruitmentTestCase):
             ),
             {
                 "action": "archive",
-                "archive_tag": "Closed case retention batch",
+                "archive_tag": "Closed application retention batch",
                 "next": reverse("evidence-vault-list"),
             },
         )
@@ -725,7 +725,7 @@ class ViewAndExportTests(BaseRecruitmentTestCase):
         self.assertContains(response, "You're all caught up")
         self.assertNotContains(
             response,
-            '{% include "internal_includes/state_empty.html" with title="You\'re all caught up" copy="No cases need your action right now. New assignments will appear here." %}',
+            '{% include "internal_includes/state_empty.html" with title="You\'re all caught up" copy="No applications need your action right now. New assignments will appear here." %}',
         )
         self.assertNotContains(response, "{# Empty state partial.")
 
@@ -773,7 +773,7 @@ class ViewAndExportTests(BaseRecruitmentTestCase):
         self.assertContains(response, 'class="mb-0 rg-modal-confirm__body-copy"')
         self.assertNotContains(
             response,
-            '{% include "internal_includes/modal_confirm.html" with modal_id="closeModal"|add:entry.pk|stringformat:"s" variant="destructive" title="Close this vacancy?" body="Closing will stop accepting new applications for this entry. Existing cases in the workflow will not be affected." confirm_label="Close Entry" form_id="closeForm"|add:entry.pk|stringformat:"s" %}',
+            '{% include "internal_includes/modal_confirm.html" with modal_id="closeModal"|add:entry.pk|stringformat:"s" variant="destructive" title="Close this vacancy?" body="Closing will stop accepting new applications for this entry. Existing applications in the workflow will not be affected." confirm_label="Close Entry" form_id="closeForm"|add:entry.pk|stringformat:"s" %}',
         )
         self.assertNotContains(response, "{# Confirmation modal partial.")
 
@@ -894,10 +894,10 @@ class ViewAndExportTests(BaseRecruitmentTestCase):
         self.assertEqual(response.status_code, 200)
         archive = zipfile.ZipFile(io.BytesIO(response.content))
         names = set(archive.namelist())
-        root = f"{application.reference_number}/"
+        root = f"{application.export_name}/"
         self.assertIn(f"{root}records/application_summary.pdf", names)
         self.assertIn(f"{root}records/submission_packet.json", names)
-        self.assertIn(f"{root}records/case_manifest.json", names)
+        self.assertIn(f"{root}records/application_manifest.json", names)
         self.assertIn(f"{root}inventory/evidence_inventory.csv", names)
         self.assertIn(f"{root}inventory/evidence_inventory.pdf", names)
         self.assertIn(f"{root}logs/audit_log.csv", names)
@@ -908,7 +908,7 @@ class ViewAndExportTests(BaseRecruitmentTestCase):
         evidence_paths = [name for name in names if name.startswith(f"{root}evidence/")]
         self.assertTrue(evidence_paths)
 
-        manifest = json.loads(archive.read(f"{root}records/case_manifest.json").decode("utf-8"))
+        manifest = json.loads(archive.read(f"{root}records/application_manifest.json").decode("utf-8"))
         verification_report = json.loads(
             archive.read(f"{root}verification/verification_report.json").decode("utf-8")
         )
@@ -939,7 +939,7 @@ class ViewAndExportTests(BaseRecruitmentTestCase):
                 for covered in verification_report["covered_files"]
             )
         )
-        self.assertIn("case_reference,workflow_stage,actor,actor_role,action,is_sensitive_access", audit_log_csv)
+        self.assertIn("application_no,workflow_stage,actor,actor_role,action,is_sensitive_access", audit_log_csv)
         self.assertIn("stored_sha256_digest,exported_sha256_digest,digest_match", inventory_csv)
         self.assertIn(evidence_paths[0], inventory_csv)
         self.assertIn(evidence_paths[0], checksums)
@@ -979,8 +979,8 @@ class ViewAndExportTests(BaseRecruitmentTestCase):
 
         bundle_bytes = build_export_bundle(application, self.appointing)
         archive = zipfile.ZipFile(io.BytesIO(bundle_bytes))
-        root = f"{application.reference_number}/"
-        manifest = json.loads(archive.read(f"{root}records/case_manifest.json").decode("utf-8"))
+        root = f"{application.export_name}/"
+        manifest = json.loads(archive.read(f"{root}records/application_manifest.json").decode("utf-8"))
 
         scopes = {item["artifact_scope"] for item in manifest["evidence"]}
         artifact_types = {item["artifact_type"] for item in manifest["evidence"]}

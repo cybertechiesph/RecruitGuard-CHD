@@ -40,10 +40,10 @@ Secretariat account the System Administrator has given it to).
 4. **The owning office may record withdrawals while the other office holds the batch — ON.**
    An applicant's withdrawal letter usually arrives at the HR office. The
    owning office (Secretariat for Level 1, HRM Chief for Level 2) always
-   records it while the case is with the HRMPSB panel or the Director: the
+   records it while the application is with the HRMPSB panel or the Director: the
    panel reviews candidates blind and the Director's page holds the decision
    only, so neither records withdrawals. This switch covers the one remaining
-   case: when the owning office has lent its batch to the other office, ON
+   situation: when the owning office has lent its batch to the other office, ON
    lets the owning office still record a withdrawal; OFF leaves it to the
    office holding the batch.
 
@@ -66,7 +66,7 @@ Secretariat account the System Administrator has given it to).
 
 8. **Hide applicant names — OFF.**
    OFF: staff and HRMPSB panel members see applicants by name. ON: staff
-   pages show case numbers instead of names and the panel sees candidate
+   pages show application numbers instead of names and the panel sees candidate
    codes (like C-01), so ratings rest on merit. The official CAR filing copy
    always shows names.
 
@@ -121,8 +121,8 @@ day-to-day settings:
   (`RECORD_RETENTION_YEARS` on the server); a short record without the name
   is kept, and the applicant's privacy notice shows the same number of years.
 - The System Administrator can **narrow what one account may do**, but never
-  hands case work to another role: the level rule always decides who handles
-  a case (docs/permissions-for-it-review.md).
+  hands application work to another role: the level rule always decides who handles
+  an application (docs/permissions-for-it-review.md).
 
 *Document version: 2026-12-06 (client acceptance fixes). Prepared as part of the system turnover; the
 technical record behind every rule here is docs/system-logic-audit-2-findings.md §9.*

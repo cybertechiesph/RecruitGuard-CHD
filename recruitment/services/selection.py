@@ -667,7 +667,7 @@ def save_deliberation_record(
     # service and model still live behind a section the sequence can no longer produce, one
     # permission change away from reintroducing exactly that. Existing records stay readable.
     raise ValueError(
-        "Per-case deliberation records are no longer recorded. Plantilla's board "
+        "Deliberation is no longer recorded one application at a time. Plantilla's board "
         "recommendation is recorded on the Comparative Assessment Report, and COS uses the "
         "per-vacancy deliberation pick."
     )
@@ -753,7 +753,7 @@ def return_car_for_reassessment(application, actor, remarks):
     if actor.role != RecruitmentUser.Role.APPOINTING_AUTHORITY:
         raise ValueError("Only the Appointing Authority may return the CAR for correction.")
     if not access.user_can_process_application(actor, application):
-        raise ValueError("This case is not currently assigned to you.")
+        raise ValueError("This application is not currently assigned to you.")
     if routing.get_current_workflow_section(application) != "decision":
         raise ValueError(routing._workflow_progress_block_message(application))
     if get_final_selection_for_entry(application.position):
@@ -1312,7 +1312,7 @@ def record_final_decision(application, actor, cleaned_data):
     if application.branch == PositionPosting.Branch.PLANTILLA:
         raise ValueError("Plantilla final selection must be recorded from the finalized CAR.")
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before a final decision can be recorded.")
+        raise ValueError("The application must be submitted before a final decision can be recorded.")
     # SL-01: the COS selection has exactly one source of truth — the finalized vacancy
     # deliberation pick. This service records that fact; it does not accept a different
     # applicant, and it does not accept a different outcome for the applicant it names.
@@ -1329,13 +1329,13 @@ def record_final_decision(application, actor, cleaned_data):
         ).exists():
             raise ValueError(
                 "This applicant is not the one named in the finalized COS deliberation "
-                "pick. The pick is the selection — it cannot be overridden case by case."
+                "pick. The pick is the selection — it cannot be overridden application by application."
             )
         raise ValueError(
             "Finalize the COS vacancy deliberation pick before recording the selection."
         )
     if application.case.is_stage_locked:
-        raise ValueError("This case is final and cannot be edited unless the HRM Chief reopens it.")
+        raise ValueError("This application is final and cannot be edited unless the HRM Chief reopens it.")
     expected_stage, expected_role = _final_decision_stage_and_role(application)
     cleaned_data = {
         **cleaned_data,

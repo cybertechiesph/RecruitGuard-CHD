@@ -1,7 +1,7 @@
 {% extends "internal_base.html" %}
 {% load recruitment_ui %}
 
-{% block internal_title %}{% if review_scope == "application" %}Case trail {{ application.reference_label }}{% else %}Audit Log{% endif %}{% endblock %}
+{% block internal_title %}{% if review_scope == "application" %}History of {{ application.reference_label }}{% else %}Audit Log{% endif %}{% endblock %}
 
 {% block breadcrumb %}
 <span class="rg-breadcrumb-sep">&rsaquo;</span>
@@ -19,8 +19,8 @@
     <header class="rg-adm-head">
         <div>
             {% if review_scope == "application" %}
-                <h1 class="rg-adm-head__title">Case trail &middot; {{ application.reference_label }}</h1>
-                <p class="rg-adm-head__lead">Everything recorded for this case: who acted, and when. {{ application.get_branch_display }} &middot; {{ application.get_level_display }} &middot; {{ application.get_status_display }}.</p>
+                <h1 class="rg-adm-head__title">History of {{ application.reference_label }}</h1>
+                <p class="rg-adm-head__lead">Everything recorded for this application: who acted, and when. {{ application.get_branch_display }} &middot; {{ application.get_level_display }} &middot; {{ application.get_status_display }}.</p>
             {% else %}
                 <h1 class="rg-adm-head__title">Audit Log</h1>
                 <p class="rg-adm-head__lead">Everything the system recorded: who did what, and when.</p>
@@ -67,7 +67,7 @@
             <div class="rg-adm-toolbar__search" role="search">
                 <label class="visually-hidden" for="audit-q">Search the log</label>
                 <input id="audit-q" class="form-control" type="search" name="q" value="{{ search_query }}"
-                       placeholder="Case number, name, username or words" autocomplete="off">
+                       placeholder="Application number, name, username or words" autocomplete="off">
                 <button type="submit" class="btn btn-outline-secondary">Search</button>
             </div>
             <span class="rg-adm-toolbar__count" data-count-line>
@@ -130,7 +130,7 @@
                         <th scope="col" class="rg-adm-log__time">Time</th>
                         <th scope="col" class="rg-adm-log__who">Who</th>
                         <th scope="col">What happened</th>
-                        <th scope="col" class="rg-adm-log__case">Case</th>
+                        <th scope="col" class="rg-adm-log__case">Application No.</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -168,7 +168,7 @@
                                     {% endif %}
                                 {% endwith %}
                             </td>
-                            <td class="rg-adm-num">{% if log.case_reference %}{% if review_scope != "application" and log.application_id %}<a href="{% url 'application-audit-log' log.application_id %}" title="Everything recorded for this case" data-case-trail-link>{{ log.case_reference }}</a>{% else %}{{ log.case_reference }}{% endif %}{% else %}<span class="rg-adm-muted">&mdash;</span>{% endif %}</td>
+                            <td class="rg-adm-num">{% if log.case_reference %}{% if review_scope != "application" and log.application_id %}<a href="{% url 'application-audit-log' log.application_id %}" title="Everything recorded for this application" data-case-trail-link>{{ log.application_no }}</a>{% else %}{{ log.application_no }}{% endif %}{% else %}<span class="rg-adm-muted">&mdash;</span>{% endif %}</td>
                         </tr>
                     {% empty %}
                         <tr><td colspan="4" class="rg-adm-muted">No entries match. {% if review_scope != "application" %}<a href="{% url 'audit-log-list' %}">Show everything</a>{% endif %}</td></tr>

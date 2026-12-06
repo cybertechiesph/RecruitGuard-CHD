@@ -2,7 +2,7 @@
 {% if completion_record.is_voided %}
 <div class="alert alert-warning" role="status">
     <strong>No longer applies: the selection was taken back.</strong>
-    This completion record no longer supports case closure.
+    This completion record no longer supports application closure.
     {% if completion_record.void_reason %}{{ completion_record.void_reason }}{% endif %}
 </div>
 {% endif %}
@@ -15,7 +15,7 @@
             <div class="rg-cmp-closed-banner rg-cmp-closed-banner--selected">
                 <div class="rg-cmp-closed-banner__body">
                     <p class="rg-cmp-closed-banner__title">
-                        Case closed &mdash; selected from the CAR
+                        Application closed &mdash; selected from the CAR
                     </p>
                     <p class="rg-cmp-closed-banner__meta">
                         {% if recruitment_case.closed_at %}
@@ -38,7 +38,7 @@
             <div class="rg-cmp-closed-banner rg-cmp-closed-banner--not-selected">
                 <div class="rg-cmp-closed-banner__body">
                     <p class="rg-cmp-closed-banner__title">
-                        Case closed &mdash; not selected from the CAR
+                        Application closed &mdash; not selected from the CAR
                     </p>
                     <p class="rg-cmp-closed-banner__meta">
                         {% if recruitment_case.closed_at %}
@@ -57,7 +57,7 @@
             <div class="rg-cmp-closed-banner rg-cmp-closed-banner--selected">
                 <div class="rg-cmp-closed-banner__body">
                     <p class="rg-cmp-closed-banner__title">
-                        Case closed &mdash; selected
+                        Application closed &mdash; selected
                     </p>
                     <p class="rg-cmp-closed-banner__meta">
                         {% if recruitment_case.closed_at %}
@@ -80,7 +80,7 @@
             <div class="rg-cmp-closed-banner rg-cmp-closed-banner--not-selected">
                 <div class="rg-cmp-closed-banner__body">
                     <p class="rg-cmp-closed-banner__title">
-                        Case closed &mdash; not selected
+                        Application closed &mdash; not selected
                     </p>
                     <p class="rg-cmp-closed-banner__meta">
                         {% if recruitment_case.closed_at %}
@@ -104,7 +104,7 @@
         <div class="rg-cmp-closed-banner rg-cmp-closed-banner--neutral">
             <div class="rg-cmp-closed-banner__body">
                 <p class="rg-cmp-closed-banner__title">
-                    Case closed
+                    Application closed
                 </p>
                 <p class="rg-cmp-closed-banner__meta">
                     {% if recruitment_case.closed_at %}
@@ -126,8 +126,8 @@
                 Completion tracking in progress
             </p>
             <p class="rg-cmp-closed-banner__meta">
-                Tracking has begun. The case remains open until all requirements are resolved
-                and the case is formally closed.
+                Tracking has begun. The application remains open until all requirements are resolved
+                and the application is formally closed.
             </p>
         </div>
     </div>
@@ -391,13 +391,13 @@
             </div>
         {% endif %}
         <div class="rg-cmp-archive-meta__item">
-            <span class="rg-cmp-archive-meta__label">Case step</span>
+            <span class="rg-cmp-archive-meta__label">Application step</span>
             <span class="rg-cmp-archive-meta__value">
                 {{ recruitment_case.get_current_stage_display }}
             </span>
         </div>
         <div class="rg-cmp-archive-meta__item">
-            <span class="rg-cmp-archive-meta__label">Case status</span>
+            <span class="rg-cmp-archive-meta__label">Application status</span>
             <span class="rg-cmp-archive-meta__value">
                 {{ recruitment_case.get_case_status_display }}
             </span>
@@ -428,9 +428,9 @@
     <div class="rg-icard">
         <div class="rg-icard__header">
             <div>
-                <h3 class="rg-icard__title">Case timeline</h3>
+                <h3 class="rg-icard__title">Application timeline</h3>
                 <p class="rg-icard__subtitle">
-                    Key case events recorded throughout this recruitment case.
+                    Key application events recorded throughout this application.
                 </p>
             </div>
             {% if audit_log_url %}
@@ -479,7 +479,7 @@
     <div class="rg-dec-handoff">
         <div>
             <strong>Audit Log.</strong>
-            Everything done on this case is kept and can be looked up.
+            Everything done on this application is kept and can be looked up.
             <a href="{{ audit_log_url }}" class="ms-1">
                 View full audit log            </a>
         </div>
@@ -499,8 +499,8 @@
             </span>
         </div>
         <div class="rg-cmp-reopen-zone__body">
-            Reopening a closed recruitment case is an exceptional, controlled action.
-            The case will be restored to its finalized step
+            Reopening a closed application is an exceptional, controlled action.
+            The application will be restored to its finalized step
             {% if recruitment_case and recruitment_case.locked_stage %}
                 (<strong>{{ recruitment_case.locked_stage|title }}</strong>)
             {% endif %}
@@ -512,7 +512,7 @@
                 class="btn btn-sm btn-outline-danger"
                 data-bs-toggle="modal"
                 data-bs-target="#reopenConfirmModal">
-            Reopen this case&hellip;
+            Reopen this application&hellip;
         </button>
     </div>
 
@@ -525,7 +525,7 @@
                      style="background:#991b1b;border-bottom:none;padding:1rem 1.25rem;">
                     <h5 class="modal-title" id="reopenConfirmModalLabel"
                         style="font-size:0.9375rem;font-weight:700;color:#fff;margin:0;">
-                                                Reopen this closed case
+                                                Reopen this closed application
                     </h5>
                     <button type="button" class="btn-close btn-close-white"
                             data-bs-dismiss="modal" aria-label="Close"></button>
@@ -541,7 +541,7 @@
                                     border-radius:0.35rem;padding:0.65rem 0.75rem;
                                     font-size:0.8rem;color:#991b1b;">
                                             <strong>This action is recorded.</strong>
-                            The reopen event will be permanently recorded against this case.
+                            The reopen event will be permanently recorded against this application.
                             Only continue if you have a documented administrative or legal reason.
                         </div>
                         <div class="mb-3">
@@ -556,7 +556,7 @@
                                 id="{{ reopen_form.reason.id_for_label }}"
                                 class="form-control{% if reopen_form.reason.errors %} is-invalid{% endif %}"
                                 rows="4"
-                                placeholder="Write the administrative or legal reason for reopening this closed case."
+                                placeholder="Write the administrative or legal reason for reopening this closed application."
                                 style="font-size:0.8125rem;"
                             ></textarea>
                             {% if reopen_form.reason.errors %}
@@ -576,7 +576,7 @@
                         <button type="submit"
                                 class="btn btn-sm btn-danger"
                                 id="reopen-confirm-btn">
-                                                        Reopen the case
+                                                        Reopen the application
                         </button>
                     </div>
                 </form>
@@ -592,8 +592,8 @@
         <div class="rg-dec-handoff">
             <div>
                 <strong>Read-only archive.</strong>
-                Every record of this case is kept unchanged.
-                Everything done on this case is in the
+                Every record of this application is kept unchanged.
+                Everything done on this application is in the
                 <a href="{{ audit_log_url }}">full audit log</a>.
             </div>
         </div>

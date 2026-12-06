@@ -34,7 +34,7 @@
                     <p class="rg-hub-item__meta">
                         {% if row.submitted %}
                             {% blocktranslate trimmed with case=row.application.case_number_short date=row.application.submitted_at|date:"M j, Y" %}
-                            Case No. {{ case }} &middot; Submitted {{ date }}
+                            Application No. {{ case }} &middot; Submitted {{ date }}
                             {% endblocktranslate %}
                         {% elif row.can_continue and row.application.position.closing_date %}
                             {% blocktranslate trimmed with date=row.application.position.closing_date|date:"M j, Y" %}

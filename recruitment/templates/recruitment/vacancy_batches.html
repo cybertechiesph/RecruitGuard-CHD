@@ -13,7 +13,7 @@
     <div>
         <h1 class="rg-page-title">Vacancy Batches</h1>
         <p class="rg-page-copy">
-            Your cases, grouped by vacancy. Open a vacancy to see its applicants.
+            Your applications, grouped by vacancy. Open a vacancy to see its applicants.
         </p>
     </div>
     <div class="rg-page-actions">
@@ -98,7 +98,7 @@
 
 {% if not vacancies %}
     {% if results_waiting %}
-        <p class="rg-imeta">No other cases need your action right now.</p>
+        <p class="rg-imeta">No other applications need your action right now.</p>
     {% else %}
     <div class="rg-icard">
         {% include "internal_includes/state_empty.html" with title="You're all caught up" copy="No vacancy batches need your action right now. New assignments will appear here grouped by vacancy." %}
@@ -107,7 +107,7 @@
 {% else %}
     <p class="rg-queue-count" aria-live="polite">
         <strong>{{ vacancies|length }}</strong> vacanc{{ vacancies|length|pluralize:"y,ies" }}
-        &middot; <strong>{{ total_applications }}</strong> case{{ total_applications|pluralize }}
+        &middot; <strong>{{ total_applications }}</strong> application{{ total_applications|pluralize }}
         awaiting your action.
     </p>
     <div class="rg-itbl rg-itbl--sticky">
@@ -148,12 +148,12 @@
                             </td>
                             <td>
                                 {% if vacancy.following %}
-                                    <span class="rg-pill rg-pill--neutral rg-pill--sm" title="Others hold these cases; you can follow them read-only.">
-                                        Following &middot; {{ vacancy.count }} case{{ vacancy.count|pluralize }}
+                                    <span class="rg-pill rg-pill--neutral rg-pill--sm" title="Others hold these applications; you can follow them read-only.">
+                                        Following &middot; {{ vacancy.count }} application{{ vacancy.count|pluralize }}
                                     </span>
                                 {% else %}
                                     <span class="fw-semibold">
-                                        {{ vacancy.count }} case{{ vacancy.count|pluralize }}
+                                        {{ vacancy.count }} application{{ vacancy.count|pluralize }}
                                     </span>
                                 {% endif %}
                             </td>

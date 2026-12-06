@@ -5,6 +5,7 @@ crash, no dead page, no refusal, and no bounce back to where it started.
 
 import collections
 import re
+from html import unescape
 from datetime import timedelta
 from urllib.parse import urljoin, urlsplit
 
@@ -207,6 +208,23 @@ def links_on(html, base):
     return found
 
 
+# December 2026: the office reads "application", never "case" (and never the stored CASE-
+# prefix of the number). These are the only phrases where the word may stay.
+CASE_WORD = re.compile(r"\bcases?\b|CASE-", re.I)
+CASE_PHRASES_KEPT = re.compile(r"\bin case\b|\b(?:administrative or )?criminal cases?\b", re.I)
+
+
+def says_case(html):
+    """The first place a page shows its reader the word "case", or ""."""
+    body = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", " ", html, flags=re.S | re.I)
+    shown = " ".join(re.findall(r'\b(?:title|placeholder|aria-label|alt)="([^"]*)"', body))
+    shown = CASE_PHRASES_KEPT.sub(" ", unescape(shown + " " + re.sub(r"<[^>]*>", " ", body)))
+    match = CASE_WORD.search(shown)
+    if match is None:
+        return ""
+    return " ".join(shown[max(0, match.start() - 50) : match.end() + 50].split())
+
+
 def crawl(client, starts):
     """Every problem found walking from `starts`, as (kind, url, the page that linked it)."""
     problems, seen = [], set()
@@ -239,7 +257,11 @@ def crawl(client, starts):
             else:
                 queue.append((target, path))
         elif status == 200 and "text/html" in response.get("Content-Type", ""):
-            for link in links_on(response.content.decode("utf-8", "replace"), path):
+            page = response.content.decode("utf-8", "replace")
+            found = says_case(page)
+            if found:
+                problems.append((f'says "case": {found}', path, source))
+            for link in links_on(page, path):
                 if link not in seen:
                     queue.append((link, path))
     return problems, seen

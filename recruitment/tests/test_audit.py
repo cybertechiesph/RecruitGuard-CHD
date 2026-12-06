@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from ..models import (
     AUDIT_ACTION_CATEGORIES,
+    audit_action_label,
     AuditLog,
     EvidenceVaultItem,
     NotificationLog,
@@ -159,7 +160,7 @@ class AuditLoggingTraceabilityTests(BaseRecruitmentTestCase):
         self.assertTrue(
             all(log.action in security_actions for log in security_logs)
         )
-        case_logs = get_all_audit_logs(category="case")
+        case_logs = get_all_audit_logs(category="application")
         self.assertTrue(case_logs.filter(action=AuditLog.Action.APPLICATION_SUBMITTED).exists())
         self.assertFalse(case_logs.filter(action=AuditLog.Action.APPLICATION_OTP_SENT).exists())
 
@@ -185,7 +186,7 @@ class AuditLoggingTraceabilityTests(BaseRecruitmentTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, '<select name="action"')
         # Round F2: categories are chips in the toolbar.
-        self.assertContains(response, 'data-category-chip="case"')
+        self.assertContains(response, 'data-category-chip="application"')
         self.assertContains(response, 'data-category-chip="security"')
 
     def test_audit_exports_are_logged_and_filtered(self):
@@ -193,17 +194,21 @@ class AuditLoggingTraceabilityTests(BaseRecruitmentTestCase):
         client = Client()
         self.force_login_with_mfa(client, self.sysadmin)
 
-        response = client.get(reverse("audit-log-export-csv"), {"category": "case"})
+        response = client.get(reverse("audit-log-export-csv"), {"category": "application"})
         self.assertEqual(response.status_code, 200)
         self.assertIn("text/csv", response["Content-Type"])
         body = response.content.decode("utf-8")
-        self.assertIn("application_submitted", body)
-        self.assertNotIn("internal_login", body.replace("internal_login_failed", ""))
+        # The file names each action the way the page does, never by its saved code.
+        self.assertIn(audit_action_label(AuditLog.Action.APPLICATION_SUBMITTED), body)
+        self.assertIn(",Application activity,", body)
+        self.assertNotIn(audit_action_label(AuditLog.Action.INTERNAL_LOGIN), body)
+        self.assertNotIn("application_submitted", body)
+        self.assertNotIn(",case,", body)
 
-        report = client.get(reverse("audit-log-report"), {"category": "case"})
+        report = client.get(reverse("audit-log-report"), {"category": "application"})
         self.assertEqual(report.status_code, 200)
         self.assertContains(report, "Recruitment Audit Report")
-        self.assertContains(report, "Case activity")
+        self.assertContains(report, "Application activity")
 
         self.assertEqual(
             AuditLog.objects.filter(
@@ -293,7 +298,7 @@ class AuditLoggingTraceabilityTests(BaseRecruitmentTestCase):
         response = client.get(reverse("application-audit-log", kwargs={"pk": application.pk}))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Case trail")
+        self.assertContains(response, "History of Application No.")
         log = AuditLog.objects.filter(
             application=application,
             actor=self.sysadmin,
@@ -516,10 +521,11 @@ class AuditLogRoundF2Tests(BaseRecruitmentTestCase):
 
     def test_exports_follow_the_same_filter_as_the_screen(self):
         body = self.client.get(reverse("audit-log-export-csv")).content.decode("utf-8")
-        self.assertIn("internal_login_failed", body)
-        self.assertNotIn(",internal_login,", body)
+        signed_in = f",{audit_action_label(AuditLog.Action.INTERNAL_LOGIN)},"
+        self.assertIn(audit_action_label(AuditLog.Action.INTERNAL_LOGIN_FAILED), body)
+        self.assertNotIn(signed_in, body)
         shown = self.client.get(reverse("audit-log-export-csv"), {"signins": "show"}).content.decode("utf-8")
-        self.assertIn(",internal_login,", shown)
+        self.assertIn(signed_in, shown)
         report = self.client.get(reverse("audit-log-report"))
         self.assertContains(report, "routine sign-ins hidden")
 
@@ -550,7 +556,7 @@ class AuditLogRoundF2Tests(BaseRecruitmentTestCase):
         html = response.content.decode()
         self.assertIn('class="rg-adm-chip is-active" href="?category=security&amp;date_from=', html)
         self.assertIn(f"date_from={today}", html)
-        self.assertIn('data-category-chip="case"', html)
+        self.assertIn('data-category-chip="application"', html)
 
     def test_case_trail_uses_the_new_page_without_exports_or_archives(self):
         application = self.make_application(self.level1_position)
@@ -558,7 +564,7 @@ class AuditLogRoundF2Tests(BaseRecruitmentTestCase):
         submit_application(application, self.applicant)
         response = self.client.get(reverse("application-audit-log", kwargs={"pk": application.pk}))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Case trail")
+        self.assertContains(response, "History of Application No.")
         self.assertNotContains(response, "data-archives")
         self.assertNotContains(response, "data-export-csv")
 
@@ -742,7 +748,7 @@ class AdminAreaRoundF4Tests(BaseRecruitmentTestCase):
         self.verify_application_for_submission(application)
         submit_application(application, self.applicant)
         application.refresh_from_db()
-        response = self.admin.get(reverse("audit-log-list"), {"category": "case"})
+        response = self.admin.get(reverse("audit-log-list"), {"category": "application"})
         trail = reverse("application-audit-log", kwargs={"pk": application.pk})
         self.assertContains(response, f'href="{trail}"')
         case_page = self.admin.get(trail)

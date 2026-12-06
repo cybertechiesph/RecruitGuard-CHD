@@ -130,7 +130,7 @@ class CaseClosureView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View):
                     str(exc),
                 )
             else:
-                messages.success(request, "Case closed after completion.")
+                messages.success(request, "Application closed after completion.")
         else:
             return self._render_with_bound_form(
                 request,

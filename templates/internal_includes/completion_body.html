@@ -2,7 +2,7 @@
 {% if completion_record.is_voided %}
 <div class="alert alert-warning" role="status">
     <strong>No longer applies: the selection was taken back.</strong>
-    This completion record no longer supports case closure.
+    This completion record no longer supports application closure.
     {% if completion_record.void_reason %}{{ completion_record.void_reason }}{% endif %}
 </div>
 {% endif %}
@@ -37,7 +37,7 @@ Bootstrap Icons CSS).
             {% if latest_final_selection.decided_by %} by <strong>{{ latest_final_selection.decided_by }}</strong>{% endif %}.
             This step tracks
             {% if completion_record %}{{ completion_record.completion_label|lower }}{% else %}appointment{% endif %}
-            completion and formally closes the selected case.
+            completion and formally closes the selected application.
         </div>
     </div>
 {% elif latest_final_decision %}
@@ -58,7 +58,7 @@ Bootstrap Icons CSS).
             {% if latest_final_decision.decided_by %} by <strong>{{ latest_final_decision.decided_by }}</strong>{% endif %}.
             This step tracks
             {% if completion_record %}{{ completion_record.completion_label|lower }}{% else %}appointment / contract{% endif %}
-            completion and formally closes the case.
+            completion and formally closes the application.
         </div>
     </div>
 {% endif %}
@@ -96,7 +96,7 @@ Bootstrap Icons CSS).
                     Record the
                     {% if completion_record %}{{ completion_record.completion_label|lower }}{% else %}appointment / contract{% endif %}
                     reference, effective date, deadline, and announcement details.
-                    Save at any time. The case can only be closed once the reference, date, and every requirement are resolved.
+                    Save at any time. The application can only be closed once the reference, date, and every requirement are resolved.
                 </p>
             </div>
         </div>
@@ -362,7 +362,7 @@ Bootstrap Icons CSS).
             </svg>
         </div>
         <div>
-            <strong>The case can't be closed yet.</strong>
+            <strong>The application can't be closed yet.</strong>
             {{ completion_record.closure_blockers|join:" " }}
         </div>
     </div>
@@ -376,9 +376,9 @@ Bootstrap Icons CSS).
     <div class="rg-icard">
         <div class="rg-icard__header">
             <div>
-                <h3 class="rg-icard__title">Step 2 &mdash; Close and archive the case</h3>
+                <h3 class="rg-icard__title">Step 2 &mdash; Close and archive the application</h3>
                 <p class="rg-icard__subtitle">
-                    Every requirement is resolved. Use <strong>Close and archive the case</strong> below:
+                    Every requirement is resolved. Use <strong>Close and archive the application</strong> below:
                     you add the closure notes and confirm in one step. <strong>This can't be undone.</strong>
                 </p>
             </div>
@@ -408,7 +408,7 @@ Bootstrap Icons CSS).
         </button>
         {% if closure_form %}
         <button type="button" id="cmp-finalize-btn" class="btn-rg-finalize">
-            Close and archive the case
+            Close and archive the application
         </button>
         {% endif %}
     </div>
@@ -422,12 +422,12 @@ Bootstrap Icons CSS).
         <div class="modal-content" style="border-radius:0.6rem; overflow:hidden;">
             <div class="modal-header" style="background:var(--rg-primary); border-bottom:none; padding:1rem 1.25rem;">
                 <h5 class="modal-title" id="closureConfirmModalLabel" style="font-size:0.95rem; font-weight:700; color:#fff; margin:0;">
-                    Close and archive this case?
+                    Close and archive this application?
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" style="padding:1.25rem; font-size:0.83rem; color:#374151; line-height:1.6;">
-                <p class="mb-3">You're about to permanently close and archive the recruitment case for:</p>
+                <p class="mb-3">You're about to permanently close and archive the application for:</p>
                 <ul class="rg-dec-confirm-list">
                     <li><strong>Applicant:</strong>
                         {% if latest_final_selection %}
@@ -454,7 +454,7 @@ Bootstrap Icons CSS).
                         rows="3"
                         placeholder="e.g. Oath taken and all requirements received; appointment completed.">{{ closure_form.closure_notes.value|default:"" }}</textarea>
                     <div class="form-text">Kept permanently with the closure record and the audit log.</div>
-                    <div class="invalid-feedback" id="closure-notes-error">Add closure notes before you close the case.</div>
+                    <div class="invalid-feedback" id="closure-notes-error">Add closure notes before you close the application.</div>
                     {% for error in closure_form.closure_notes.errors %}
                         <div class="invalid-feedback d-block" data-closure-server-error>{{ error }}</div>
                     {% endfor %}
@@ -467,7 +467,7 @@ Bootstrap Icons CSS).
                     </svg>
                     <span>
                         <strong>This is permanent and can't be undone.</strong>
-                        The case will be marked closed and every record preserved as a final archive. The closure is recorded.
+                        The application will be marked closed and every record preserved as a final archive. The closure is recorded.
                     </span>
                 </div>
             </div>

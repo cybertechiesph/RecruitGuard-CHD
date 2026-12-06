@@ -34,15 +34,15 @@ from . import (
 
 
 PENDING_RESUBMISSION_HANDOFF_MESSAGE = (
-    "This case is waiting for the applicant's resubmission. Wait for it, or remove the "
-    "applicant from the batch, before sending the case."
+    "This application is waiting for the applicant's resubmission. Wait for it, or remove the "
+    "applicant from the batch, before sending the application."
 )
 COMPLETION_HANDOFF_MESSAGE = (
-    "Completion is handled by the case's designated office and cannot be sent between "
+    "Completion is handled by the application's designated office and cannot be sent between "
     "offices."
 )
 ERASED_CASE_MESSAGE = (
-    "This case's personal details were erased after the keeping period ended, so it can't be "
+    "This application's personal details were erased after the keeping period ended, so it can't be "
     "changed any more."
 )
 WORKFLOW_SECTION_LABELS = workflow_map.SECTION_LABELS
@@ -177,7 +177,7 @@ def hand_off_vacancy_batch(posting, actor, remarks):
         raise ValueError(action_permissions.TAKEN_AWAY_MESSAGE)
     held = _batch_cases_held_by(posting, actor)
     if not held:
-        raise ValueError("You hold no cases in this vacancy's batch right now.")
+        raise ValueError("You hold no applications in this vacancy's batch right now.")
     waiting = [
         application.reference_label
         for application in held
@@ -209,7 +209,7 @@ def recall_vacancy_batch(posting, actor, remarks):
         raise ValueError(action_permissions.TAKEN_AWAY_MESSAGE)
     loaned = list(get_loaned_out_applications(actor).filter(position=posting))
     if not loaned:
-        raise ValueError("No cases of this vacancy are on loan from you.")
+        raise ValueError("No applications of this vacancy are on loan from you.")
     list(
         RecruitmentCase.objects.select_for_update()
         .filter(application__in=loaned)
@@ -301,10 +301,10 @@ def _case_handoff_description(actor_role, target_role, application):
         and target_role == RecruitmentUser.Role.SECRETARIAT
         and application.level == PositionPosting.Level.LEVEL_2
     ):
-        return "Level 2 case sent to Secretariat by HRM Chief."
+        return "Level 2 application sent to Secretariat by HRM Chief."
     if target_role == RecruitmentUser.Role.SECRETARIAT:
-        return "Case sent to Secretariat."
-    return "Case sent to HRM Chief."
+        return "Application sent to Secretariat."
+    return "Application sent to HRM Chief."
 
 
 @transaction.atomic
@@ -313,20 +313,20 @@ def route_case_between_secretariat_and_hrm_chief(application, actor, target_role
         RecruitmentUser.Role.SECRETARIAT,
         RecruitmentUser.Role.HRM_CHIEF,
     }:
-        raise ValueError("Cases can only be sent between Secretariat and HRM Chief.")
+        raise ValueError("Applications can only be sent between Secretariat and HRM Chief.")
     if actor.role == target_role:
         raise ValueError("Select the other office.")
     if not _is_secretariat_hrm_handoff_role(actor.role):
-        raise ValueError("Only Secretariat and HRM Chief can send cases to each other.")
+        raise ValueError("Only Secretariat and HRM Chief can send applications to each other.")
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before it can be sent.")
+        raise ValueError("The application must be submitted before it can be sent.")
     case = application.case
     if case.current_stage == RecruitmentCase.Stage.COMPLETION:
         raise ValueError(COMPLETION_HANDOFF_MESSAGE)
     if case.is_stage_locked or case.current_stage == RecruitmentCase.Stage.CLOSED:
-        raise ValueError("Final or closed cases cannot be sent.")
+        raise ValueError("Final or closed applications cannot be sent.")
     if application.current_handler_role != actor.role or case.current_handler_role != actor.role:
-        raise ValueError("Only the assigned office can send this case.")
+        raise ValueError("Only the assigned office can send this application.")
     if case.case_status == RecruitmentCase.CaseStatus.AWAITING_RESUBMISSION:
         raise ValueError(PENDING_RESUBMISSION_HANDOFF_MESSAGE)
     if not access.user_can_process_application(actor, application):
@@ -335,9 +335,9 @@ def route_case_between_secretariat_and_hrm_chief(application, actor, target_role
             and application.level == PositionPosting.Level.LEVEL_2
         ):
             raise ValueError(
-                "Secretariat can handle a Level 2 case only after HRM Chief sends it to Secretariat."
+                "Secretariat can handle a Level 2 application only after HRM Chief sends it to Secretariat."
             )
-        raise ValueError("This case cannot be sent at the current step.")
+        raise ValueError("This application cannot be sent at the current step.")
 
     active_override = application.active_secretariat_override
     override = None
@@ -354,10 +354,10 @@ def route_case_between_secretariat_and_hrm_chief(application, actor, target_role
 
     if application.level == PositionPosting.Level.LEVEL_2 and target_role == RecruitmentUser.Role.SECRETARIAT:
         if actor.role != RecruitmentUser.Role.HRM_CHIEF:
-            raise ValueError("Only HRM Chief can send a Level 2 case to Secretariat.")
+            raise ValueError("Only HRM Chief can send a Level 2 application to Secretariat.")
         if case.current_stage != RecruitmentCase.Stage.HRM_CHIEF_REVIEW:
             raise ValueError(
-                "A Level 2 case can be sent to Secretariat only while it is assigned to HRM Chief review."
+                "A Level 2 application can be sent to Secretariat only while it is assigned to HRM Chief review."
             )
         application.overrides.filter(is_active=True).update(
             is_active=False,
@@ -371,7 +371,7 @@ def route_case_between_secretariat_and_hrm_chief(application, actor, target_role
         )
     elif is_level2_return_to_hrm_chief:
         if not active_override:
-            raise ValueError("This Level 2 case can return to HRM Chief only after HRM Chief first sent it to Secretariat.")
+            raise ValueError("This Level 2 application can return to HRM Chief only after HRM Chief first sent it to Secretariat.")
 
     previous_role = application.current_handler_role
     previous_status = application.status
@@ -398,7 +398,7 @@ def route_case_between_secretariat_and_hrm_chief(application, actor, target_role
             application=application,
             actor=actor,
             action=AuditLog.Action.OVERRIDE_GRANTED,
-            description="The HRM Chief sent this Level 2 case to the Secretariat.",
+            description="The HRM Chief sent this Level 2 application to the Secretariat.",
             metadata={
                 "override_id": override.id,
                 "reason": remarks,
@@ -412,7 +412,7 @@ def route_case_between_secretariat_and_hrm_chief(application, actor, target_role
             application=application,
             actor=actor,
             action=AuditLog.Action.OVERRIDE_USED,
-            description="The Secretariat sent this Level 2 case back to the HRM Chief.",
+            description="The Secretariat sent this Level 2 application back to the HRM Chief.",
             metadata={"override_id": active_override.id},
         )
 
@@ -517,7 +517,7 @@ def _auto_route_application(application, actor, *, next_role, next_status, descr
         _consume_active_secretariat_handoff(
             application,
             actor,
-            "Special authorization ended when the case moved on.",
+            "Special authorization ended when the application moved on.",
         )
     return True
 
@@ -534,7 +534,7 @@ def _auto_advance_after_exam_finalized(application, actor, review_stage):
                 next_role=RecruitmentUser.Role.HRM_CHIEF,
                 next_status=RecruitmentApplication.Status.HRM_CHIEF_REVIEW,
                 description="Exam finalized by the Secretariat. Sent back to the HRM Chief.",
-                remarks="Exam finalized by the Secretariat. The HRM Chief has the case next.",
+                remarks="Exam finalized by the Secretariat. The HRM Chief has the application next.",
             )
             if not returned_to_hrm_chief:
                 return False
@@ -556,7 +556,7 @@ def _auto_advance_after_exam_finalized(application, actor, review_stage):
             next_role=RecruitmentUser.Role.HRMPSB_MEMBER,
             next_status=RecruitmentApplication.Status.HRMPSB_REVIEW,
             description="Exam finalized. Sent to the HRMPSB.",
-            remarks="Exam finalized. The HRMPSB has the case next.",
+            remarks="Exam finalized. The HRMPSB has the application next.",
         )
     if application.branch == PositionPosting.Branch.COS:
         if review_stage == RecruitmentCase.Stage.SECRETARIAT_REVIEW:
@@ -566,7 +566,7 @@ def _auto_advance_after_exam_finalized(application, actor, review_stage):
                 next_role=RecruitmentUser.Role.HRM_CHIEF,
                 next_status=RecruitmentApplication.Status.HRM_CHIEF_REVIEW,
                 description="Exam finalized. Sent to the HRM Chief.",
-                remarks="Exam finalized. The HRM Chief has the case next.",
+                remarks="Exam finalized. The HRM Chief has the application next.",
             )
         if (
             review_stage == RecruitmentCase.Stage.HRM_CHIEF_REVIEW
@@ -578,7 +578,7 @@ def _auto_advance_after_exam_finalized(application, actor, review_stage):
                 next_role=RecruitmentUser.Role.HRM_CHIEF,
                 next_status=RecruitmentApplication.Status.HRM_CHIEF_REVIEW,
                 description="Exam finalized by the Secretariat. Sent back to the HRM Chief.",
-                remarks="Exam finalized by the Secretariat. The HRM Chief has the case next.",
+                remarks="Exam finalized by the Secretariat. The HRM Chief has the application next.",
             )
     return False
 
@@ -606,7 +606,7 @@ def _auto_advance_after_car_finalized(report, actor):
             next_role=RecruitmentUser.Role.APPOINTING_AUTHORITY,
             next_status=RecruitmentApplication.Status.APPOINTING_AUTHORITY_REVIEW,
             description="Comparative Assessment Report finalized. Sent to the Appointing Authority.",
-            remarks=f"{common.CAR_LABEL} finalized. The Appointing Authority has the case next.",
+            remarks=f"{common.CAR_LABEL} finalized. The Appointing Authority has the application next.",
         )
         if routed:
             routed_applications.append(application)
@@ -723,7 +723,7 @@ def _case_timeline_metadata(case):
 def _ensure_case_stage_alignment(application, case):
     expected_stage = _review_stage_from_application_status(application.status)
     if expected_stage and case.current_stage != expected_stage:
-        raise ValueError("The recruitment case is out of sync with the application workflow state.")
+        raise ValueError("This application's step and its processing record do not match.")
 
 
 def _transition_case_stage(case, new_stage, *, force=False):
@@ -937,7 +937,7 @@ def transition_case(
         case.locked_stage = previous_stage
         case.closed_at = timezone.now()
     else:
-        raise ValueError("Unsupported recruitment case transition target.")
+        raise ValueError("This application cannot move to that step.")
     if restart_stage_clock and case.current_stage == previous_stage:
         case.stage_entered_at = timezone.now()
 
@@ -1051,7 +1051,7 @@ def remove_applicant_from_batch(application, actor, reason):
     if case.case_status != RecruitmentCase.CaseStatus.AWAITING_RESUBMISSION:
         raise ValueError("Only an applicant awaiting resubmission can be removed from the batch.")
     if not access.user_can_process_application(actor, application):
-        raise ValueError("This case is not currently assigned to you.")
+        raise ValueError("This application is not currently assigned to you.")
     if action_permissions.taken_away(actor, "screen_applications"):
         raise ValueError(action_permissions.TAKEN_AWAY_MESSAGE)
 
@@ -1092,18 +1092,18 @@ def remove_applicant_from_batch(application, actor, reason):
 def process_workflow_action(application, actor, action, remarks):
     effective_role = access.get_effective_role_for_action(actor, application)
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before saving the next step.")
+        raise ValueError("The application must be submitted before saving the next step.")
     if application.case.is_stage_locked:
-        raise ValueError("This case is final and cannot be edited unless the HRM Chief reopens it.")
+        raise ValueError("This application is final and cannot be edited unless the HRM Chief reopens it.")
     if not access.user_can_process_application(actor, application):
         if (
             effective_role == RecruitmentUser.Role.SECRETARIAT
             and application.level == PositionPosting.Level.LEVEL_2
         ):
             raise ValueError(
-                "Secretariat can handle a Level 2 case only after HRM Chief sends it to Secretariat."
+                "Secretariat can handle a Level 2 application only after HRM Chief sends it to Secretariat."
             )
-        raise ValueError("This case is not currently assigned to you.")
+        raise ValueError("This application is not currently assigned to you.")
     # Client fix (December 2026): these are screening decisions, which the System
     # Administrator may take away from one account.
     if action in SCREENING_WORKFLOW_ACTIONS and action_permissions.taken_away(
@@ -1197,11 +1197,11 @@ def process_workflow_action(application, actor, action, remarks):
 @transaction.atomic
 def grant_secretariat_override(application, actor, reason):
     if actor.role != RecruitmentUser.Role.HRM_CHIEF:
-        raise ValueError("Only the HRM Chief can send a Level 2 case to Secretariat.")
+        raise ValueError("Only the HRM Chief can send a Level 2 application to Secretariat.")
     if application.level != PositionPosting.Level.LEVEL_2:
         raise ValueError("Special authorization is only required for Level 2 applications.")
     if not hasattr(application, "case"):
-        raise ValueError("A recruitment case must exist before special authorization can be recorded.")
+        raise ValueError("The application must be submitted before special authorization can be recorded.")
     case = application.case
     if (
         application.status != RecruitmentApplication.Status.HRM_CHIEF_REVIEW
@@ -1210,7 +1210,7 @@ def grant_secretariat_override(application, actor, reason):
         or case.current_handler_role != RecruitmentUser.Role.HRM_CHIEF
     ):
         raise ValueError(
-            "Special authorization is only available while the case is assigned to HRM Chief review."
+            "Special authorization is only available while the application is assigned to HRM Chief review."
         )
     route_case_between_secretariat_and_hrm_chief(
         application=application,

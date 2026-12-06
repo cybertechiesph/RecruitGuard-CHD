@@ -1594,7 +1594,7 @@ class DeliberationDecisionSupportTests(BaseRecruitmentTestCase):
 
         with self.assertRaisesMessage(
             ValueError,
-            "This case is not currently assigned to you for CAR preparation.",
+            "This application is not currently assigned to you for CAR preparation.",
         ):
             generate_comparative_assessment_report(
                 application=application,
@@ -1629,7 +1629,7 @@ class DeliberationDecisionSupportTests(BaseRecruitmentTestCase):
 
         with self.assertRaisesMessage(
             ValueError,
-            "This case is not currently assigned to you for CAR preparation.",
+            "This application is not currently assigned to you for CAR preparation.",
         ):
             generate_comparative_assessment_report(
                 application=application,
@@ -3549,7 +3549,7 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
 
         self.assertFalse(user_can_manage_deliberation(self.hrm_chief, application))
         with self.assertRaisesMessage(
-            ValueError, "Per-case deliberation records are no longer recorded."
+            ValueError, "Deliberation is no longer recorded one application at a time."
         ):
             save_deliberation_record(
                 application=application,

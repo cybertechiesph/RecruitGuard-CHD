@@ -12,7 +12,7 @@
 <div class="rg-page-header">
     <div>
         <h1 class="rg-page-title">Notifications</h1>
-        <p class="rg-page-copy">{% if user.role == "system_admin" %}Updates about accounts, access, and system activity.{% else %}Updates about cases and applications assigned to you.{% endif %}</p>
+        <p class="rg-page-copy">{% if user.role == "system_admin" %}Updates about accounts, access, and system activity.{% else %}Updates about the applications assigned to you.{% endif %}</p>
     </div>
     {% if has_unread %}
     <div class="rg-page-actions">
@@ -31,6 +31,7 @@
 
 <div class="rg-notif-page">
     {% if notifications %}
+    {% applicant_names_hidden as names_hidden %}
     <ul class="rg-notif-page__list" role="list">
         {% for notification in notifications %}
         <li class="rg-notif-page__item {% if not notification.read_at %}rg-notif-page__item--unread{% endif %}">
@@ -39,6 +40,7 @@
                 <button type="submit" class="rg-notif-page__row" aria-label="Open: {{ notification.title }}">
                     <span class="rg-notif-page__dot" aria-hidden="true"></span>
                     <span class="rg-notif-page__body">
+                        {% if notification.application %}{% application_subject notification.application request.user names_hidden as subject %}<span class="rg-notif-page__who">{{ subject }}</span>{% endif %}
                         <span class="rg-notif-page__title">{{ notification.title }}</span>
                         {% if notification.body %}
                         <span class="rg-notif-page__text">{{ notification.body }}</span>
@@ -58,7 +60,7 @@
             <path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
         </svg>
         <h2 class="rg-notif-page__empty-title">You&rsquo;re all caught up.</h2>
-        <p class="rg-notif-page__empty-text">{% if user.role == "system_admin" %}Locked accounts, failed sign-ins and account changes are on <a href="{% url 'dashboard' %}">Home</a> and in the <a href="{% url 'audit-log-list' %}">Audit Log</a>.{% else %}When something needs your attention &mdash; a case assignment, a returned application, or a scheduled interview &mdash; it will appear here.{% endif %}</p>
+        <p class="rg-notif-page__empty-text">{% if user.role == "system_admin" %}Locked accounts, failed sign-ins and account changes are on <a href="{% url 'dashboard' %}">Home</a> and in the <a href="{% url 'audit-log-list' %}">Audit Log</a>.{% else %}When something needs your attention &mdash; an application assignment, a returned application, or a scheduled interview &mdash; it will appear here.{% endif %}</p>
     </div>
     {% endif %}
 </div>

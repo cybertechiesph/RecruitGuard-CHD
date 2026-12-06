@@ -1,4 +1,4 @@
-{% load static %}
+{% load static recruitment_ui %}
 {% comment %}
 Topbar notifications bell. Renders an accessible button + dropdown panel.
 Toggling and unread-count polling are handled by recruitguard-notifications.js.
@@ -39,6 +39,7 @@ Toggling and unread-count polling are handled by recruitguard-notifications.js.
             {% endif %}
         </div>
 
+        {% applicant_names_hidden as names_hidden %}
         <ul class="rg-notif__list" role="list">
             {% for notification in notifications %}
             <li class="rg-notif__item {% if not notification.read_at %}rg-notif__item--unread{% endif %}">
@@ -47,6 +48,7 @@ Toggling and unread-count polling are handled by recruitguard-notifications.js.
                     <button type="submit" class="rg-notif__item-action" aria-label="Open: {{ notification.title }}">
                         <span class="rg-notif__item-dot" aria-hidden="true"></span>
                         <span class="rg-notif__item-body">
+                            {% if notification.application %}{% application_subject notification.application user names_hidden as subject %}<span class="rg-notif__item-who">{{ subject }}</span>{% endif %}
                             <span class="rg-notif__item-title">{{ notification.title }}</span>
                             {% if notification.body %}
                             <span class="rg-notif__item-text">{{ notification.body }}</span>
@@ -65,7 +67,7 @@ Toggling and unread-count polling are handled by recruitguard-notifications.js.
                     <path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
                 </svg>
                 <p class="rg-notif__empty-title">You&rsquo;re all caught up.</p>
-                <p class="rg-notif__empty-text">{% if user.role == "system_admin" %}New account and system updates will appear here.{% else %}New updates about your cases will appear here.{% endif %}</p>
+                <p class="rg-notif__empty-text">{% if user.role == "system_admin" %}New account and system updates will appear here.{% else %}New updates about your applications will appear here.{% endif %}</p>
             </li>
             {% endfor %}
         </ul>

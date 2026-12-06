@@ -245,9 +245,13 @@ def get_evidence_queryset_for_user(
             | Q(original_filename__icontains=search_query)
             | Q(sha256_digest__icontains=search_query)
             | Q(archive_tag__icontains=search_query)
-            | Q(application__reference_number__icontains=search_query)
+            | Q(application__reference_number__icontains=common.reference_search_term(search_query))
             | Q(application__position__title__icontains=search_query)
-            | Q(recruitment_case__application__reference_number__icontains=search_query)
+            | Q(
+                recruitment_case__application__reference_number__icontains=common.reference_search_term(
+                    search_query
+                )
+            )
             | Q(recruitment_case__application__position__title__icontains=search_query)
             | Q(recruitment_entry__job_code__icontains=search_query)
             | Q(recruitment_entry__title__icontains=search_query)
@@ -289,7 +293,7 @@ def _evidence_owner_filters(*, application=None, recruitment_case=None, recruitm
     owner_count = sum(bool(owner is not None) for owner in [application, recruitment_case, recruitment_entry])
     if owner_count != 1:
         raise ValueError(
-            "Evidence ownership must target exactly one scope: application, recruitment case, or vacancy."
+            "Evidence ownership must target exactly one scope: an application or a vacancy."
         )
     if application is not None:
         return {
@@ -427,7 +431,7 @@ def store_generated_evidence_item(
     document_key="",
 ):
     if artifact_scope == EvidenceVaultItem.OwnerScope.CASE and recruitment_case is None:
-        raise ValueError("Case-owned generated evidence must point to a recruitment case.")
+        raise ValueError("A file made for an application must point to that application.")
     if artifact_scope == EvidenceVaultItem.OwnerScope.ENTRY and recruitment_entry is None:
         raise ValueError("Vacancy-owned generated evidence must point to a vacancy.")
     owner_kwargs = _evidence_owner_filters(
@@ -443,7 +447,7 @@ def store_generated_evidence_item(
         owner_kwargs["artifact_scope"] == EvidenceVaultItem.OwnerScope.CASE
         and owner_kwargs["recruitment_case"].application_id != application.id
     ):
-        raise ValueError("Case-owned evidence must stay linked to the recruitment case of the same application.")
+        raise ValueError("A file saved to an application must stay linked to that application.")
     if (
         owner_kwargs["artifact_scope"] == EvidenceVaultItem.OwnerScope.ENTRY
         and owner_kwargs["recruitment_entry"].id != application.position_id
@@ -535,7 +539,7 @@ def upload_evidence_item(
     if not permission_checked and not user_can_upload_evidence(actor, application):
         raise ValueError("You cannot upload files for this application.")
     if artifact_scope == EvidenceVaultItem.OwnerScope.CASE and not hasattr(application, "case"):
-        raise ValueError("A case must exist before case files can be uploaded.")
+        raise ValueError("The application must be submitted before application files can be uploaded.")
     validated_upload = validate_applicant_document_upload(uploaded_file)
     raw_bytes = validated_upload.raw_bytes
     content_type = validated_upload.canonical_content_type
@@ -725,9 +729,9 @@ def _build_application_pdf(application, *, actor=None, generated_at=None):
         else "Closed"
     )
     lines = [
-        f"Reference: {application.reference_number}",
+        f"Application No.: {application.case_number_short}",
         f"Application ID: {application.id}",
-        f"Recruitment Case ID: {case.id if case else 'Not created'}",
+        f"Processing Record ID: {case.id if case else 'Not created'}",
         f"Exported At: {generated_at:%Y-%m-%d %H:%M}",
         f"Exported By: {actor_label} ({actor_role})",
         f"Applicant: {application.applicant_display_name}",
@@ -737,7 +741,7 @@ def _build_application_pdf(application, *, actor=None, generated_at=None):
         f"Application Status: {application.get_status_display()}",
         f"Assigned To: {assigned_role}",
         f"Current Step: {case.get_current_stage_display() if case else 'Not created'}",
-        f"Case Status: {case.get_case_status_display() if case else 'N/A'}",
+        f"Processing Status: {case.get_case_status_display() if case else 'N/A'}",
         f"Finalized: {'Yes' if getattr(case, 'is_stage_locked', False) else 'No'}",
         f"Submission Hash: {application.submission_hash or 'N/A'}",
         "",
@@ -774,7 +778,7 @@ def _build_application_pdf(application, *, actor=None, generated_at=None):
     return _build_pdf_document(
         "DOH-CHD CALABARZON Controlled Export Summary",
         lines,
-        document_title=application.reference_number or "DOH-CHD CALABARZON Export",
+        document_title=str(application) if application.reference_number else "DOH-CHD CALABARZON Export",
     )
 
 
@@ -1003,12 +1007,12 @@ def _render_application_receipt_pdf(application, *, generated_at=None):
     pdf.setFont("Helvetica-Bold", 8.5)
     pdf.setFillColor(_RECEIPT_GREEN_INK)
     pdf.drawString(col_l, label_y, gettext("TRACKING CODE  (keep private)"))
-    pdf.drawString(col_r, label_y, gettext("CASE REFERENCE"))
+    pdf.drawString(col_r, label_y, gettext("APPLICATION NO."))
 
     pdf.setFont("Helvetica-Bold", 20)
     pdf.setFillColor(_RECEIPT_GREEN_INK)
     pdf.drawString(col_l, label_y - 27, application.tracking_code or "—")
-    pdf.drawString(col_r, label_y - 27, f"No. {application.case_number_short or '—'}")
+    pdf.drawString(col_r, label_y - 27, application.case_number_short or "—")
 
     pdf.setFont("Helvetica", 8)
     pdf.setFillColor(_RECEIPT_MUTE)
@@ -1200,7 +1204,7 @@ def _render_application_receipt_pdf(application, *, generated_at=None):
     pdf.setFont("Helvetica", 9)
     pdf.setFillColor(_RECEIPT_INK)
     reminder_text = gettext(
-        "Staff will never ask for your Tracking Code; give your case number instead. A "
+        "Staff will never ask for your Tracking Code; give your application number instead. A "
         "confirmation was also sent to %(email)s."
     ) % {"email": application.applicant_email or gettext("your registered email")}
     text_y = reminder_top - 34
@@ -1240,7 +1244,7 @@ def _audit_log_csv(application):
     writer.writerow(
         [
             "timestamp",
-            "case_reference",
+            "application_no",
             "workflow_stage",
             "actor",
             "actor_role",
@@ -1254,7 +1258,7 @@ def _audit_log_csv(application):
         writer.writerow(
             [
                 row.created_at.isoformat(),
-                row.case_reference,
+                row.application_no,
                 row.workflow_stage,
                 row.actor.username if row.actor else "",
                 row.actor_role,
@@ -1327,8 +1331,7 @@ def _safe_export_filename(filename, fallback):
 
 
 def _export_bundle_root(application):
-    reference = application.reference_number or f"application-{application.id}"
-    return f"{reference}/"
+    return f"{application.export_name}/"
 
 
 def _evidence_export_path(evidence, bundle_root):
@@ -1406,9 +1409,9 @@ def _evidence_inventory_csv(application, actor, generated_at, evidence_exports):
     writer = csv.writer(buffer)
     writer.writerow(
         [
-            "case_reference",
+            "application_no",
             "application_id",
-            "recruitment_case_id",
+            "processing_record_id",
             "recruitment_entry_id",
             "export_generated_at",
             "exported_by",
@@ -1442,7 +1445,7 @@ def _evidence_inventory_csv(application, actor, generated_at, evidence_exports):
     for item in evidence_exports:
         writer.writerow(
             [
-                application.reference_number,
+                application.case_number_short,
                 application.id,
                 getattr(case, "id", ""),
                 application.position_id,
@@ -1480,9 +1483,9 @@ def _evidence_inventory_csv(application, actor, generated_at, evidence_exports):
 def _build_evidence_inventory_pdf(application, actor, generated_at, evidence_exports):
     case = getattr(application, "case", None)
     lines = [
-        f"Reference: {application.reference_number}",
+        f"Application No.: {application.case_number_short}",
         f"Application ID: {application.id}",
-        f"Recruitment Case ID: {case.id if case else 'Not created'}",
+        f"Processing Record ID: {case.id if case else 'Not created'}",
         f"Generated At: {generated_at:%Y-%m-%d %H:%M}",
         f"Exported By: {actor} ({actor.get_role_display()})",
         f"File Count: {len(evidence_exports)}",
@@ -1519,7 +1522,7 @@ def _build_evidence_inventory_pdf(application, actor, generated_at, evidence_exp
     return _build_pdf_document(
         "DOH-CHD CALABARZON Evidence Inventory",
         lines,
-        document_title=f"{application.reference_number} Evidence Inventory",
+        document_title=f"{application.reference_label} Evidence Inventory",
     )
 
 
@@ -1793,7 +1796,7 @@ def _build_verification_summary_pdf(application, actor, generated_at, verificati
         1 for item in verification_payload["evidence_files"] if item["digest_match"]
     )
     lines = [
-        f"Reference: {application.reference_number}",
+        f"Application No.: {application.case_number_short}",
         f"Application ID: {application.id}",
         f"Generated At: {generated_at:%Y-%m-%d %H:%M}",
         f"Exported By: {actor} ({actor.get_role_display()})",
@@ -1822,7 +1825,7 @@ def _build_verification_summary_pdf(application, actor, generated_at, verificati
     return _build_pdf_document(
         "DOH-CHD CALABARZON Verification Summary",
         lines,
-        document_title=f"{application.reference_number} Verification Summary",
+        document_title=f"{application.reference_label} Verification Summary",
     )
 
 
@@ -1849,7 +1852,7 @@ def build_export_bundle(application, actor):
 
     application_summary_path = f"{bundle_root}records/application_summary.pdf"
     submission_packet_path = f"{bundle_root}records/submission_packet.json"
-    manifest_path = f"{bundle_root}records/case_manifest.json"
+    manifest_path = f"{bundle_root}records/application_manifest.json"
     inventory_csv_path = f"{bundle_root}inventory/evidence_inventory.csv"
     inventory_pdf_path = f"{bundle_root}inventory/evidence_inventory.pdf"
     audit_log_path = f"{bundle_root}logs/audit_log.csv"

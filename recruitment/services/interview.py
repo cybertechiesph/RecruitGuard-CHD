@@ -314,7 +314,7 @@ def save_interview_session(
     application, actor, cleaned_data, finalize=False, notify_applicant=False, notify_panel=False
 ):
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before interview scheduling can be recorded.")
+        raise ValueError("The application must be submitted before interview scheduling can be recorded.")
     review_stage = application.case.current_stage
     interview_session = get_interview_session(application, stage=review_stage)
     if interview_session and interview_session.is_finalized:
@@ -322,11 +322,11 @@ def save_interview_session(
     if not user_can_manage_interview_session(actor, application):
         action_permissions.refuse_if_taken_away(actor, "run_interviews")
         raise ValueError(
-            "This case is not currently assigned to you for interview scheduling."
+            "This application is not currently assigned to you for interview scheduling."
         )
     if review_stage not in INTERVIEW_SESSION_STAGES:
         raise ValueError(
-            "Interview scheduling is available only while the case is assigned to Secretariat, HRM Chief, or HRMPSB review."
+            "Interview scheduling is available only while the application is assigned to Secretariat, HRM Chief, or HRMPSB review."
         )
 
     created = interview_session is None
@@ -507,7 +507,7 @@ def mark_interview_absent(application, actor, notes=""):
         raise ValueError("Finalized interview records cannot be changed.")
     if not user_can_manage_interview_session(actor, application):
         action_permissions.refuse_if_taken_away(actor, "run_interviews")
-        raise ValueError("This case is not currently assigned to you for the interview.")
+        raise ValueError("This application is not currently assigned to you for the interview.")
     if session.ratings.exists() or session.fallback_ratings.exists():
         raise ValueError(
             "This interview already carries ratings — remove them before recording an absence."
@@ -641,7 +641,7 @@ def scoring_opens_message(when):
 
 def save_interview_rating(application, actor, cleaned_data):
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before interview ratings can be recorded.")
+        raise ValueError("The application must be submitted before interview ratings can be recorded.")
 
     review_stage = application.case.current_stage
     interview_session = get_interview_session(application, stage=review_stage)
@@ -650,7 +650,7 @@ def save_interview_rating(application, actor, cleaned_data):
     if not user_can_manage_interview_rating(actor, application):
         action_permissions.refuse_if_taken_away(actor, "run_interviews")
         raise ValueError(
-            "This case is not currently assigned to you for interview rating."
+            "This application is not currently assigned to you for interview rating."
         )
     if not interview_session:
         raise ValueError("Schedule the interview session before recording interview ratings.")
@@ -1091,7 +1091,7 @@ def upload_interview_fallback_rating(
     "are you the assigned handler" and refused the support office outright, so the action
     was visible but unusable — a paper-rated session could not be finalized legitimately."""
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before paper rating sheets can be added.")
+        raise ValueError("The application must be submitted before paper rating sheets can be added.")
 
     review_stage = application.case.current_stage
     interview_session = get_interview_session(application, stage=review_stage)
@@ -1099,7 +1099,7 @@ def upload_interview_fallback_rating(
         raise ValueError("Finalized interview records cannot accept paper rating sheets.")
     if not user_can_upload_interview_fallback(actor, application):
         raise ValueError(
-            "This case is not currently assigned to you for paper rating sheets."
+            "This application is not currently assigned to you for paper rating sheets."
         )
     if not interview_session:
         raise ValueError("Schedule the interview session before adding a paper rating sheet.")

@@ -97,7 +97,7 @@ Standards applied:
                                         {% endif %}
                                     </div>
                                     <div class="rg-fs-candidate__ref">
-                                        {{ candidate.reference_number|default:candidate.reference_label }}
+                                        {{ candidate.reference_label }}
                                     </div>
                                     {% if item.rank_order > 5 %}
                                     <div class="rg-fs-candidate__warn" id="fs-warn-{{ item.pk }}">
@@ -250,7 +250,7 @@ Standards applied:
                 {{ no_appointment_form.reason.label }} <span class="text-danger" aria-hidden="true">*</span>
             </label>
             {{ no_appointment_form.reason }}
-            <div class="form-text">Required. This is preserved in every affected case and the vacancy audit record.</div>
+            <div class="form-text">Required. This is preserved in every affected application and the vacancy audit record.</div>
             {% for error in no_appointment_form.reason.errors %}
                 <div class="invalid-feedback d-block">{{ error }}</div>
             {% endfor %}
@@ -299,7 +299,7 @@ Standards applied:
                         <span class="text-danger" aria-hidden="true">*</span>
                     </label>
                     {{ action_form.remarks }}
-                    <div class="form-text">Required. Saved to the case history and visible to HRMPSB.</div>
+                    <div class="form-text">Required. Saved to the application history and visible to HRMPSB.</div>
                     {% for error in action_form.remarks.errors %}
                         <div class="invalid-feedback d-block">{{ error }}</div>
                     {% endfor %}
@@ -382,7 +382,7 @@ Standards applied:
                     A return reopens the ETE ratings and the recommendation. Finalized exam and interview scores are not re-opened.
                 </p>
                 <p class="mb-0" style="font-size:0.78rem; color:#5f6c78;">
-                    Your <strong>notes</strong> above are saved to the case history and visible to HRMPSB.
+                    Your <strong>notes</strong> above are saved to the application history and visible to HRMPSB.
                 </p>
             </div>
             <div class="modal-footer" style="border-top:1px solid #e5e7eb; padding:0.75rem 1.25rem; display:flex; justify-content:flex-end; gap:0.5rem;">

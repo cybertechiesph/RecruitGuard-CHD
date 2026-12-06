@@ -707,7 +707,7 @@ def get_comparative_assessment_readiness(application):
 @transaction.atomic
 def autosave_comparative_assessment_report_notes(application, actor, cleaned_data):
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before a Comparative Assessment Report can be autosaved.")
+        raise ValueError("The application must be submitted before a Comparative Assessment Report can be autosaved.")
     if (
         screening.application_requires_finalized_applicant_pool(application)
         and not screening.application_has_finalized_applicant_pool(application)
@@ -716,11 +716,11 @@ def autosave_comparative_assessment_report_notes(application, actor, cleaned_dat
     if not user_can_manage_comparative_assessment_report(actor, application):
         action_permissions.refuse_if_taken_away(actor, "prepare_car")
         raise ValueError(
-            "This case is not currently assigned to you for CAR preparation."
+            "This application is not currently assigned to you for CAR preparation."
         )
     if application.case.current_stage != CAR_REVIEW_STAGE or application.branch != PositionPosting.Branch.PLANTILLA:
         raise ValueError(
-            "The Comparative Assessment Report is available only for Plantilla cases at the HRMPSB step."
+            "The Comparative Assessment Report is available only for Plantilla applications at the HRMPSB step."
         )
 
     draft_report = get_latest_draft_comparative_assessment_report(
@@ -763,7 +763,7 @@ def _resolve_car_recommendation(raw_case_id, candidate_rows, recommendation_note
 @common.locks_workflow_row("vacancy_of_application")
 def generate_comparative_assessment_report(application, actor, cleaned_data, finalize=False):
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before a Comparative Assessment Report can be generated.")
+        raise ValueError("The application must be submitted before a Comparative Assessment Report can be generated.")
     if (
         screening.application_requires_finalized_applicant_pool(application)
         and not screening.application_has_finalized_applicant_pool(application)
@@ -772,13 +772,13 @@ def generate_comparative_assessment_report(application, actor, cleaned_data, fin
     if not user_can_manage_comparative_assessment_report(actor, application):
         action_permissions.refuse_if_taken_away(actor, "prepare_car")
         raise ValueError(
-            "This case is not currently assigned to you for CAR preparation."
+            "This application is not currently assigned to you for CAR preparation."
         )
 
     review_stage = application.case.current_stage
     if review_stage != CAR_REVIEW_STAGE or application.branch != PositionPosting.Branch.PLANTILLA:
         raise ValueError(
-            "The Comparative Assessment Report is available only for Plantilla cases at the HRMPSB step."
+            "The Comparative Assessment Report is available only for Plantilla applications at the HRMPSB step."
         )
     if ComparativeAssessmentReport.objects.filter(
         recruitment_entry=application.position,

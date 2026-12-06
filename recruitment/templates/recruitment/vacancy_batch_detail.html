@@ -38,7 +38,7 @@
 {% if loaned_out %}
 <div class="alert alert-warning d-flex flex-wrap align-items-start gap-3" role="status" data-batch-on-loan>
     <div class="flex-grow-1">
-        <strong>{{ loaned_out|length }} case{{ loaned_out|length|pluralize }} on loan to the {{ loaned_to_label }}.</strong>
+        <strong>{{ loaned_out|length }} application{{ loaned_out|length|pluralize }} on loan to the {{ loaned_to_label }}.</strong>
         You can follow them here{% if can_recall_batch %} and take the batch back at any step{% endif %}.
     </div>
     {% if can_recall_batch %}
@@ -54,30 +54,30 @@
 {% if can_send_batch %}
 <details class="rg-icard mb-3" data-send-batch>
     <summary class="rg-icard__title" style="cursor:pointer;">Send the batch to the {{ send_target_label }}</summary>
-    <p class="rg-imeta mt-2">Every case of this vacancy you hold moves together, so the exam and interview stay one batch. You keep sight of it and can recall it.</p>
+    <p class="rg-imeta mt-2">Every application of this vacancy you hold moves together, so the exam and interview stay one batch. You keep sight of it and can recall it.</p>
     <form method="post" action="{% url 'vacancy-batch-handoff' entry.pk %}" class="d-flex flex-wrap gap-2 align-items-start">
         {% csrf_token %}
         <input type="hidden" name="operation" value="send">
-        <textarea name="remarks" rows="2" class="form-control form-control-sm" style="max-width:32rem;" placeholder="Reason (required, kept in the case history)" required aria-label="Reason for sending the batch"></textarea>
+        <textarea name="remarks" rows="2" class="form-control form-control-sm" style="max-width:32rem;" placeholder="Reason (required, kept in the application history)" required aria-label="Reason for sending the batch"></textarea>
         <button type="submit" class="btn btn-rg-primary btn-sm">Send the batch</button>
     </form>
 </details>
 {% endif %}
 {% if on_loan_only %}
 <p class="rg-queue-count" aria-live="polite">
-    <strong>{{ applications|length }}</strong> case{{ applications|length|pluralize }} in this vacancy, held by the {{ loaned_to_label }}.
+    <strong>{{ applications|length }}</strong> application{{ applications|length|pluralize }} in this vacancy, held by the {{ loaned_to_label }}.
 </p>
 {% elif following_only %}
 <div class="alert alert-info" role="status" data-following-vacancy>
     You're following this Level 2 vacancy. The Secretariat prepares the Comparative Assessment
-    Report and the Appointing Authority decides; the selected case returns to you for completion.
+    Report and the Appointing Authority decides; the selected application returns to you for completion.
 </div>
 <p class="rg-queue-count" aria-live="polite">
-    <strong>{{ applications|length }}</strong> case{{ applications|length|pluralize }} in this vacancy.
+    <strong>{{ applications|length }}</strong> application{{ applications|length|pluralize }} in this vacancy.
 </p>
 {% else %}
 <p class="rg-queue-count" aria-live="polite">
-    <strong>{{ awaiting_count }}</strong> case{{ awaiting_count|pluralize }}
+    <strong>{{ awaiting_count }}</strong> application{{ awaiting_count|pluralize }}
     in this vacancy's batch awaiting your action.
 </p>
 {% endif %}
@@ -136,7 +136,7 @@
         <table class="table align-middle">
             <thead>
                 <tr>
-                    <th>Case</th>
+                    <th>Application</th>
                     <th>Needed step</th>
                     <th>Waiting</th>
                     <th class="col-actions"><span class="visually-hidden">Actions</span></th>
@@ -167,7 +167,7 @@
                         <td class="col-actions">
                             <div class="rg-itbl-actions">
                                 <a href="{% url 'application-detail' application.pk %}?from=batch"
-                                   class="btn btn-outline-secondary btn-sm">Open case</a>
+                                   class="btn btn-outline-secondary btn-sm">Open application</a>
                             </div>
                         </td>
                     </tr>

@@ -428,16 +428,16 @@ def save_screening_review(
     application, actor, cleaned_data, finalize=False, allow_partial=False, record_audit=True
 ):
     if not hasattr(application, "case"):
-        raise ValueError("A case must exist before screening can be recorded.")
+        raise ValueError("The application must be submitted before screening can be recorded.")
     review_stage = application.case.current_stage
     screening_record = get_screening_record(application, stage=review_stage)
     if screening_record and screening_record.is_finalized:
         raise ValueError("Finalized screening records cannot be edited.")
     if not user_can_manage_screening(actor, application):
         action_permissions.refuse_if_taken_away(actor, "screen_applications")
-        raise ValueError("This case is not currently assigned to you for screening.")
+        raise ValueError("This application is not currently assigned to you for screening.")
     if review_stage not in common.SCREENING_STAGES:
-        raise ValueError("Screening can only be edited while the case is assigned to Secretariat or HRM Chief review.")
+        raise ValueError("Screening can only be edited while the application is assigned to Secretariat or HRM Chief review.")
     if (
         finalize
         and application.case.case_status
@@ -653,7 +653,7 @@ def request_document_resubmission(application, actor, remarks):
         to_status=RecruitmentApplication.Status.RETURNED_TO_APPLICANT,
         to_role=reviewing_role,
         route_type=RoutingHistory.RouteType.FORWARD,
-        description="Waiting for the applicant to resubmit flagged documents; the reviewer keeps the case.",
+        description="Waiting for the applicant to resubmit flagged documents; the reviewer keeps the application.",
         notes=remarks,
     )
     # Invalidate any leftover OTP (e.g. from the original submission) so the applicant must

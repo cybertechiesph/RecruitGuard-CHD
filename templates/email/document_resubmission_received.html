@@ -8,7 +8,7 @@
         {% blocktranslate trimmed with name=application.applicant_display_name title=application.position.title %}Dear {{ name }}, we received your corrected documents for {{ title }}.{% endblocktranslate %}
     </p>
     <p style="margin:8px 0 0; color:#374151; font-size:13px; line-height:1.5;">
-        {% blocktranslate trimmed with ref=application.case_number_short %}Case No. {{ ref }}{% endblocktranslate %}
+        {% blocktranslate trimmed with ref=application.case_number_short %}Application No. {{ ref }}{% endblocktranslate %}
     </p>
     {% if meta.document_titles %}
     <p style="margin:16px 0 6px; color:#374151; font-size:13px; line-height:1.5; font-weight:700;">

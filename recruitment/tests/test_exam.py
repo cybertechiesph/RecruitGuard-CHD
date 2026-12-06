@@ -350,7 +350,7 @@ class ExamRecordTests(BaseRecruitmentTestCase):
         self.assertEqual(application.case.current_stage, RecruitmentCase.Stage.HRMPSB_REVIEW)
         with self.assertRaisesMessage(
             ValueError,
-            "This case is not currently assigned to you for exam details.",
+            "This application is not currently assigned to you for exam details.",
         ):
             save_exam_record(
                 application=application,

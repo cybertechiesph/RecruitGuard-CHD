@@ -153,7 +153,7 @@ class WorkflowActionView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, Vie
                     # AA review P3-1: say what the return did.
                     messages.success(
                         request,
-                        "CAR returned to the HRMPSB for correction. The candidates' cases are "
+                        "CAR returned to the HRMPSB for correction. The candidates' applications are "
                         "back at the HRMPSB step.",
                     )
                 else:
@@ -186,7 +186,7 @@ class CaseHandoffView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View):
         # whole batch, so one case never splits a batch exam or interview between offices.
         messages.error(
             request,
-            "Cases are sent as a whole batch now. Use “Send the batch” on the vacancy's page.",
+            "Applications are sent as a whole batch now. Use “Send the batch” on the vacancy's page.",
         )
         return redirect("application-detail", pk=pk)
 
@@ -257,7 +257,7 @@ class ApplicationWithdrawalView(LoginRequiredMixin, WorkflowProcessorRequiredMix
         else:
             messages.success(
                 request,
-                "Withdrawal recorded. The case is closed as withdrawn — not as a "
+                "Withdrawal recorded. The application is closed as withdrawn — not as a "
                 "rejection — and the applicant has been sent a confirmation.",
             )
         # The case just left the active queue, so check retained (closed-case) access
@@ -347,9 +347,9 @@ class WorkflowReopenView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, Vie
             except ValueError as exc:
                 messages.error(request, str(exc))
             else:
-                messages.success(request, "Case reopened.")
+                messages.success(request, "Application reopened.")
         else:
-            messages.error(request, "Add a reason before reopening this case.")
+            messages.error(request, "Add a reason before reopening this application.")
         if user_can_view_application(request.user, application):
             return redirect("application-detail", pk=pk)
         return redirect("workflow-queue")

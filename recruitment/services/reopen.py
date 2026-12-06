@@ -298,7 +298,7 @@ def _assert_reopened_case_has_editable_work(application, stage):
     record = _STAGE_RECORD_SECTION_GETTERS[section](application, stage=stage)
     if record is not None and record.is_finalized:
         raise ValueError(
-            "This case cannot be reopened: its "
+            "This application cannot be reopened: its "
             f"{_STAGE_RECORD_AUDIT_LABELS[record_type]} would stay finalized with no way "
             "to correct it."
         )
@@ -328,14 +328,14 @@ def stage_record_for_correction(application, stage=None):
 @transaction.atomic
 def reopen_recruitment_case(application, actor, reason):
     if not hasattr(application, "case"):
-        raise ValueError("A case does not exist for this application.")
+        raise ValueError("This application has not been processed yet, so there is nothing to reopen.")
     case = application.case
     if actor.role not in CASE_REOPEN_ROLES:
-        raise ValueError("Only the HRM Chief can reopen a finalized case.")
+        raise ValueError("Only the HRM Chief can reopen a finalized application.")
     if action_permissions.taken_away(actor, "reopen_steps"):
         raise ValueError(action_permissions.TAKEN_AWAY_MESSAGE)
     if not case.is_stage_locked or not case.locked_stage:
-        raise ValueError("Only finalized cases can be reopened.")
+        raise ValueError("Only finalized applications can be reopened.")
     # RD-7: once the vacancy's selection is recorded, a NON-selected sibling
     # (already closed by pool resolution and emailed "not selected") must not
     # come back to an active review stage — pool queries filter on ACTIVE, so a
@@ -364,14 +364,14 @@ def reopen_recruitment_case(application, actor, reason):
         winner_application_ids.update(cos_selected)
     if vacancy_is_decided and application.id not in winner_application_ids:
         raise ValueError(
-            "This vacancy's selection is already recorded. A non-selected case "
+            "This vacancy's selection is already recorded. A non-selected application "
             "can't be reopened while the selection stands."
         )
 
     reopened_stage = case.locked_stage
     reopened_status = routing._application_status_from_stage(reopened_stage)
     if not reopened_status:
-        raise ValueError("This finalized case does not point to a step that can be reopened.")
+        raise ValueError("This finalized application does not point to a step that can be reopened.")
 
     reopened_role = routing._handler_role_from_stage(reopened_stage, application=application)
     routing.transition_case(
@@ -380,7 +380,7 @@ def reopen_recruitment_case(application, actor, reason):
         to_status=reopened_status,
         to_role=reopened_role,
         route_type=RoutingHistory.RouteType.REOPEN,
-        description=f"Case reopened and assigned to {RecruitmentUser.Role(reopened_role).label}.",
+        description=f"Application reopened and assigned to {RecruitmentUser.Role(reopened_role).label}.",
         notes=reason,
     )
     # Client fix (December 2026): a result still waiting for the memo no longer stands once
@@ -413,7 +413,7 @@ def reopen_recruitment_case(application, actor, reason):
         application=application,
         actor=actor,
         action=AuditLog.Action.CASE_REOPENED,
-        description="Authorized reopen applied to a finalized recruitment case.",
+        description="Authorized reopen applied to a finalized application.",
         metadata={
             "reason": reason,
             "reopened_stage": reopened_stage,
@@ -429,7 +429,7 @@ def reopen_recruitment_case(application, actor, reason):
         application=application,
         actor=actor,
         action=AuditLog.Action.ROUTED,
-        description=f"Case reopened and assigned to {RecruitmentUser.Role(case.current_handler_role).label}.",
+        description=f"Application reopened and assigned to {RecruitmentUser.Role(case.current_handler_role).label}.",
         metadata={
             "status": application.status,
             "current_handler_role": application.current_handler_role,

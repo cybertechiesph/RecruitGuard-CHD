@@ -134,6 +134,13 @@ def generate_submission_hash(application):
 # impossible by construction) with the remaining vowels A and E also removed
 # so a random code can never form a word.
 TRACKING_CODE_ALPHABET = "0123456789BCDFGHJKMNPQRSTVWXYZ"
+def reference_search_term(query):
+    """What to look for in the stored number when someone types the number the way the
+    pages print it ("Application No. 2026-0147")."""
+    query = (query or "").strip()
+    return re.sub(r"^application\s+(?:no\.?|number)\s*", "", query, flags=re.IGNORECASE) or query
+
+
 CASE_NUMBER_PATTERN = re.compile(r"^CASE-(?P<year>\d{4})-(?P<sequence>\d{4,})$")
 
 

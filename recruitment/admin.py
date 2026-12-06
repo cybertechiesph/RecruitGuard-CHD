@@ -696,9 +696,9 @@ class EvidenceVaultItemAdmin(admin.ModelAdmin):
     @admin.display(description="Owner")
     def owner_reference(self, obj):
         if obj.application_id:
-            return obj.application.reference_number
+            return obj.application.reference_label
         if obj.recruitment_case_id:
-            return f"{obj.recruitment_case.application.reference_number} / case #{obj.recruitment_case_id}"
+            return f"{obj.recruitment_case.application.reference_label} / processing record #{obj.recruitment_case_id}"
         if obj.recruitment_entry_id:
             return f"{obj.recruitment_entry.job_code} / {obj.recruitment_entry.title}"
         return "-"
@@ -771,7 +771,7 @@ class DocumentFormCheckAdmin(admin.ModelAdmin):
     # The page-by-page findings are kept for reuse, not for reading.
     exclude = ("pages",)
 
-    @admin.display(description="Case")
+    @admin.display(description="Application")
     def case_reference(self, obj):
         application = obj.evidence.application
         return application.reference_number if application else "-"

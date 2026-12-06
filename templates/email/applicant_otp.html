@@ -43,7 +43,7 @@
 
     {% if application.reference_number %}
     <p style="margin:14px 0 0; color:#6b7280; font-size:12px; line-height:1.6;">
-        {% blocktranslate trimmed with case=application.case_number_short %}Case reference: <strong style="color:#374151;">Case No. {{ case }}</strong>{% endblocktranslate %}
+        {% blocktranslate trimmed with case=application.case_number_short %}Application No.: <strong style="color:#374151;">{{ case }}</strong>{% endblocktranslate %}
     </p>
     {% endif %}
     <p style="margin:4px 0 0; color:#6b7280; font-size:12px; line-height:1.6;">

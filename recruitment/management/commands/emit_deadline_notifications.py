@@ -5,7 +5,7 @@ from recruitment.services import emit_deadline_approaching_notifications
 
 
 class Command(BaseCommand):
-    help = "Emit in-app notifications for active cases whose postings close within 24 hours."
+    help = "Emit in-app notifications for active applications whose postings close within 24 hours."
 
     def add_arguments(self, parser):
         parser.add_argument(

@@ -145,7 +145,7 @@
                     <div class="accordion-body rg-faq__body">
                         {% url 'applicant-my-applications' as my_applications_url %}
                         <p>{% blocktranslate trimmed with url=my_applications_url %}Yes. You may apply for multiple open positions. Each position requires a separate application
-                        submission, with its own Tracking Code and case number. To see all of them in one place, open
+                        submission, with its own Tracking Code and application number. To see all of them in one place, open
                         <a href="{{ url }}">My Applications</a> and enter your email.{% endblocktranslate %}</p>
                     </div>
                 </div>
@@ -227,7 +227,7 @@
                         <p>{% blocktranslate trimmed %}Once you click <strong>&ldquo;Submit my application&rdquo;</strong>, your application
                         can no longer be edited online. To withdraw, open your status page and use
                         <strong>&ldquo;Withdraw my application&rdquo;</strong>; the office will record it and email you. For a
-                        correction, contact the HRMU (below) with your case number.{% endblocktranslate %}</p>
+                        correction, contact the HRMU (below) with your application number.{% endblocktranslate %}</p>
                     </div>
                 </div>
             </div>
@@ -315,7 +315,7 @@
                     <button class="accordion-button rg-faq__button" type="button"
                             data-bs-toggle="collapse" data-bs-target="#faq-s1"
                             aria-expanded="true" aria-controls="faq-s1">
-                        {% blocktranslate trimmed %}What are the Tracking Code and Case Reference?{% endblocktranslate %}
+                        {% blocktranslate trimmed %}What are the Tracking Code and the application number?{% endblocktranslate %}
                     </button>
                 </h3>
                 <div id="faq-s1" class="accordion-collapse collapse show" aria-labelledby="faq-s1-hd">
@@ -324,7 +324,7 @@
                         <strong>Tracking Code</strong> (looks like <strong>TRK-7KQ4-M9X2</strong>) is private &mdash;
                         together with your email it lets you
                         <a href="{{ link2 }}">track your application</a> online. Treat it
-                        like a password. Your <strong>case number</strong> (looks like <strong>Case No. 2026-0147</strong>)
+                        like a password. Your <strong>application number</strong> (looks like <strong>Application No. 2026-0147</strong>)
                         is the reference you quote when you call or email the office. Both are shown on your
                         confirmation page and sent to your email.{% endblocktranslate %}</p>
                     </div>
@@ -381,8 +381,8 @@
                 <div id="faq-s4" class="accordion-collapse collapse" aria-labelledby="faq-s4-hd">
                     <div class="accordion-body rg-faq__body">
                         <p>{% blocktranslate trimmed with tel=contact.hrmu.tel phone=contact.hrmu.phone %}Yes. Call the Human Resource Management Unit (HRMU) at
-                        <a href="tel:{{ tel }}"><strong>{{ phone }}</strong></a>. Have your case number
-                        ready so we can look up your case right away &mdash; never share your Tracking Code over
+                        <a href="tel:{{ tel }}"><strong>{{ phone }}</strong></a>. Have your application number
+                        ready so we can look up your application right away &mdash; never share your Tracking Code over
                         the phone; it&rsquo;s not needed for assistance.{% endblocktranslate %}</p>
                     </div>
                 </div>
@@ -422,7 +422,7 @@
                         <p>{% url 'applicant-my-applications' as link_hub %}{% blocktranslate trimmed %}You can see the list. Your receipt names
                         every file we received &mdash; open <a href="{{ link_hub }}">My Applications</a> and tap
                         <strong>Receipt (PDF)</strong>. For your privacy, the files themselves are not shown again online.
-                        If something looks wrong, contact the HRMU with your case number.{% endblocktranslate %}</p>
+                        If something looks wrong, contact the HRMU with your application number.{% endblocktranslate %}</p>
                     </div>
                 </div>
             </div>
@@ -440,7 +440,7 @@
                         <p>{% blocktranslate trimmed %}It means something in your application needs your action &mdash; usually a document
                         that has to be corrected. Open your status page (from My Applications or the link in our email)
                         and follow &ldquo;What you need to do&rdquo;. If documents were returned, tap
-                        <strong>Resubmit documents</strong> there. Questions? Contact the HRMU (below) with your case
+                        <strong>Resubmit documents</strong> there. Questions? Contact the HRMU (below) with your application
                         number.{% endblocktranslate %}</p>
                     </div>
                 </div>
@@ -480,7 +480,7 @@
                 <a href="mailto:{{ email }}" class="rg-help-pad__channel-value">{{ email }}</a>{% endblocktranslate %}
             </div>
         </div>
-        <p class="rg-help-pad__note">{% blocktranslate trimmed %}Include your case number if you&rsquo;re asking about a specific application.{% endblocktranslate %}</p>
+        <p class="rg-help-pad__note">{% blocktranslate trimmed %}Include your application number if you&rsquo;re asking about a specific application.{% endblocktranslate %}</p>
     </aside>
 
     <div class="rg-help-back">

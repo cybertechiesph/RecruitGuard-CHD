@@ -183,7 +183,9 @@ def create_in_app_notifications(
 
 
 def get_recent_notifications(user, limit=10):
-    return Notification.objects.select_related("application").filter(
+    return Notification.objects.select_related(
+        "application__position", "application__applicant"
+    ).filter(
         recipient=user,
     ).order_by("-created_at")[:limit]
 
@@ -359,7 +361,7 @@ def _build_submission_acknowledgment(application):
         gettext("Dear %(name)s,") % {"name": application.applicant_display_name},
         "",
         gettext("Your application has been received by the DOH–CHD CALABARZON Recruitment Portal."),
-        gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+        gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
         gettext("Position: %(title)s") % {"title": application.position.title},
         gettext("Position type: %(type)s") % {"type": applicant_branch_label(application)},
         gettext("Current status: %(status)s") % {"status": applicant_status_label(application)},
@@ -375,7 +377,7 @@ def _build_submission_acknowledgment(application):
         # Round E, P3-2: the applicant-facing case number, as in the body and on the receipt.
         gettext("DOH–CHD CALABARZON Recruitment Portal application received: %(ref)s")
         % {
-            "ref": gettext("Case No. %(ref)s")
+            "ref": gettext("Application No. %(ref)s")
             % {"ref": application.case_number_short or application.reference_label}
         },
         "\n".join(lines),
@@ -390,7 +392,7 @@ def _build_selected_notification(application):
         % {"title": application.position.title, "branch": application.position.get_branch_display()},
         gettext("The next step is %(step)s.")
         % {"step": _completion_label(application).lower()},
-        gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+        gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
         "",
         gettext("Please wait for the requirement checklist or any additional office instructions."),
     ]
@@ -470,7 +472,7 @@ def _build_non_selected_notification(application, cut_at_screening=False, exam_s
             )
     lines.extend(
         [
-            gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+            gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
             "",
             closing,
         ]
@@ -493,7 +495,7 @@ def _build_selection_under_review_notification(application):
             "The office is re-deliberating the vacancy. You will be informed when a "
             "new decision is recorded."
         ),
-        gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+        gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
     ]
     _append_status_link(lines, application)
     return (
@@ -515,7 +517,7 @@ def _build_applicant_contact_updated_notification(application, *, is_new_address
     lines.extend(
         [
             gettext("If you did not request or expect this correction, contact the Human Resource Management Unit promptly."),
-            gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+            gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
         ]
     )
     _append_status_link(lines, application)
@@ -541,7 +543,7 @@ def _build_interview_session_scheduled_notification(application, interview_sessi
     lines.extend(
         [
             "",
-            "Please sign in to the recruitment portal to review the case and submit your interview rating.",
+            "Please sign in to the recruitment portal to review the application and submit your interview rating.",
         ]
     )
     return (
@@ -566,7 +568,7 @@ def _build_document_resubmission_fallback_body(
         )
         % {"title": application.position.title},
         "",
-        gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+        gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
         "",
         ngettext(
             "Please review the document item below:",
@@ -676,7 +678,7 @@ def _build_requirement_checklist_notification(
     lines.extend(
         [
             "",
-            gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+            gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
             gettext("Check your application status anytime: %(link)s")
             % {"link": build_applicant_status_url(application)},
         ]
@@ -693,7 +695,7 @@ def _build_reminder_notification(application, reminder_subject, reminder_message
         gettext("Dear %(name)s,") % {"name": application.applicant_display_name},
         "",
         reminder_message.strip(),
-        gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+        gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
         gettext("Current status: %(status)s") % {"status": applicant_status_label(application)},
     ]
     if deadline:
@@ -1102,7 +1104,7 @@ def _build_withdrawal_acknowledgement(application, reason=""):
             "%(branch)s recruitment, as you requested."
         )
         % {"title": application.position.title, "branch": application.position.get_branch_display()},
-        gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+        gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
         "",
         gettext(
             "No further action is needed from you for this application, and your record "
@@ -1149,7 +1151,7 @@ def _build_document_resubmission_received(application, document_titles):
         "",
         gettext("We received your corrected documents for %(title)s.")
         % {"title": application.position.title},
-        gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+        gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
         "",
     ]
     if document_titles:
@@ -1200,7 +1202,7 @@ def _build_vacancy_cancellation_notice(application, reason=""):
             "by the office, so your application will not proceed."
         )
         % {"title": application.position.title, "branch": application.position.get_branch_display()},
-        gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+        gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
         "",
         gettext(
             "This is not an assessment of your qualifications — no candidate was selected "
@@ -1252,7 +1254,7 @@ def _panel_candidate_line(application, recipient):
         return application.candidate_code_label
     return (
         f"{application.candidate_code_label} — {application.applicant_display_name}"
-        f" ({application.reference_number})"
+        f" ({application.reference_label})"
     )
 
 
@@ -1281,7 +1283,7 @@ def _build_interview_batch_panel_digest(posting, applications, interview_session
     lines.extend(
         [
             "",
-            "Please sign in to the recruitment portal to review each case and submit your interview ratings.",
+            "Please sign in to the recruitment portal to review each application and submit your interview ratings.",
         ]
     )
     return (
@@ -1409,7 +1411,7 @@ def _build_exam_invitation_notification(application, exam_schedule, changed=Fals
     lines.extend(
         [
             "",
-            gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+            gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
             gettext("Check your application status anytime: %(link)s")
             % {"link": build_applicant_status_url(application)},
         ]
@@ -1463,7 +1465,7 @@ def _build_applicant_interview_notice_notification(application, interview_sessio
     lines.extend(
         [
             "",
-            gettext("Case No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+            gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
             gettext("Check your application status anytime: %(link)s")
             % {"link": build_applicant_status_url(application)},
         ]

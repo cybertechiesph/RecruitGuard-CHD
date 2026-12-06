@@ -60,7 +60,7 @@
                                 {% with name=application|applicant_name_for:request.user %}
                                     {% if name %}<div class="fw-semibold">{{ name }}</div>{% endif %}
                                 {% endwith %}
-                                <div class="rg-imeta">Case No. {{ application.case_number_short|default:application.reference_label }}</div>
+                                <div class="rg-imeta">Application No. {{ application.case_number_short|default:application.reference_label }}</div>
                             </td>
                             <td>
                                 {% if application.status == "approved" %}

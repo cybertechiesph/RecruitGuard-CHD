@@ -6,7 +6,7 @@ from recruitment.services import repair_auto_advance_workflow_boundaries
 
 
 class Command(BaseCommand):
-    help = "Repair active cases already past an automatic workflow boundary."
+    help = "Repair active applications already past an automatic workflow boundary."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -48,4 +48,4 @@ class Command(BaseCommand):
                 )
             )
         suffix = "would be repaired" if options["dry_run"] else "repaired"
-        self.stdout.write(self.style.SUCCESS(f"{len(repaired)} case(s) {suffix}."))
+        self.stdout.write(self.style.SUCCESS(f"{len(repaired)} application(s) {suffix}."))

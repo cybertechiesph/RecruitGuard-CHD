@@ -19,10 +19,10 @@ Implemented now:
 - Public applicant intake with required document uploads, OTP verification, receipt generation, and status lookup
 - Branch-aware workflow handling for Plantilla and COS
 - Level-aware routing with `Level 1 -> Secretariat` and `Level 2 -> HRM Chief`
-- Secretariat restriction for Level 2 cases, with controlled and audit-logged override support
+- Secretariat restriction for Level 2 applications, with controlled and audit-logged override support
 - Screening, structured technical/practical examination records with optional evidence uploads, interview scheduling, direct ratings, fallback interview uploads, deliberation, and decision-support handling
 - Comparative Assessment Report generation for Plantilla, including entry-scoped versioning
-- Final decision recording, completion tracking, controlled reopen, and case closure
+- Final decision recording, completion tracking, controlled reopen, and application closure
 - Notification logging and email dispatch for submission acknowledgment, selected, non-selected, checklist, and reminder notices
 - Evidence Vault storage with SHA-256 integrity digests, AES-256-GCM encrypted payload storage, archive toggling, and controlled download
 - Recruitment audit logging, routing history, protected-record access logging, and controlled export bundle generation
@@ -172,7 +172,7 @@ Open these URLs after the server starts:
 ## For the System Administrator
 
 The administrator's pages are the six links in the sidebar. The administrator manages staff
-accounts and reviews the record; they never open a case, a vacancy or a file's contents.
+accounts and reviews the record; they never open an application, a vacancy or a file's contents.
 
 - **Home**: what needs attention (locked accounts, inactive accounts, failed sign-ins today,
   days since the last audit archive), shortcuts, and the last ten account and security events.
@@ -188,9 +188,9 @@ accounts and reviews the record; they never open a case, a vacancy or a file's c
     Chief account). A reason is required, nobody changes their own, and a role change clears
     them. The full list is docs/permissions-for-it-review.md.
 - **Audit Log**: everything the system recorded, newest first, grouped by day. Routine
-  sign-ins are hidden unless you ask for them. Click a case number to see that case's whole
-  trail. Export CSV and the printable report follow the filters on screen.
-- **Secured Files**: every file saved to a case, with its SHA-256 fingerprint, uploader and
+  sign-ins are hidden unless you ask for them. Click an application number to see that application's whole
+  history. Export CSV and the printable report follow the filters on screen.
+- **Secured Files**: every file saved to an application, with its SHA-256 fingerprint, uploader and
   version. Contents stay with the workflow team.
 - **Position References**: the official positions vacancies are created from. Add or edit
   them here; nothing is deleted — untick *Active* to retire one, and existing vacancies keep it.
@@ -214,7 +214,7 @@ Add `--dry-run` to any of them to see what it would do without sending or removi
 Erasing cannot be undone, so run `erase_expired_applicant_data --dry-run` first; add
 `--as-of 2029-12-31` to the preview to see what a future date would erase. Each run that
 erases something writes one "Old Records Cleaned Up" entry with the counts to the audit log,
-and each erased case gets an "Applicant Details Erased" entry. Example crontab lines (08:00 daily):
+and each erased application gets an "Applicant Details Erased" entry. Example crontab lines (08:00 daily):
 
 ```
 0 8 * * * cd /path/to/RecruitGuard-CHD && .venv/bin/python manage.py send_draft_reminders
@@ -283,13 +283,13 @@ workflow. Open the file named after the stage to find its rule:
 |---|---|
 | `common.py`, `clock.py` | shared constants and helpers, the workflow row lock, when an event counts as held |
 | `workflow_map.py` | the workflow as one table: each branch and level's steps, their stages and who handles them (printed into `docs/workflow-rules.md` by `manage.py print_workflow_map --write`) |
-| `access.py` | who may see what: queue, visible positions, closed cases, panel membership |
-| `routing.py` | how a case moves: handoffs, batch handoff and recall, auto-advance, workflow sections, the generic action processor |
+| `access.py` | who may see what: queue, visible positions, closed applications, panel membership |
+| `routing.py` | how an application moves: handoffs, batch handoff and recall, auto-advance, workflow sections, the generic action processor |
 | `entries.py` | vacancies, office policy, weights, document requirements, vacancy panel |
 | `intake.py` | applicant portal identity, drafts, OTP, submission, resubmission upload, withdrawal |
 | `screening.py`, `exam.py`, `interview.py`, `car.py` | one module per evaluation step |
 | `selection.py`, `cos_selection.py` | Plantilla deliberation and decisions; COS selection rounds and picks |
-| `reopen.py`, `completion.py` | reopening and stage-record corrections; completion and closing a case |
+| `reopen.py`, `completion.py` | reopening and stage-record corrections; completion and closing an application |
 | `audit.py`, `evidence_vault.py`, `case_notices.py`, `identity.py` | audit log, vault and exports, in-app notices, staff sign-in support |
 
 Three rules keep the package workable, and `ServicesPackageArchitectureTests` checks them:
@@ -300,12 +300,21 @@ calendar date only through `clock.local_day()` or `timezone.localdate()`, never 
 (which gives the UTC date, a day early before 8 a.m. Manila). Email delivery and scheduling
 stay in `recruitment/notification_services.py` and `recruitment/schedule_services.py`.
 
-The internal-portal views follow it too, in `recruitment/views/`: `case.py` (the case page
-and case-level actions), `batches.py`, one module per evaluation step (`screening.py`,
+The internal-portal views follow it too, in `recruitment/views/`: `case.py` (the application page
+and its actions), `batches.py`, one module per evaluation step (`screening.py`,
 `exam.py`, `interview.py`, `car.py`, `selection.py`, `completion.py`), and `lists.py`,
 `audit.py`, `evidence.py`, `notifications.py`, `policy.py`, `home.py`. They share helpers from
 `views/common.py` only; the applicant portal and identity views stay in `portal_views.py`,
 `identity_views.py` and `entry_views.py`.
+
+**One word for readers: "application".** The office asked (December 2026) that nothing people
+read say "case". The code still does: the model `RecruitmentCase` is the office's processing
+record of one application, and the stored number still begins with `CASE-`
+(`reference_number`). Pages, emails, reports, exports and file names print it as
+"Application No. 2026-0147" (`reference_label`, `case_number_short`, `AuditLog.application_no`,
+`export_name`). Staff lists and notices name the applicant first and the number second
+(`blinding.py` decides what a viewer may see). `recruitment/tests/test_crawl.py` fails any page
+that shows the word.
 
 The tests follow the same layout in `recruitment/tests/`: `base.py` holds the shared setup
 (`BaseRecruitmentTestCase` and the helper mixins), and each `test_<area>.py` covers one area
@@ -321,5 +330,5 @@ python manage.py test recruitment.tests.test_exam.BatchExamTests
 ## Notes for reviewers and first-time users
 
 - If SMTP credentials are missing or invalid, the server will still start, but applicant OTP sending and email notifications will fail when triggered.
-- The System Administrator role does not automatically get unrestricted case-content visibility; the repo intentionally keeps access server-side and workflow-aware.
+- The System Administrator role does not automatically get unrestricted visibility of what is inside an application; the repo intentionally keeps access server-side and workflow-aware.
 - Django admin access is restricted to actual Django superusers. Normal internal operations are meant to happen in the internal portal.
