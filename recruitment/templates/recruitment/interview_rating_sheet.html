@@ -7,7 +7,7 @@
 <span class="rg-breadcrumb-sep">&rsaquo;</span>
 <a class="rg-breadcrumb-link" href="{% url 'vacancy-batches' %}">Vacancy Batches</a>
 <span class="rg-breadcrumb-sep">&rsaquo;</span>
-<a class="rg-breadcrumb-link" href="{% url 'vacancy-batch-detail' entry.pk %}">{{ entry.job_code }}</a>
+<a class="rg-breadcrumb-link" href="{% url 'vacancy-batch-detail' entry.pk %}">{{ entry.vacancy_label }}</a>
 <span class="rg-breadcrumb-sep">&rsaquo;</span>
 <span class="rg-breadcrumb-current">Interview rating sheet</span>
 {% endblock %}
@@ -16,7 +16,7 @@
 <div class="rg-page-header">
     <div>
         <h1 class="rg-page-title">Interview Rating Sheet</h1>
-        <p class="rg-page-copy">{{ entry.title }} &middot; {{ entry.job_code }}</p>
+        <p class="rg-page-copy">{{ entry.title }} &middot; {{ entry.vacancy_label }}</p>
     </div>
     <div class="rg-page-actions">
         <a href="{% url 'application-detail' application.pk %}" class="btn btn-outline-secondary">Back to application</a>

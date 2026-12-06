@@ -949,7 +949,7 @@ def record_no_appointment(application, actor, reason):
         actor=actor,
         action=AuditLog.Action.NO_APPOINTMENT_RECORDED,
         description=(
-            f"Recorded no appointment for {report.recruitment_entry.job_code} "
+            f"Recorded no appointment for {report.recruitment_entry.vacancy_label} "
             "after reviewing the finalized CAR."
         ),
         metadata={
@@ -1279,7 +1279,7 @@ def rescind_final_selection(selection, actor, reason, *, reference=""):
         actor=actor,
         action=AuditLog.Action.FINAL_SELECTION_RESCINDED,
         description=(
-            f"Took back the final selection for {entry.job_code} "
+            f"Took back the final selection for {entry.vacancy_label} "
             f"({winner.reference_label})."
         ),
         metadata={

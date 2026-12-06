@@ -478,13 +478,13 @@ class SecretariatImprovementsTests(InterviewSessionHelpers, BatchExamHelpers, Ba
         open_list = client.get(reverse("recruitment-entry-list"))
         self.assertContains(open_list, "data-intake-deadline-passed")
         self.assertContains(open_list, "Stop applications")
-        self.assertNotContains(open_list, self.cos_position.job_code)
+        self.assertNotContains(open_list, self.cos_position.vacancy_number)
         closed_list = client.get(reverse("recruitment-entry-list") + "?status=closed")
-        self.assertContains(closed_list, self.cos_position.job_code)
-        self.assertNotContains(closed_list, self.level1_position.job_code)
+        self.assertContains(closed_list, self.cos_position.vacancy_number)
+        self.assertNotContains(closed_list, self.level1_position.vacancy_number)
         all_list = client.get(reverse("recruitment-entry-list") + "?status=all")
-        self.assertContains(all_list, self.cos_position.job_code)
-        self.assertContains(all_list, self.level1_position.job_code)
+        self.assertContains(all_list, self.cos_position.vacancy_number)
+        self.assertContains(all_list, self.level1_position.vacancy_number)
 
     # P3: one problem, one message on the entry form
     def test_entry_form_reports_each_problem_once(self):
@@ -1430,7 +1430,7 @@ class HrmpsbRoundCTests(InterviewSessionHelpers, BaseRecruitmentTestCase):
             recipient=self.hrmpsb, kind=Notification.Kind.CAR_FINALIZED
         ).first()
         self.assertIsNotNone(notice)
-        self.assertIn(application.position.job_code, notice.title)
+        self.assertIn(application.position.vacancy_label, notice.title)
         self.assertIn(application.candidate_code_label, notice.body)
         self.assertNotIn(application.applicant_last_name, notice.title + notice.body)
 
@@ -1607,7 +1607,7 @@ class AppointingAuthorityRoundDTests(BaseRecruitmentTestCase):
             recipient=self.hrmpsb, kind=Notification.Kind.VACANCY_DECIDED
         ).first()
         self.assertIsNotNone(notice)
-        self.assertIn(application.position.job_code, notice.title)
+        self.assertIn(application.position.vacancy_label, notice.title)
         self.assertIn(application.candidate_code_label, notice.body)
         self.assertNotIn("Quiambao", notice.title + notice.body)
 

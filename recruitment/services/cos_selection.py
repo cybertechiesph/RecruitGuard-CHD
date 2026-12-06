@@ -367,7 +367,7 @@ def open_cos_selection_round(posting, actor, *, slot_count=1, notes=""):
         action=AuditLog.Action.COS_SELECTION_ROUND_OPENED,
         description=(
             f"Opened COS selection round {selection_round.round_number} for "
-            f"{posting.job_code} ({slot_count} slot{'s' if slot_count != 1 else ''})."
+            f"{posting.vacancy_label} ({slot_count} slot{'s' if slot_count != 1 else ''})."
         ),
         metadata={
             "entry_id": posting.id,
@@ -627,7 +627,7 @@ def _resolve_cos_selection_round(selection_round, actor):
         action=AuditLog.Action.COS_SELECTION_ROUND_RESOLVED,
         description=(
             f"Resolved COS selection round {selection_round.round_number} for "
-            f"{posting.job_code}."
+            f"{posting.vacancy_label}."
         ),
         metadata={
             "entry_id": posting.id,
@@ -715,7 +715,7 @@ def close_cos_selection_round_short(posting, actor, reason):
         action=AuditLog.Action.COS_SELECTION_ROUND_CLOSED_SHORT,
         description=(
             f"Closed COS selection round {selection_round.round_number} short for "
-            f"{posting.job_code}: {len(finalized_picks)} of "
+            f"{posting.vacancy_label}: {len(finalized_picks)} of "
             f"{selection_round.slot_count} slots filled."
         ),
         metadata={
@@ -919,7 +919,7 @@ def rescind_cos_vacancy_deliberation(pick, actor, reason, *, reference=""):
             action=AuditLog.Action.COS_SELECTION_ROUND_OPENED,
             description=(
                 f"Reopened COS selection round {selection_round.round_number} for "
-                f"{entry.job_code} after its pick was taken back."
+                f"{entry.vacancy_label} after its pick was taken back."
             ),
             metadata={
                 "entry_id": entry.id,
@@ -979,7 +979,7 @@ def rescind_cos_vacancy_deliberation(pick, actor, reason, *, reference=""):
         actor=actor,
         action=AuditLog.Action.FINAL_SELECTION_RESCINDED,
         description=(
-            f"Took back the COS deliberation pick for {entry.job_code} "
+            f"Took back the COS deliberation pick for {entry.vacancy_label} "
             f"({winner.reference_label})."
         ),
         metadata={

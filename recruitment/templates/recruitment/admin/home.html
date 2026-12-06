@@ -78,7 +78,7 @@
                 <span class="rg-adm-feed__time">{{ entry.created_at|date:"M j, g:i A" }}</span>
                 <span class="rg-adm-feed__what">
                     <strong>{{ entry.action|audit_action_label }}</strong> &middot;
-                    {{ entry.description }}
+                    {{ entry.description|saved_numbers }}
                     {% if entry.actor %}<span class="rg-adm-muted">&mdash; {{ entry.actor.get_full_name|default:entry.actor.username }}</span>{% endif %}
                 </span>
             </li>

@@ -164,6 +164,13 @@ def reference_search_term(query):
     return re.sub(r"^application\s+(?:no\.?|number)\s*", "", query, flags=re.IGNORECASE) or query
 
 
+def vacancy_search_term(query):
+    """The same for a vacancy number typed the way the pages print it
+    ("Vacancy No. COS-2026-001"): the stored number contains "COS-2026-001"."""
+    query = (query or "").strip()
+    return re.sub(r"^vacancy\s+(?:no\.?|number)\s*", "", query, flags=re.IGNORECASE) or query
+
+
 CASE_NUMBER_PATTERN = re.compile(r"^CASE-(?P<year>\d{4})-(?P<sequence>\d{4,})$")
 
 

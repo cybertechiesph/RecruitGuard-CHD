@@ -2467,9 +2467,11 @@ class StepByStepApplicantIntakeTests(BaseRecruitmentTestCase):
         self.assertContains(response, "Applications for this position are closed.")
         self.assertNotContains(response, "Click <strong>&ldquo;Apply for This Position&rdquo;</strong>")
 
-    def test_job_cards_show_the_vacancy_code(self):
+    def test_job_openings_list_leaves_the_vacancy_number_out(self):
+        # December 2026: an applicant picks an opening by its title, office and closing date;
+        # the vacancy's number is on the vacancy's own page only.
         response = Client().get(reverse("applicant-portal"))
-        self.assertContains(response, self.cos_position.job_code)
+        self.assertNotContains(response, self.cos_position.vacancy_number)
         self.assertContains(response, "Posted ")
 
     def test_help_page_explains_saving_and_finishing_later(self):

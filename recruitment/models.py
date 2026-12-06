@@ -662,6 +662,22 @@ class PositionPosting(TimestampedModel):
         return errors
 
     @property
+    def vacancy_number(self):
+        """The number alone, as people read it: "COS-2026-001". The stored value still begins
+        with VAC- (a key the code has used since the first version), but nothing people read
+        shows it: in December 2026 the office found "VAC" as hard to read at first glance as
+        "CASE". The type stays in the number because Plantilla and COS each count from 001.
+        Stored data (audit metadata, the audit archive) keeps the full value."""
+        return (self.job_code or "").removeprefix("VAC-")
+
+    @property
+    def vacancy_label(self):
+        """This vacancy's number as people read it: "Vacancy No. COS-2026-001" ("" before the
+        vacancy is first saved)."""
+        number = self.vacancy_number
+        return f"Vacancy No. {number}" if number else ""
+
+    @property
     def entry_code_year(self):
         source_date = self.publication_date or self.opening_date
         if source_date:
@@ -682,7 +698,7 @@ class PositionPosting(TimestampedModel):
     def build_next_entry_code(self):
         prefix = self.expected_entry_code_prefix
         if not prefix:
-            raise ValidationError({"branch": "Choose the position type before the vacancy code can be generated."})
+            raise ValidationError({"branch": "Choose the position type before the vacancy number can be generated."})
 
         queryset = type(self).objects.select_for_update().filter(job_code__startswith=prefix)
         if self.pk:
@@ -772,19 +788,19 @@ class PositionPosting(TimestampedModel):
             code_match = ENTRY_CODE_PATTERN.fullmatch(self.job_code)
             if not code_match:
                 errors["job_code"] = (
-                    f"The vacancy code must match the format {self.ENTRY_CODE_FORMAT_LABEL}."
+                    f"The saved vacancy number must match the format {self.ENTRY_CODE_FORMAT_LABEL}."
                 )
             else:
                 expected_branch_segment = self.entry_code_branch_segment
                 expected_year_segment = f"{self.entry_code_year:04d}"
                 if expected_branch_segment and code_match.group("branch") != expected_branch_segment:
-                    errors["job_code"] = "The type part of the vacancy code must match the selected position type."
+                    errors["job_code"] = "The type part of the vacancy number must match the selected position type."
                 elif code_match.group("year") != expected_year_segment:
                     errors["job_code"] = (
-                        "The year in the vacancy code must match the publication date, the opening date, or this year."
+                        "The year in the vacancy number must match the publication date, the opening date, or this year."
                     )
         elif self.pk:
-            errors["job_code"] = "A vacancy code is required once the vacancy is saved."
+            errors["job_code"] = "A vacancy number is required once the vacancy is saved."
 
         if errors:
             raise ValidationError(errors)
@@ -956,7 +972,7 @@ class PositionPosting(TimestampedModel):
             return VacancyAssessmentWeights(recruitment_entry=self)
 
     def __str__(self):
-        return f"{self.title} [{self.job_code}]"
+        return f"{self.title} ({self.vacancy_label})"
 
 
 class PositionDocumentRequirement(TimestampedModel):
@@ -1001,7 +1017,7 @@ class PositionDocumentRequirement(TimestampedModel):
         return super().delete(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.posting.job_code}: {self.document_code}"
+        return f"{self.posting.vacancy_label}: {self.document_code}"
 
 
 class RecruitmentApplication(TimestampedModel):
@@ -1947,7 +1963,7 @@ class VacancyAssessmentWeights(TimestampedModel):
         )
 
     def __str__(self):
-        return f"Assessment weights for {self.recruitment_entry.job_code}"
+        return f"Assessment weights for {self.recruitment_entry.vacancy_label}"
 
 
 class OfficePolicy(TimestampedModel):
@@ -3123,7 +3139,7 @@ class CompetencyRatingTemplate(TimestampedModel):
         return list(range(self.scale_min, self.scale_max + 1))
 
     def __str__(self):
-        return f"Interview rating sheet for {self.recruitment_entry.job_code}"
+        return f"Interview rating sheet for {self.recruitment_entry.vacancy_label}"
 
 
 class CompetencyDefinition(TimestampedModel):
@@ -3632,7 +3648,7 @@ class CosSelectionRound(TimestampedModel):
         return f"Round {self.round_number}"
 
     def __str__(self):
-        return f"{self.recruitment_entry.job_code} COS selection round {self.round_number}"
+        return f"{self.recruitment_entry.vacancy_label} COS selection round {self.round_number}"
 
 
 class CosSelectionRoundMember(TimestampedModel):
@@ -3819,7 +3835,7 @@ class CosVacancyDeliberation(TimestampedModel):
 
     def __str__(self):
         state = " (rescinded)" if self.is_rescinded else ""
-        return f"{self.recruitment_entry.job_code} COS deliberation pick{state}"
+        return f"{self.recruitment_entry.vacancy_label} COS deliberation pick{state}"
 
 
 class ApplicationETERating(TimestampedModel):
@@ -4132,7 +4148,7 @@ class ComparativeAssessmentReport(TimestampedModel):
         return VacancyAssessmentWeights(recruitment_entry=self.recruitment_entry)
 
     def __str__(self):
-        return f"{self.recruitment_entry.job_code} {self.review_stage} CAR v{self.version_number}"
+        return f"{self.recruitment_entry.vacancy_label} {self.review_stage} CAR v{self.version_number}"
 
 
 class ComparativeAssessmentReportItem(TimestampedModel):
@@ -4469,7 +4485,7 @@ class FinalSelection(TimestampedModel):
     def __str__(self):
         state = " (rescinded)" if self.is_rescinded else ""
         return (
-            f"{self.recruitment_entry.job_code} selected "
+            f"{self.recruitment_entry.vacancy_label} selected "
             f"{self.selected_application.reference_label}{state}"
         )
 
@@ -4773,7 +4789,7 @@ class ResultRelease(TimestampedModel):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"Results sent for {self.recruitment_entry.job_code} on {self.created_at:%Y-%m-%d}"
+        return f"Results sent for {self.recruitment_entry.vacancy_label} on {self.created_at:%Y-%m-%d}"
 
 
 class CompletionRecord(TimestampedModel):
@@ -5299,7 +5315,7 @@ class EvidenceVaultItem(TimestampedModel):
             owner_label = str(owner)
         else:
             entry = self.owning_recruitment_entry
-            owner_label = entry.job_code if entry is not None else f"artifact-{self.pk or 'new'}"
+            owner_label = entry.vacancy_label if entry is not None else f"artifact-{self.pk or 'new'}"
         return f"{owner_label} - {self.label} ({self.version_label})"
 
 

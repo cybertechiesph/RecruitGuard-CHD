@@ -210,7 +210,7 @@ class RecruitmentEntryCreateView(
         if recent is not None:
             messages.info(
                 self.request,
-                f"{recent.job_code} was already created a moment ago, so it wasn't created again.",
+                f"{recent.vacancy_label} was already created a moment ago, so it wasn't created again.",
             )
             return redirect(self.get_success_url())
         return super().form_valid(form)
@@ -258,10 +258,10 @@ class RecruitmentEntryUpdateView(
                 actor=self.request.user,
                 action=AuditLog.Action.RECRUITMENT_ENTRY_DEADLINE_CHANGED,
                 description=(
-                    f"Closing date for {posting.job_code} moved from "
+                    f"Closing date for {posting.vacancy_label} moved from "
                     f"{previous_closing_date:%b %d, %Y} to {new_closing_date:%b %d, %Y}."
                     if previous_closing_date and new_closing_date
-                    else f"Closing date for {posting.job_code} changed."
+                    else f"Closing date for {posting.vacancy_label} changed."
                 ),
                 metadata={
                     "recruitment_entry_id": posting.id,
@@ -313,7 +313,7 @@ class RecruitmentEntryCancelView(LoginRequiredMixin, EntryManagerRequiredMixin, 
             return redirect("recruitment-entry-list")
         messages.success(
             request,
-            f"{entry.job_code} cancelled. {len(affected)} in-flight "
+            f"{entry.vacancy_label} cancelled. {len(affected)} in-flight "
             f"application{'' if len(affected) == 1 else 's'} closed as "
             "\"vacancy cancelled\" and notified — none were recorded as rejected.",
         )

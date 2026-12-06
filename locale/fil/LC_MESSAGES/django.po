@@ -2162,8 +2162,8 @@ msgid "Home"
 msgstr "Home"
 
 #: recruitment/templates/recruitment/applicant_vacancy_detail.html recruitment/services/evidence_vault.py
-msgid "Vacancy code"
-msgstr "Vacancy code"
+msgid "Vacancy No."
+msgstr "Vacancy No."
 
 #: recruitment/templates/recruitment/applicant_vacancy_detail.html
 msgid "Plantilla Item Number"

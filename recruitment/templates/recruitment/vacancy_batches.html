@@ -52,7 +52,7 @@
                         <tr>
                             <td>
                                 <div class="fw-semibold">{{ waiting.entry.title }}</div>
-                                <div class="rg-imeta mt-1">{{ waiting.entry.job_code }} &middot; {{ waiting.entry.get_branch_display }}</div>
+                                <div class="rg-imeta mt-1">{{ waiting.entry.vacancy_label }} &middot; {{ waiting.entry.get_branch_display }}</div>
                             </td>
                             <td>
                                 {{ waiting.total }} applicant{{ waiting.total|pluralize }}
@@ -129,7 +129,7 @@
                                     {{ vacancy.entry.title }}
                                 </div>
                                 <div class="rg-imeta mt-1">
-                                    {{ vacancy.entry.job_code }}
+                                    {{ vacancy.entry.vacancy_label }}
                                     {% if vacancy.entry.item_number %}
                                         <span class="rg-imeta__sep"></span>
                                         Item {{ vacancy.entry.item_number }}

@@ -119,7 +119,7 @@ def set_vacancy_panel_end_users(posting, actor, end_user_ids):
     audit.record_system_audit_event(
         actor=actor,
         action=AuditLog.Action.RECRUITMENT_ENTRY_STATUS_CHANGED,
-        description=f"Set the end-user panel members for '{posting.job_code}'.",
+        description=f"Set the end-user panel members for {posting.vacancy_label}.",
         metadata={"entry_id": posting.id, "panel_end_user_ids": sorted(chosen)},
     )
     return chosen
@@ -188,9 +188,9 @@ def persist_recruitment_entry(entry, actor, changed_fields):
         else AuditLog.Action.RECRUITMENT_ENTRY_UPDATED
     )
     description = (
-        f"Created vacancy '{entry.job_code}'."
+        f"Created {entry.vacancy_label}."
         if is_create
-        else f"Updated vacancy '{entry.job_code}'."
+        else f"Updated {entry.vacancy_label}."
     )
     audit.record_system_audit_event(
         actor=actor,
@@ -276,7 +276,7 @@ def unlock_vacancy_assessment_weights(posting, actor, reason):
     audit.record_system_audit_event(
         actor=actor,
         action=AuditLog.Action.ASSESSMENT_WEIGHTS_UNLOCKED,
-        description=f"Unlocked assessment weights for {posting.job_code} for correction.",
+        description=f"Unlocked assessment weights for {posting.vacancy_label} for correction.",
         metadata={
             "entry_id": posting.id,
             "entry_code": posting.job_code,
@@ -328,7 +328,7 @@ def update_vacancy_assessment_weights(posting, weights_form, actor):
     audit.record_system_audit_event(
         actor=actor,
         action=AuditLog.Action.ASSESSMENT_WEIGHTS_UPDATED,
-        description=f"Updated assessment weights for {posting.job_code}.",
+        description=f"Updated assessment weights for {posting.vacancy_label}.",
         metadata={
             "entry_id": posting.id,
             "entry_code": posting.job_code,
@@ -416,7 +416,7 @@ def set_position_document_requirements(posting, selections, actor):
             audit.record_system_audit_event(
                 actor=actor,
                 action=AuditLog.Action.RECRUITMENT_ENTRY_UPDATED,
-                description=f"Relaxed application documents for '{posting.job_code}'.",
+                description=f"Relaxed application documents for {posting.vacancy_label}.",
                 metadata={
                     "entry_id": posting.id,
                     "entry_code": posting.job_code,
@@ -458,7 +458,7 @@ def set_position_document_requirements(posting, selections, actor):
             audit.record_system_audit_event(
                 actor=actor,
                 action=AuditLog.Action.RECRUITMENT_ENTRY_UPDATED,
-                description=f"Relaxed application documents for '{posting.job_code}'.",
+                description=f"Relaxed application documents for {posting.vacancy_label}.",
                 metadata={
                     "entry_id": posting.id,
                     "entry_code": posting.job_code,
@@ -486,7 +486,7 @@ def set_position_document_requirements(posting, selections, actor):
     audit.record_system_audit_event(
         actor=actor,
         action=AuditLog.Action.RECRUITMENT_ENTRY_UPDATED,
-        description=f"Configured application documents for '{posting.job_code}'.",
+        description=f"Configured application documents for {posting.vacancy_label}.",
         metadata={
             "entry_id": posting.id,
             "entry_code": posting.job_code,
@@ -589,7 +589,7 @@ def cancel_recruitment_entry(entry, actor, reason):
     audit.record_system_audit_event(
         actor=actor,
         action=AuditLog.Action.RECRUITMENT_ENTRY_CANCELLED,
-        description=f"Cancelled vacancy '{entry.job_code}'.",
+        description=f"Cancelled {entry.vacancy_label}.",
         metadata={
             "entry_id": entry.id,
             "entry_code": entry.job_code,
@@ -677,7 +677,7 @@ def update_recruitment_entry_status(entry, actor, new_status, reason=""):
     audit.record_system_audit_event(
         actor=actor,
         action=AuditLog.Action.RECRUITMENT_ENTRY_STATUS_CHANGED,
-        description=f"Changed vacancy '{entry.job_code}' status from {previous_status} to {new_status}.",
+        description=f"Changed {entry.vacancy_label} status from {previous_status} to {new_status}.",
         metadata={
             "entry_id": entry.id,
             "entry_code": entry.job_code,

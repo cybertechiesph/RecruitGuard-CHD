@@ -50,7 +50,7 @@
                 {% if own_application_vacancies %}
                     <p class="rg-adm-muted" data-own-application-note style="margin-top:0.75rem;">
                         An application was sent in with this account&rsquo;s email address for
-                        {% for vacancy in own_application_vacancies %}{{ vacancy.title }} ({{ vacancy.job_code }}){% if not forloop.last %}, {% endif %}{% endfor %}.
+                        {% for vacancy in own_application_vacancies %}{{ vacancy.title }} ({{ vacancy.vacancy_label }}){% if not forloop.last %}, {% endif %}{% endfor %}.
                         This account takes no part in {{ own_application_vacancies|length|pluralize:"that vacancy,those vacancies" }}:
                         it cannot open {{ own_application_vacancies|length|pluralize:"its,their" }} applications. Another member of the office handles
                         {{ own_application_vacancies|length|pluralize:"it,them" }}.
@@ -155,7 +155,7 @@
             <li class="rg-adm-feed__item">
                 <span class="rg-adm-feed__time">{{ entry.created_at|date:"M j, g:i A" }}</span>
                 <span class="rg-adm-feed__what">
-                    <strong>{{ entry.action|audit_action_label }}</strong> &middot; {{ entry.description }}
+                    <strong>{{ entry.action|audit_action_label }}</strong> &middot; {{ entry.description|saved_numbers }}
                     {% if entry.application %}<span class="rg-adm-muted">&mdash; {{ entry.application.reference_label }}</span>{% endif %}
                 </span>
             </li>

@@ -505,8 +505,9 @@ def _vacancy_notices(vacancy):
     no application, name the vacancy in the title, and may name the chosen applicant."""
     if not vacancy.job_code:
         return Notification.objects.none()
-    return Notification.objects.filter(
-        application__isnull=True, title__contains=f"({vacancy.job_code})"
+    # Notices written before December 2026 name the vacancy by its stored number.
+    return Notification.objects.filter(application__isnull=True).filter(
+        Q(title__contains=f"({vacancy.vacancy_label})") | Q(title__contains=f"({vacancy.job_code})")
     )
 
 
@@ -880,9 +881,9 @@ def describe_application(application):
     if application.submitted_at:
         return (
             f"{application.reference_label if application.reference_number else f'application #{application.pk}'} "
-            f"({application.position.job_code}, closed {since:%Y-%m-%d})"
+            f"({application.position.vacancy_label}, closed {since:%Y-%m-%d})"
         )
     return (
         f"never-sent draft #{application.pk} "
-        f"({application.position.job_code}, last changed {since:%Y-%m-%d})"
+        f"({application.position.vacancy_label}, last changed {since:%Y-%m-%d})"
     )

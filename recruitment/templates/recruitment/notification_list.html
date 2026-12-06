@@ -37,13 +37,13 @@
         <li class="rg-notif-page__item {% if not notification.read_at %}rg-notif-page__item--unread{% endif %}">
             <form method="post" action="{% url 'notification-read' pk=notification.pk %}" class="rg-notif-page__form">
                 {% csrf_token %}
-                <button type="submit" class="rg-notif-page__row" aria-label="Open: {{ notification.title }}">
+                <button type="submit" class="rg-notif-page__row" aria-label="Open: {{ notification.title|saved_numbers }}">
                     <span class="rg-notif-page__dot" aria-hidden="true"></span>
                     <span class="rg-notif-page__body">
                         {% if notification.application %}{% application_subject notification.application request.user names_hidden as subject %}<span class="rg-notif-page__who">{{ subject }}</span>{% endif %}
-                        <span class="rg-notif-page__title">{{ notification.title }}</span>
+                        <span class="rg-notif-page__title">{{ notification.title|saved_numbers }}</span>
                         {% if notification.body %}
-                        <span class="rg-notif-page__text">{{ notification.body }}</span>
+                        <span class="rg-notif-page__text">{{ notification.body|saved_numbers }}</span>
                         {% endif %}
                         <span class="rg-notif-page__meta">
                             <span class="rg-notif-page__meta-time">{{ notification.created_at|timesince }} ago</span>

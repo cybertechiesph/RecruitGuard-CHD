@@ -182,7 +182,7 @@ def notify_results_ready(entry):
     return create_in_app_notifications(
         recipients,
         kind=Notification.Kind.RESULTS_READY,
-        title=f"Results for {entry.title} ({entry.job_code}) are ready to send",
+        title=f"Results for {entry.title} ({entry.vacancy_label}) are ready to send",
         body=(
             "The final decision is recorded. Post the memo first, then send the results to "
             "the applicants from the vacancy's Results page."
@@ -259,7 +259,7 @@ def send_vacancy_results(entry, actor, *, memo_posted_on, memo_reference=""):
         actor=actor,
         action=AuditLog.Action.RESULTS_SENT,
         description=(
-            f"Sent the results for {entry.job_code} to {len(held)} applicant"
+            f"Sent the results for {entry.vacancy_label} to {len(held)} applicant"
             f"{'' if len(held) == 1 else 's'} ({release.selected_count} selected, "
             f"{release.not_selected_count} not selected) after the memo was posted."
         ),

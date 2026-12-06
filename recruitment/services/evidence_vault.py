@@ -253,7 +253,7 @@ def get_evidence_queryset_for_user(
                 )
             )
             | Q(recruitment_case__application__position__title__icontains=search_query)
-            | Q(recruitment_entry__job_code__icontains=search_query)
+            | Q(recruitment_entry__job_code__icontains=common.vacancy_search_term(search_query))
             | Q(recruitment_entry__title__icontains=search_query)
             | Q(uploaded_by__username__icontains=search_query)
             | Q(uploaded_by__first_name__icontains=search_query)
@@ -735,7 +735,7 @@ def _build_application_pdf(application, *, actor=None, generated_at=None):
         f"Exported At: {generated_at:%Y-%m-%d %H:%M}",
         f"Exported By: {actor_label} ({actor_role})",
         f"Applicant: {application.applicant_display_name}",
-        f"Position: {application.position.title} [{application.position.job_code}]",
+        f"Position: {application.position.title} ({application.position.vacancy_label})",
         f"Branch: {application.position.get_branch_display()}",
         f"Level: {application.position.get_level_display()}",
         f"Application Status: {application.get_status_display()}",
@@ -1023,7 +1023,7 @@ def _render_application_receipt_pdf(application, *, generated_at=None):
     rows = [
         (gettext("Applicant"), application.applicant_display_name or "—"),
         (gettext("Position"), application.position.title),
-        (gettext("Vacancy code"), application.position.job_code),
+        (gettext("Vacancy No."), application.position.vacancy_number),
         (gettext("Position type"), engagement),
         (
             gettext("Date Submitted"),
@@ -1234,7 +1234,7 @@ def _build_comparative_assessment_report_pdf(application, sheet, facts):
     return car_sheet.build_car_pdf(
         display,
         facts,
-        document_title=f"{application.position.job_code} Comparative Assessment Report",
+        document_title=f"{application.position.vacancy_label} Comparative Assessment Report",
     )
 
 

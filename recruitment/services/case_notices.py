@@ -305,7 +305,7 @@ def emit_car_finalized_panel_notifications(report):
     return create_in_app_notifications(
         panel,
         kind=Notification.Kind.CAR_FINALIZED,
-        title=f"The CAR for {entry.title} ({entry.job_code}) is finalized",
+        title=f"The CAR for {entry.title} ({entry.vacancy_label}) is finalized",
         body=(
             f"{recommendation} The applications are now with the Appointing Authority for the decision."
         ).strip(),
@@ -322,6 +322,6 @@ def emit_vacancy_decided_panel_notifications(entry, *, selected_application=None
     return create_in_app_notifications(
         _vacancy_panel(entry),
         kind=Notification.Kind.VACANCY_DECIDED,
-        title=f"{entry.title} ({entry.job_code}) has been decided",
+        title=f"{entry.title} ({entry.vacancy_label}) has been decided",
         body=outcome,
     )

@@ -25,6 +25,7 @@ from ..models import (
     RecruitmentApplication,
 )
 from ..permissions import AuditLogReaderRequiredMixin, SystemAdministratorRequiredMixin
+from ..templatetags.recruitment_ui import saved_numbers
 from ..services import (
     build_audit_session_summary,
     record_system_audit_event,
@@ -320,7 +321,7 @@ class AuditLogExportCsvView(LoginRequiredMixin, AuditLogReaderRequiredMixin, Vie
                     ).get("label", "Other"),
                     entry.application_no,
                     entry.workflow_stage,
-                    entry.description,
+                    saved_numbers(entry.description),
                     entry.is_sensitive_access,
                 ]
             )

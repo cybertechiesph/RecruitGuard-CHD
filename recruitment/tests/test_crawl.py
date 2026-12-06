@@ -208,6 +208,11 @@ def links_on(html, base):
     return found
 
 
+# The same month: the vacancy's number is read "Vacancy No. COS-2026-001", never with its
+# stored VAC- prefix (which the office found as hard to read as CASE-).
+VACANCY_PREFIX = re.compile(r"\bVAC-(?:PLT|COS)-")
+
+
 # December 2026: the office reads "application", never "case" (and never the stored CASE-
 # prefix of the number). These are the only phrases where the word may stay.
 CASE_WORD = re.compile(r"\bcases?\b|CASE-", re.I)
@@ -215,11 +220,12 @@ CASE_PHRASES_KEPT = re.compile(r"\bin case\b|\b(?:administrative or )?criminal c
 
 
 def says_case(html):
-    """The first place a page shows its reader the word "case", or ""."""
+    """The first place a page shows its reader the word "case" or a vacancy number with its
+    stored VAC- prefix, or ""."""
     body = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", " ", html, flags=re.S | re.I)
     shown = " ".join(re.findall(r'\b(?:title|placeholder|aria-label|alt)="([^"]*)"', body))
     shown = CASE_PHRASES_KEPT.sub(" ", unescape(shown + " " + re.sub(r"<[^>]*>", " ", body)))
-    match = CASE_WORD.search(shown)
+    match = CASE_WORD.search(shown) or VACANCY_PREFIX.search(shown)
     if match is None:
         return ""
     return " ".join(shown[max(0, match.start() - 50) : match.end() + 50].split())
@@ -260,7 +266,7 @@ def crawl(client, starts):
             page = response.content.decode("utf-8", "replace")
             found = says_case(page)
             if found:
-                problems.append((f'says "case": {found}', path, source))
+                problems.append((f'says "case" or "VAC-": {found}', path, source))
             for link in links_on(page, path):
                 if link not in seen:
                     queue.append((link, path))

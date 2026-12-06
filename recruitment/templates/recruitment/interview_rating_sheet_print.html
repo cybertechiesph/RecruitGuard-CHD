@@ -78,7 +78,7 @@
             {% else %}
             <div><span>Candidate:</span> <strong>{{ application.candidate_code_label }}</strong> (the name is shown from the interview time)</div>
             {% endif %}
-            <div><span>Position desired:</span> <strong>{{ entry.title }}</strong> ({{ entry.job_code }})</div>
+            <div><span>Position desired:</span> <strong>{{ entry.title }}</strong> ({{ entry.vacancy_label }})</div>
             {% if interview_session %}
             <div><span>Schedule:</span> {{ interview_session.scheduled_for|date:"F d, Y g:i A" }}</div>
             <div><span>Location / medium:</span> {{ interview_session.location }}</div>

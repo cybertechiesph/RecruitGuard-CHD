@@ -711,7 +711,7 @@ class ViewAndExportTests(BaseRecruitmentTestCase):
         response = client.get(reverse("workflow-queue"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, f"Candidate {application.candidate_code}")
-        self.assertContains(response, application.position.job_code)
+        self.assertContains(response, application.position.vacancy_number)
         self.assertNotContains(response, application.reference_number)
         self.assertNotContains(response, application.applicant_display_name)
 

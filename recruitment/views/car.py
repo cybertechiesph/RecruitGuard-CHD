@@ -51,11 +51,11 @@ def _car_sheet_response(request, *, report, named, application, back_url, back_l
     as_excel = request.GET.get("format") == "xlsx"
     copy_name = "official CAR filing copy" if filing_copy else "Comparative Assessment Report"
     if as_excel:
-        description = f"Downloaded the {copy_name} for {entry.job_code} as an Excel file."
+        description = f"Downloaded the {copy_name} for {entry.vacancy_label} as an Excel file."
     elif filing_copy:
-        description = f"Generated the official CAR filing copy (named) for {entry.job_code}."
+        description = f"Generated the official CAR filing copy (named) for {entry.vacancy_label}."
     else:
-        description = f"Opened the Comparative Assessment Report for {entry.job_code} for printing."
+        description = f"Opened the Comparative Assessment Report for {entry.vacancy_label} for printing."
     metadata = {
         "report_id": report.id,
         "report_version": report.version_number,
@@ -84,7 +84,7 @@ def _car_sheet_response(request, *, report, named, application, back_url, back_l
     if as_excel:
         response = HttpResponse(build_car_workbook(sheet, facts), content_type=XLSX_CONTENT_TYPE)
         state = f"v{report.official_version}" if report.is_finalized else f"draft-{report.version_number}"
-        filename = f"{slugify(entry.job_code) or 'vacancy'}-comparative-assessment-{state}.xlsx"
+        filename = f"{slugify(entry.vacancy_number) or 'vacancy'}-comparative-assessment-{state}.xlsx"
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
         return response
     return render(

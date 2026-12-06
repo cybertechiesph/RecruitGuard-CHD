@@ -677,7 +677,8 @@ def build_car_workbook(display, facts):
     properties = workbook.properties
     properties.creator = PORTAL_NAME
     properties.lastModifiedBy = None
-    properties.title = f"Comparative Assessment — {display['position']['job_code']}"
+    vacancy_number = (display["position"]["job_code"] or "").removeprefix("VAC-")
+    properties.title = f"Comparative Assessment — Vacancy No. {vacancy_number}"
     properties.created = properties.modified = timezone.now().replace(tzinfo=None)
     buffer = BytesIO()
     workbook.save(buffer)

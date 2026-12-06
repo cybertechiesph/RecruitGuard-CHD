@@ -321,6 +321,17 @@ record of one application, and the stored number still begins with `CASE-`
 (`blinding.py` decides what a viewer may see). `recruitment/tests/test_crawl.py` fails any page
 that shows the word.
 
+**The vacancy's number reads "Vacancy No. COS-2026-001".** The same month the office found
+"VAC" as hard to read at first glance as "CASE". The stored number still begins with `VAC-`
+(`PositionPosting.job_code`); pages, messages, notices, reports and file names print it without
+the prefix (`vacancy_label`, `vacancy_number`). The type stays in the number because Plantilla
+(`PLT`) and COS each count from 001, so "2026-001" alone would name two vacancies. An
+applicant sees the number only on the vacancy's own page, not on the list of job openings.
+Audit entries and notices saved before the change are printed the new way when shown (the
+`saved_numbers` filter); the saved text itself, the audit metadata and the audit archive keep
+the full value. A number typed the way the pages print it is still found
+(`common.vacancy_search_term`). The same crawl test fails any page that shows the prefix.
+
 The tests follow the same layout in `recruitment/tests/`: `base.py` holds the shared setup
 (`BaseRecruitmentTestCase` and the helper mixins), and each `test_<area>.py` covers one area
 (`test_screening.py`, `test_exam.py`, `test_interview.py`, `test_selection.py`,

@@ -161,7 +161,7 @@
                             <td>
                                 <strong class="rg-adm-what">{{ log.action|audit_action_label }}</strong>
                                 {% if log.is_sensitive_access %}<span class="rg-pill rg-pill--warning rg-pill--sm ms-1">Sensitive</span>{% endif %}
-                                <span class="rg-adm-sub">{{ log.description }}</span>
+                                <span class="rg-adm-sub">{{ log.description|saved_numbers }}</span>
                                 {% with detail_lines=log|audit_detail_summary %}
                                     {% if detail_lines or log.workflow_stage or log.application or log.session_tag and log.action == "internal_login" %}
                                         <details class="rg-adm-details">

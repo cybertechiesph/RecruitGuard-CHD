@@ -6,25 +6,25 @@
             {% comment %} REV-B (only while the Office Policy hides names): panel evaluators
                identify candidates by code — no name, and no sequential case number (it weakly
                leaks submission order). The vacancy code below is context enough. {% endcomment %}
-            <div class="rg-cws-header__ref">{{ application.position.job_code }}</div>
+            <div class="rg-cws-header__ref">{{ application.position.vacancy_label }}</div>
             <h1 class="rg-cws-header__title">Candidate {{ application.candidate_code_label }}</h1>
         {% elif applicant_name %}
             {% comment %} Default (client request, December 2026): the applicant's name heads
                the page, with the application number beside the vacancy code. {% endcomment %}
-            <div class="rg-cws-header__ref">{{ application.position.job_code }} &middot; {{ application.reference_label }}</div>
+            <div class="rg-cws-header__ref">{{ application.position.vacancy_label }} &middot; {{ application.reference_label }}</div>
             <h1 class="rg-cws-header__title">{{ applicant_name }}</h1>
         {% else %}
             {% comment %} Ronel revision (only while the Office Policy hides names): identify the
                case by its number, not the applicant's name, to reduce selection bias. The name
                stays in the applicant profile panel below. {% endcomment %}
-            <div class="rg-cws-header__ref">{{ application.position.job_code }}</div>
+            <div class="rg-cws-header__ref">{{ application.position.vacancy_label }}</div>
             <h1 class="rg-cws-header__title">{{ application.reference_label }}</h1>
         {% endif %}
         {% endwith %}
         <div class="rg-cws-header__meta">
             {{ application.position.title }}
             <span class="rg-imeta__sep" style="display:inline-block;"></span>
-            {{ application.position.job_code }}
+            {{ application.position.vacancy_label }}
         </div>
     </div>
     <div class="rg-cws-header__facts" aria-label="Application details">

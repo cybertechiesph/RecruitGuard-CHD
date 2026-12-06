@@ -102,6 +102,14 @@ def application_no(reference):
     return _STORED_NUMBER_PREFIX.sub("", str(reference or ""))
 
 
+@register.filter
+def saved_numbers(text):
+    """Text saved before the numbers changed their look (an old audit entry, an old notice),
+    with every application and vacancy number in it printed the way the pages print them
+    now: "CASE-2026-0147" reads "2026-0147" and "VAC-COS-2026-001" reads "COS-2026-001"."""
+    return _STORED_NUMBER_PREFIX.sub("", str(text or ""))
+
+
 @register.simple_tag
 def application_subject(application, user, names_hidden=None):
     """ "Maria Santos · Nurse II" for the line that heads a notice (blinding.subject_line)."""
@@ -319,8 +327,9 @@ AUDIT_METADATA_LABELS = {
     "recruitment_case_id": "Processing record ID",
     "source_case_id": "Processing record ID",
 }
-# The stored application number begins with CASE-; pages print the number alone.
-_STORED_NUMBER_PREFIX = re.compile(r"\bCASE-(?=\d{4}-\d)")
+# The stored application number begins with CASE- and the stored vacancy number with VAC-;
+# pages print the number without them.
+_STORED_NUMBER_PREFIX = re.compile(r"\bCASE-(?=\d{4}-\d)|\bVAC-(?=(?:PLT|COS)-\d{4}-\d)")
 
 
 def _audit_metadata_label(key):

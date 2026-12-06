@@ -1002,7 +1002,7 @@ def generate_comparative_assessment_report(application, actor, cleaned_data, fin
         application=application,
         actor=actor,
         label=f"{common.CAR_LABEL} - {application.case.get_current_stage_display()}",
-        filename=f"{application.position.job_code.lower()}-{review_stage.replace('_', '-')}-car-v{version_number}.pdf",
+        filename=f"{application.position.vacancy_number.lower()}-{review_stage.replace('_', '-')}-car-v{version_number}.pdf",
         raw_bytes=pdf_bytes,
         content_type="application/pdf",
         recruitment_entry=application.position,

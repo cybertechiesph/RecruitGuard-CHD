@@ -46,7 +46,7 @@ class OwnApplicationGuardMiddleware:
             actor=user,
             action=AuditLog.Action.OWN_APPLICATION_ACCESS_REFUSED,
             description=(
-                f"Refused {user.username} a page of vacancy '{posting.job_code}': an application "
+                f"Refused {user.username} a page of {posting.vacancy_label}: an application "
                 "for it was sent in with this account's own email address."
             ),
             metadata={

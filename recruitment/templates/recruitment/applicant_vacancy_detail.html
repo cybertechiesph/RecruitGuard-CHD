@@ -30,7 +30,7 @@
             {% if entry.official_office_label %}
                 <span class="rg-pub-badge">{{ entry.official_office_label }}</span>
             {% endif %}
-            {% if entry.job_code %}<span class="rg-pub-badge" title="{% translate 'Vacancy code' %}">{{ entry.job_code }}</span>{% endif %}
+            {% if entry.job_code %}<span class="rg-pub-badge">{% translate "Vacancy No." %} {{ entry.vacancy_number }}</span>{% endif %}
             {% if entry.item_number %}
                 <span class="rg-pub-badge" title="{% translate 'Plantilla Item Number' %}">{% translate "Item No.:" %} {{ entry.item_number }}</span>
             {% endif %}

@@ -233,7 +233,7 @@ class RecruitmentEntryManagementTests(BaseRecruitmentTestCase):
         with self.assertRaises(ValidationError) as invalid_pattern_error:
             entry.full_clean()
         self.assertIn(
-            "The vacancy code must match the format",
+            "The saved vacancy number must match the format",
             invalid_pattern_error.exception.message_dict["job_code"][0],
         )
 
@@ -241,7 +241,7 @@ class RecruitmentEntryManagementTests(BaseRecruitmentTestCase):
         with self.assertRaises(ValidationError) as missing_code_error:
             entry.full_clean()
         self.assertIn(
-            "A vacancy code is required once the vacancy is saved.",
+            "A vacancy number is required once the vacancy is saved.",
             missing_code_error.exception.message_dict["job_code"],
         )
 
@@ -258,7 +258,7 @@ class RecruitmentEntryManagementTests(BaseRecruitmentTestCase):
         with self.assertRaises(ValidationError) as branch_error:
             branch_mismatch_entry.full_clean()
         self.assertIn(
-            "The type part of the vacancy code must match the selected position type.",
+            "The type part of the vacancy number must match the selected position type.",
             branch_error.exception.message_dict["job_code"],
         )
 
@@ -273,7 +273,7 @@ class RecruitmentEntryManagementTests(BaseRecruitmentTestCase):
         with self.assertRaises(ValidationError) as year_error:
             year_mismatch_entry.full_clean()
         self.assertIn(
-            "The year in the vacancy code must match the publication date, the opening date, or this year.",
+            "The year in the vacancy number must match the publication date, the opening date, or this year.",
             year_error.exception.message_dict["job_code"],
         )
 
@@ -301,7 +301,8 @@ class RecruitmentEntryManagementTests(BaseRecruitmentTestCase):
         update_response = client.get(reverse("recruitment-entry-update", kwargs={"pk": entry.pk}))
 
         self.assertEqual(update_response.status_code, 200)
-        self.assertContains(update_response, entry.job_code)
+        self.assertContains(update_response, f'value="{entry.vacancy_number}"')
+        self.assertNotContains(update_response, "VAC-")
         self.assertNotContains(update_response, 'id="id_status"')
         self.assertContains(update_response, "Current Status")
         self.assertContains(update_response, entry.get_status_display())
@@ -731,7 +732,7 @@ class RecruitmentEntryManagementTests(BaseRecruitmentTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(
             response,
-            "The year in the vacancy code must match the publication date, the opening date, or this year.",
+            "The year in the vacancy number must match the publication date, the opening date, or this year.",
         )
 
     def test_live_entry_update_blocks_position_reference_change_after_first_submitted_application(self):
@@ -867,7 +868,7 @@ class RecruitmentEntryManagementTests(BaseRecruitmentTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "The vacancy code is generated automatically and cannot be edited.")
+        self.assertContains(response, "The vacancy number is generated automatically and cannot be edited.")
         self.assertEqual(PositionPosting.objects.count(), initial_count)
 
     def test_inactive_position_reference_cannot_be_used_for_entry_creation(self):
@@ -1051,8 +1052,8 @@ class RecruitmentEntryManagementTests(BaseRecruitmentTestCase):
         self.level1_position.refresh_from_db()
         self.assertEqual(self.level1_position.status, PositionPosting.EntryStatus.CLOSED)
         self.assertFalse(self.level1_position.is_active)
-        self.assertNotContains(response, self.level1_position.job_code)
-        self.assertContains(response, self.level2_position.job_code)
+        self.assertNotContains(response, self.level1_position.vacancy_number)
+        self.assertContains(response, self.level2_position.vacancy_label)
 
     def test_close_is_blocked_before_the_publication_period_ends(self):
         # WF-07 (HARD): a vacancy with a future closing date cannot be closed early —

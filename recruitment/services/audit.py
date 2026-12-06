@@ -309,6 +309,9 @@ def _filter_audit_logs(
             Q(case_reference__icontains=common.reference_search_term(search_query))
             | Q(workflow_stage__icontains=search_query)
             | Q(description__icontains=search_query)
+            # "Vacancy No. COS-2026-001" typed the way the pages print it also finds the
+            # entries saved before December 2026, which name the vacancy by its stored number.
+            | Q(description__icontains=common.vacancy_search_term(search_query))
             | Q(actor__username__icontains=search_query)
             | Q(actor__first_name__icontains=search_query)
             | Q(actor__last_name__icontains=search_query)

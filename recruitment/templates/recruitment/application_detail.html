@@ -389,7 +389,7 @@
                                                 {{ entry.created_at|date:"M j, Y g:i A" }}
                                             </span>
                                         </div>
-                                        <p class="mb-1">{{ entry.description }}</p>
+                                        <p class="mb-1">{{ entry.description|saved_numbers }}</p>
                                         {% if entry.metadata.from_stage or entry.metadata.to_stage %}
                                             <p class="mb-1 rg-note">
                                                 {% if entry.metadata.from_stage %}

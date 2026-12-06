@@ -7,7 +7,7 @@
 <span class="rg-breadcrumb-sep">&rsaquo;</span>
 <a class="rg-breadcrumb-link" href="{% url 'recruitment-entry-list' %}">Vacancies</a>
 <span class="rg-breadcrumb-sep">&rsaquo;</span>
-<span class="rg-breadcrumb-current">{{ entry.job_code }} &middot; Assessment weights</span>
+<span class="rg-breadcrumb-current">{{ entry.vacancy_label }} &middot; Assessment weights</span>
 {% endblock %}
 
 {% block content %}
@@ -20,7 +20,7 @@
             edit them here until scoring starts.
         </p>
         <p class="rg-note mb-0">
-            {{ entry.title }} &mdash; <strong>{{ entry.job_code }}</strong>
+            {{ entry.title }} &mdash; <strong>{{ entry.vacancy_label }}</strong>
             {% if entry.item_number %}&middot; Item {{ entry.item_number }}{% endif %}
         </p>
     </div>

@@ -662,7 +662,7 @@ class TakenAwayCaseWorkTests(BatchExamHelpers, BaseRecruitmentTestCase):
 
         response = client.get(reverse("recruitment-entry-list"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, self.level1_position.job_code)
+        self.assertContains(response, self.level1_position.vacancy_number)
         self.assertNotContains(response, reverse("recruitment-entry-create"))
         self.assertNotContains(
             response, reverse("recruitment-entry-cancel", args=[self.level1_position.pk])

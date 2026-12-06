@@ -162,7 +162,7 @@ class OwnApplicationTests(BatchExamHelpers, BaseRecruitmentTestCase):
         client = self._client(self.sysadmin)
         page = client.get(reverse("internal-user-detail", args=[self.secretariat.pk]))
         self.assertContains(page, "data-own-application-note")
-        self.assertContains(page, self.level1_position.job_code)
+        self.assertContains(page, self.level1_position.vacancy_number)
         other = client.get(reverse("internal-user-detail", args=[self.hrm_chief.pk]))
         self.assertNotContains(other, "data-own-application-note")
 

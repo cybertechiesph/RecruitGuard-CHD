@@ -6,7 +6,7 @@
 <tr class="js-job-card" data-type="{{ branch }}">
     <td class="rg-gov-jobs__position">
         <a class="rg-pub-job-card__title" href="{% url 'applicant-vacancy-detail' entry.pk %}">{{ entry.title }}</a>
-        <span class="rg-pub-job-card__ref">{{ entry.job_code }}{% if entry.item_number %} &middot; {% translate "Item No." %} {{ entry.item_number }}{% endif %}</span>
+        {% if entry.item_number %}<span class="rg-pub-job-card__ref">{% translate "Item No." %} {{ entry.item_number }}</span>{% endif %}
         <span class="rg-gov-jobs__meta">
             {{ entry.official_office_label|default:"CHD CALABARZON" }}
             &middot; {% blocktranslate with date=entry.plantilla_publication_start_date|date:"M j, Y" %}Posted {{ date }}{% endblocktranslate %}

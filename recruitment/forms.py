@@ -144,6 +144,14 @@ class BootstrapFormMixin:
             self.initial[field_name] = value
 
 
+class VacancyNumberInput(forms.TextInput):
+    """The vacancy's number in its read-only box, printed the way every page prints it
+    ("COS-2026-001"). The field is disabled, so what is saved never comes from this box."""
+
+    def format_value(self, value):
+        return (super().format_value(value) or "").removeprefix("VAC-") or None
+
+
 class TurnstileWidget(forms.Widget):
     def render(self, name, value, attrs=None, renderer=None):
         attrs = attrs or {}
@@ -1264,7 +1272,7 @@ class ClosedCaseFilterForm(BootstrapFormMixin, forms.Form):
         )
         self.fields["vacancy"].choices = [
             ("", "All vacancies"),
-            *[(str(entry.pk), f"{entry.title} ({entry.job_code})") for entry in vacancies],
+            *[(str(entry.pk), f"{entry.title} ({entry.vacancy_label})") for entry in vacancies],
         ]
         self._apply_bootstrap()
 
@@ -3517,7 +3525,8 @@ class RecruitmentEntryForm(BootstrapFormMixin, forms.ModelForm):
         self.fields["position_reference"].help_text = (
             "Choose from the official Position Reference list. Official positions are not typed in manually here."
         )
-        self.fields["job_code"].label = "Vacancy code"
+        self.fields["job_code"].label = "Vacancy No."
+        self.fields["job_code"].widget = VacancyNumberInput()
         self.fields["job_code"].required = False
         self.fields["job_code"].disabled = True
         self.fields["job_code"].help_text = (
@@ -3626,13 +3635,17 @@ class RecruitmentEntryForm(BootstrapFormMixin, forms.ModelForm):
         publication_date = cleaned_data.get("publication_date")
         opening_date = cleaned_data.get("opening_date")
         closing_date = cleaned_data.get("closing_date")
-        submitted_job_code = (self.data.get(self.add_prefix("job_code")) or "").strip().upper()
-        existing_job_code = (self.instance.job_code or "").strip().upper()
+        # The page prints the number without its stored VAC- prefix; either way of writing the
+        # same number is the same number.
+        submitted_job_code = (
+            (self.data.get(self.add_prefix("job_code")) or "").strip().upper().removeprefix("VAC-")
+        )
+        existing_job_code = (self.instance.job_code or "").strip().upper().removeprefix("VAC-")
 
         if submitted_job_code and submitted_job_code != existing_job_code:
             self.add_error(
                 "job_code",
-                "The vacancy code is generated automatically and cannot be edited.",
+                "The vacancy number is generated automatically and cannot be edited.",
             )
 
         # Error-proofing (December 2026): a mistyped year on a new or changed date. A vacancy
@@ -3667,7 +3680,7 @@ class RecruitmentEntryForm(BootstrapFormMixin, forms.ModelForm):
             if clash:
                 self.add_error(
                     "item_number",
-                    f"Item {item_number} is already being filled by {clash.job_code} "
+                    f"Item {item_number} is already being filled by {clash.vacancy_label} "
                     f"({clash.title}). Close or cancel that vacancy first, or check the item number.",
                 )
         elif branch == PositionPosting.Branch.COS:

@@ -1426,7 +1426,7 @@ class InterviewManagementTests(InterviewSessionHelpers, BaseRecruitmentTestCase)
         response = client.get(reverse("recruitment-entry-list") + "?status=closed")
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, self.level1_position.job_code)
+        self.assertContains(response, self.level1_position.vacancy_number)
         self.assertContains(response, "Cancelled")
         for new_status in (
             PositionPosting.EntryStatus.ACTIVE,
