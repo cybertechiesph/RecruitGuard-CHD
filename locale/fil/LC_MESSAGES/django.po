@@ -780,6 +780,30 @@ msgid "New to the PDS? Read our <a href=\"%(link1)s\">plain-language guide to fi
 msgstr "Bago sa PDS? Basahin ang <a href=\"%(link1)s\">simpleng gabay sa pag-fill up ng PDS</a>."
 
 #: recruitment/templates/recruitment/applicant_help.html
+msgid "Why was my PDS or Work Experience Sheet not accepted?"
+msgstr "Bakit hindi tinanggap ang PDS o Work Experience Sheet ko?"
+
+#: recruitment/templates/recruitment/applicant_help.html
+msgid "The portal checks that the file in these two cards is really the official form. It reads only the name of the form, its year and its page numbers. It does not read your answers. The message on the card says what to do:"
+msgstr "Tinitingnan ng portal kung official form talaga ang file sa dalawang card na ito. Ang binabasa lang nito ay ang pangalan ng form, ang year, at ang page numbers. Hindi nito binabasa ang mga sagot mo. Nakasulat sa message sa card kung ano ang gagawin:"
+
+#: recruitment/templates/recruitment/applicant_help.html
+msgid "<strong>An old form.</strong> The office accepts only the newest Personal Data Sheet. Download it from the card or from the question above, and fill it in again."
+msgstr "<strong>Lumang form.</strong> Ang pinakabagong Personal Data Sheet lang ang tinatanggap ng office. I-download ito sa card o sa tanong sa itaas, at sagutan ulit."
+
+#: recruitment/templates/recruitment/applicant_help.html
+msgid "<strong>Not the form.</strong> Another document was added to the card. Each document has its own card."
+msgstr "<strong>Hindi ito ang form.</strong> Ibang document ang nailagay sa card. May sariling card ang bawat document."
+
+#: recruitment/templates/recruitment/applicant_help.html
+msgid "<strong>We can't read it.</strong> Take the photo again: flat, in good light, with the whole page showing from the top edge to the bottom edge. Or upload the form as a PDF."
+msgstr "<strong>Hindi namin mabasa.</strong> Kunan ulit ng picture: nakalapat, maliwanag, at kita ang buong page mula sa itaas hanggang sa ibaba. O i-upload ang form bilang PDF."
+
+#: recruitment/templates/recruitment/applicant_help.html
+msgid "<strong>Not ready yet.</strong> The Personal Data Sheet has four pages. Add all four, in one file or as four photos."
+msgstr "<strong>Hindi pa ready.</strong> Apat na pages ang Personal Data Sheet. I-upload ang lahat ng apat, sa isang file o bilang apat na picture."
+
+#: recruitment/templates/recruitment/applicant_help.html
 msgid "Can I apply for more than one position?"
 msgstr "Puwede ba akong mag-apply sa higit sa isang position?"
 

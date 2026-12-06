@@ -1,6 +1,6 @@
 # Form check for the PDS and the Work Experience Sheet — plan
 
-*DOH–CHD CALABARZON Recruitment Portal · 6 December 2026 · Rounds 9A (the checker), 9B (the applicant side) and 9C (the office side) are built; proving and tuning (9D) is next*
+*DOH–CHD CALABARZON Recruitment Portal · 6 December 2026 · Rounds 9A (the checker), 9B (the applicant side), 9C (the office side) and 9D (proving, the server, the guides) are built*
 
 ## What the IT department asked for
 
@@ -127,8 +127,9 @@ What this test does **not** prove:
 
 - The photos were imitations made on a computer. Real cameras behave
   differently, so real photos must be tried before the gate is turned on.
+  (The team could not get any. Round 9D says what was done instead.)
 - The 2017 sample was the 2026 layout with the year changed. A real 2017 form
-  must be tried too.
+  must be tried too. (It could not be obtained: see Round 9D.)
 - Pictures tilted more than a little, or out of focus, were recognised as the
   PDS but the small print could not be confirmed. The build must straighten
   pictures before reading; the first try at this already helped. (Round 9A
@@ -192,8 +193,8 @@ each tried in both slots):
   seconds: the four out-of-focus pages, where the checker looks a second time
   for the small print.
 
-These are still computer-made pictures. The real pictures from the team
-(below) decide the final tuning in Round 9D.
+These are still computer-made pictures. Round 9D (below) tried a second,
+harder set, changed the checker a little, and read this set again.
 
 ## Round 9B — the applicant side: what was built
 
@@ -337,16 +338,196 @@ was changed; the old form still refused; the application sent; the two notes
 on the screening page; the four refused uploads on the case trail with their
 reasons. The admin view is covered by an automated test only.
 
-## What is needed from the team before the last round
+## Round 9D — proving it without real pictures, the server and the guides
 
-About 20 real pictures, with **no personal data** (print the blank forms):
+Built on 6 December 2026.
+
+**The team could not get real pictures.** The round was planned around about
+20 real phone photos and scans of the blank forms. None could be collected.
+So the round did three other things instead: a second, harder set of
+computer-made pictures; a watch on the refused uploads in the office's first
+weeks; and the server set-up and the guides.
+
+### The second set of pictures
+
+195 new pictures, made a different way from the first 129 (true perspective
+instead of a simple tilt, a table under the sheet, and faults the first set
+did not have). Thirteen kinds of picture:
+
+| Kind | What it imitates |
+|---|---|
+| Glare; glare on the foot | A lamp reflected on the paper; the same, right on the footer |
+| Strong angle | The phone held low, so the far edge of the page is narrower |
+| White desk | White paper on a white desk: the edge of the page is hard to find |
+| Curled page | The sheet lifting at the edges |
+| Low light | A dark room: grainy, low contrast |
+| Heavy compression | A photo sent through a chat app first |
+| Scanner app | Black and white only |
+| Motion | The hand moved |
+| Folds | A sheet that was folded in four |
+| Thumb | A thumb over one edge |
+| Screenshot | A small screenshot of the form on a phone |
+| Sideways | The phone turned |
+
+Seven documents: the current PDS, the 2017 copy, the Work Experience Sheet,
+the CSC guide, the manual, and two new wrong documents drawn for this set: a
+**letter** that names both forms inside a sentence, and a **certificate of
+employment**. That makes 91 sets of pages, each tried in both slots.
+
+### What the first run showed, and what was changed
+
+No wrong document was accepted. But three things were wrong with the *reason*
+the checker gave:
+
+1. **Noise was counted as words.** In the low-light pictures the reader "saw"
+   hundreds of letter groups in the grain. The checker counted them, decided
+   the page was readable, and called a real PDS "not the form". The reader
+   gives every word a score for how sure it is: clear print scores 90 and up,
+   noise under 40. The checker now counts only the words the reader is sure of
+   (60 and up).
+2. **A clear letter or certificate was called unreadable.** The checker reads
+   the top and the bottom of the page, and these documents have little there.
+   With "Accept it and mark it" a clean certificate would have been let in.
+   When the strips are clear but hold few words, the checker now reads the
+   whole page before it decides.
+3. **The footer of pages 2 to 4 was missed.** Those pages say what they are
+   only in the small print at the foot. A readable page with no form wording
+   now gets a second, closer look at the foot.
+
+None of the three changes what counts as the form. They only move pages
+between "can't read" and "not the form", and find more footers.
+
+### The final numbers
+
+The second set (91 sets of pages), read by the finished checker:
+
+| Test file | Sets | In the PDS slot | In the WES slot |
+|---|---|---|---|
+| Wrong document (guide, manual, letter, certificate) | 52 | **0 accepted**: 43 not the form, 9 can't read | **0 accepted**: 43 not the form, 9 can't read |
+| Current PDS | 13 | 6 recognised (2026); 3 "form seen, year not confirmed"; 4 can't read | **0 accepted**: 10 not the form ("this looks like the PDS"), 3 can't read |
+| PDS with the year 2017 | 13 | **0 accepted as current**: 9 old form; 4 can't read | **0 accepted** |
+| Work Experience Sheet | 13 | **0 accepted**: 10 not the form ("this looks like the WES"), 3 can't read | 9 recognised; 3 can't read; 1 not the form |
+
+- The four unreadable PDS sets are low light, motion, heavy compression and
+  the curled page. Before the changes, two of them were called "not the form".
+- The one Work Experience Sheet called "not the form" is the low-light
+  picture: parts of the page were read, the title was not. The message says
+  "This does not look like a page of the Work Experience Sheet. If it is, take
+  a clearer photo that shows the whole page."
+- The nine unreadable wrong documents are the low-light and motion pictures
+  and one heavily compressed one.
+  With "Accept it and mark it" these would be let in, marked for the reviewer.
+- The slowest set took 22 seconds (four low-light pages; the limit is 25).
+  A readable four-page PDS took 4 to 9 seconds.
+
+The first set (129 pictures, 55 sets), read again by the finished checker:
+
+| Test file | Sets | In the PDS slot | In the WES slot |
+|---|---|---|---|
+| Wrong document (guide, manual) | 22 | **0 accepted**: 18 not the form, 4 can't read | **0 accepted**: 18 not the form, 4 can't read |
+| Current PDS | 11 | 8 recognised (2026); 1 "form seen, year not confirmed"; 2 can't read | **0 accepted**: 10 not the form, 1 can't read |
+| PDS with the year 2017 | 11 | **0 accepted as current**: 7 old form; 1 "form seen, year not confirmed"; 3 can't read | **0 accepted** |
+| Work Experience Sheet | 11 | **0 accepted**: 10 not the form, 1 can't read | 10 recognised; 1 can't read |
+
+The same as in Round 9A, with one difference: the out-of-focus PDS, which
+could not be read then, is now seen as the form with its year not confirmed.
+The slowest set took 15 seconds.
+
+Both sets together: **324 pictures, 146 sets of pages, each in both slots. No
+wrong document and no other form was accepted, and no old form was accepted as
+the current one.** One old form, the low-quality scan of the first set, is let
+through with the note "Version not confirmed" for the reviewer, as in Round 9A.
+
+**One picture at a time.** An applicant who photographs the PDS adds four
+pictures, and each is judged when it is added. Counting single pages of the
+real form (current and 2017) in the second set, 104 pages:
+
+| A single page was… | Before the changes | After |
+|---|---|---|
+| Kept as a page of the form | 58 | 65 |
+| Refused: "does not look like a page of the PDS; if it is, take a clearer photo" | 37 | 17 |
+| Refused: "we can't read this" | 9 | 22 |
+
+So on deliberately hard pictures about six pages in ten were kept on the first
+try, and the rest were sent back for a clearer photo. Nearly all of the 17 are
+pages 2 to 4 whose footer was hidden (glare, a thumb, a curled edge) or too
+small to read. In the first set, 59 of 74 single pages were
+kept (56 before the changes). A typed PDF has none of these problems.
+
+### What this still does not prove
+
+- **The reading has never been tried on a real camera photo.** Every picture
+  in both sets was made on a computer. The second set is harder and was made a
+  different way, but it is still an imitation.
+- **The real 2017 form was not tried.** The CSC site no longer lists it (only
+  the Revised 2026 form), and the regional CSC sites refused the download.
+  Nothing was downloaded. The stand-in is the 2026 layout with "Revised 2017"
+  printed on it. The checker reads only the form number, the title, the year
+  and the page footers, and the stand-in carries exactly those words, so it is
+  a fair test of what the checker reads. It is not a test of the 2017 layout.
+- The numbers 60 (a sure word) and 5 (a clear but sparse page) were chosen
+  from the second set and then confirmed on the first. They may need changing
+  after real photos are seen.
+
+### The watch in the office's first weeks
+
+Because of the above, the office is told to watch the check instead of
+trusting it blindly. No new code: Round 9C already records every refused
+upload.
+
+- The System Administrator opens the Audit Log once a week, chooses
+  *Documents & files*, and looks for **Upload Refused by the Form Check**.
+- A few "Could not be read" are normal. If many honest applicants are stopped,
+  the HRM Chief changes Office Policy choice 9 to *Accept it and mark it for
+  the reviewer*.
+- Pictures refused as "Not the form" are usually a real page with its bottom
+  edge cut off. If there are many, applicants are advised to upload the form
+  as one PDF.
+- The reviewers are asked to report any wrong file that shows "Recognised".
+- The starting value stays **Refuse it**, as IT asked.
+
+This is written into the First-Week Checklist, the Operations guide and
+`docs/operations-runbook.md`.
+
+### How to test a real file later
+
+`python manage.py form_check --form pds page1.jpg page2.jpg page3.jpg
+page4.jpg` (or `--form wes file.pdf`) prints what the portal would answer.
+Anyone with a real 2017 form or a real phone photo of a blank form can try it
+on the server in a minute.
+
+### The server and the guides
+
+- `deploy/setup-demo-server.sh` installs `tesseract-ocr` and runs
+  `manage.py form_check` at the end; it prints a warning when the reader does
+  not work. The README and `docs/operations-runbook.md` say what happens
+  without the reader and how to check it.
+- **A server that is already running** (the demonstration server) needs
+  `sudo apt-get install tesseract-ocr` once, by hand, and `migrate` (migrations
+  `0109` and `0110`).
+- The Help page of the Applicant Portal has a new answer, in English and
+  Filipino: "Why was my PDS or Work Experience Sheet not accepted?"
+- The guide sources (the working copy outside the repository, not the turnover
+  package) were updated: First-Week Checklist, Office Policy Guide, User
+  Manual, Installation and Setup Guide, Operations and Maintenance Guide, and
+  one sentence in three quick guides. The turnover package was **not** rebuilt.
+- 7 new tests for the checker and 1 for the Help page.
+
+Checked in the browser: the new Help answer in English and in Filipino, at
+desktop and phone width.
+
+The scripts and results are in `Documents/form-check-feasibility/`
+(`make_samples_round_9d.py`, `results5-…`, `results6-…`).
+
+## Still worth doing when someone can
+
+About 20 real pictures, with **no personal data** (print the blank forms),
+tried with `manage.py form_check`:
 
 - the blank PDS and WES printed, then photographed with two or three different
   phones, in good light and in poor light, straight and at an angle;
 - the same pages scanned on an office scanner or with a phone scanner app;
-- a real 2017 PDS (blank), scanned and photographed;
-- three or four other documents (any sample certificate or letter with made-up
-  data).
+- a real 2017 PDS (blank), scanned and photographed.
 
 ## Build rounds
 
@@ -358,7 +539,7 @@ No round is started until the team says go.
 | **9A — The checker** (built 6 December 2026) | A service that takes a file and returns one of the answers above. Typed PDFs first, then pictures through Tesseract (straighten, read the top and bottom strips, vote on the year). A setting for the Tesseract command; when the program is missing, typed PDFs are still checked and pictures get the answer "not checked". Tests run without Tesseract by standing in for the reader; a few real-reader tests run only where it is installed. `AGENTS.md` and README: Tesseract added to the stack. |
 | **9B — The applicant side** (built 6 December 2026) | The answer on each slot at upload, the refusal messages in English and Filipino, the gate at Submit, the four-page check, the same check on resubmission and on reused documents. The old-form warning becomes the "Old form" refusal. |
 | **9C — The office side** (built 6 December 2026) | The Office Policy choice, the note on the document at screening, the audit entries for refused uploads and for policy changes, the admin view. |
-| **9D — Proving and tuning** | Run the real pictures from the team, tune the reader, record the final numbers here. Demo-server set-up script installs Tesseract. Guides: applicant steps, screening, installation (the extra program), operations. |
+| **9D — Proving, the server, the guides** (built 6 December 2026) | No real pictures could be had, so: a second, harder set of computer-made pictures, three small changes to the checker, the final numbers above, and a watch on refused uploads in the office's first weeks. The server set-up script installs Tesseract. Guides: applicant steps, screening, installation (the extra program), operations, the first-week checklist. |
 
 ## Limits to tell IT plainly
 
@@ -372,6 +553,12 @@ No round is started until the team says go.
   form's heading). The check stops honest mistakes and lazy uploads; screening
   remains the real review.
 - Uploads to these two slots take a few seconds longer.
+- **The picture reading was tested on computer-made pictures only, never on a
+  real phone photo.** The office should watch the refused uploads in its first
+  weeks (First-Week Checklist).
+- A photo of pages 2 to 4 of the PDS must show the bottom edge of the page:
+  that is where those pages say what they are. A typed PDF is read exactly and
+  is the surest way to send the form.
 
 ## Questions for IT
 

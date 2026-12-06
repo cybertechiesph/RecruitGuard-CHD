@@ -69,6 +69,37 @@ Set `DJANGO_ADMINS="Name <email>, Other Name <email>"` in `.env`. Every server e
 then emails those people, with sensitive values redacted. `SERVER_EMAIL` sets the sender
 (defaults to `DEFAULT_FROM_EMAIL`). Without `DJANGO_ADMINS`, errors are only in the log.
 
+## The form check (PDS and Work Experience Sheet)
+
+The portal refuses a wrong file in the Personal Data Sheet and Work Experience Sheet slots
+(`docs/form-check-plan.md`). Typed PDFs are read directly. Scans and photos are read by
+**Tesseract OCR**, a program on this server; no applicant file is sent anywhere.
+
+- **Is the reader working?** `python manage.py form_check` says so and reads a test picture.
+  `python manage.py check --deploy` warns (`recruitment.W001`) when it is missing. Install it
+  with `sudo apt-get install tesseract-ocr`. If it is not on PATH, give its full path in
+  `FORM_CHECK_TESSERACT_CMD` in `.env`; `off` switches picture reading off.
+- **Without the reader**, typed PDFs are still checked. Pictures are accepted and marked
+  "Not checked" for the reviewer. Nothing is refused for being a picture.
+- **Try a file yourself.** `python manage.py form_check --form pds page1.jpg page2.jpg page3.jpg
+  page4.jpg` (or `--form wes file.pdf`) prints what the portal would answer for those files,
+  taken together as one document. Use it when an applicant says a good file was refused.
+- **The first weeks.** The picture reading was proven on computer-made pictures only, never on
+  real phone photos (the team could not get any). So watch it: in the audit log, choose
+  *Documents & files* and look for **Upload Refused by the Form Check**. Each entry gives the
+  document and the reason. A few "Could not be read" are normal. If many honest applicants are
+  stopped by it, the HRM Chief can change Office Policy, "When the system can't read a PDS or
+  Work Experience Sheet", to *Accept it and mark it for the reviewer*. Old forms and wrong
+  documents are still refused then.
+- **Pictures refused as "Not the form".** Pages 2 to 4 of the PDS say what they are only in
+  the small print at the foot. A clear photo that cuts that edge off, or hides it under a
+  thumb, reads like another document and is refused with "Not the form" (*Kind of file:
+  Picture*), whatever the Office Policy choice. The message asks for a photo of the whole
+  page. If the log shows many of these, tell applicants to upload the filled-in PDS as one
+  PDF, which is read exactly.
+- At most 30 refused uploads are logged for one application. The file and its name are never
+  kept.
+
 ## Before going from demo to real use
 
 - The demo droplet's update script **reseeds the database** (`seed_demo_data --force`) on every

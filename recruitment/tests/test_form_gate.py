@@ -60,6 +60,18 @@ class FormGateHelpers:
         self.upload_required_portal_documents(client, application, skip=codes)
 
 
+class HelpPageTests(BaseRecruitmentTestCase):
+    def test_the_help_page_explains_a_refused_form_in_both_languages(self):
+        client = Client()
+        page = client.get(reverse("applicant-help"))
+        self.assertContains(page, "Why was my PDS or Work Experience Sheet not accepted?")
+        self.assertContains(page, "It does not read your answers.")
+        client.post(reverse("set_language"), {"language": "fil", "next": reverse("applicant-help")})
+        page = client.get(reverse("applicant-help"))
+        self.assertContains(page, "Bakit hindi tinanggap ang PDS o Work Experience Sheet ko?")
+        self.assertContains(page, "Hindi nito binabasa ang mga sagot mo.")
+
+
 class UploadGateTests(FormGateHelpers, BaseRecruitmentTestCase):
     def test_the_right_form_is_recognised_on_its_card(self):
         client, application = self.draft()

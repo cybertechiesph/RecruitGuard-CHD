@@ -106,6 +106,33 @@
                 </div>
             </div>
 
+            <div class="accordion-item rg-faq" id="form-check">
+                <h3 class="accordion-header" id="faq-formcheck-hd">
+                    <button class="accordion-button rg-faq__button collapsed" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#faq-formcheck"
+                            aria-expanded="false" aria-controls="faq-formcheck">
+                        {% blocktranslate trimmed %}Why was my PDS or Work Experience Sheet not accepted?{% endblocktranslate %}
+                    </button>
+                </h3>
+                <div id="faq-formcheck" class="accordion-collapse collapse" aria-labelledby="faq-formcheck-hd">
+                    <div class="accordion-body rg-faq__body">
+                        <p>{% blocktranslate trimmed %}The portal checks that the file in these two cards is really the official form. It reads
+                        only the name of the form, its year and its page numbers. It does not read your answers. The message on
+                        the card says what to do:{% endblocktranslate %}</p>
+                        <ul class="mb-0">
+                            <li>{% blocktranslate trimmed %}<strong>An old form.</strong> The office accepts only the newest Personal Data Sheet.
+                            Download it from the card or from the question above, and fill it in again.{% endblocktranslate %}</li>
+                            <li>{% blocktranslate trimmed %}<strong>Not the form.</strong> Another document was added to the card. Each document
+                            has its own card.{% endblocktranslate %}</li>
+                            <li>{% blocktranslate trimmed %}<strong>We can't read it.</strong> Take the photo again: flat, in good light, with the
+                            whole page showing from the top edge to the bottom edge. Or upload the form as a PDF.{% endblocktranslate %}</li>
+                            <li>{% blocktranslate trimmed %}<strong>Not ready yet.</strong> The Personal Data Sheet has four pages. Add all four,
+                            in one file or as four photos.{% endblocktranslate %}</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
             <div class="accordion-item rg-faq">
                 <h3 class="accordion-header" id="faq-a3-hd">
                     <button class="accordion-button rg-faq__button collapsed" type="button"

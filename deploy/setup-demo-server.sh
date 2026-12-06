@@ -76,8 +76,10 @@ fi
 step "Installing packages (a few minutes)"
 timedatectl set-timezone Asia/Manila
 apt-get update -y
+# tesseract-ocr: the text reader for the PDS / Work Experience Sheet form check (scans and
+# photos). It runs on this server only; no applicant file leaves it.
 apt-get install -y python3-venv python3-pip postgresql nginx certbot python3-certbot-nginx \
-  git ufw dnsutils netcat-openbsd curl
+  git ufw dnsutils netcat-openbsd curl tesseract-ocr
 
 # ---- Limited account and code ---------------------------------------------------
 step "Getting the code"
@@ -148,6 +150,8 @@ if ! runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_database WHERE datname='
 fi
 manage migrate --noinput
 manage collectstatic --noinput
+# Says whether the form check's text reader is installed and can read a test picture.
+manage form_check || echo "WARNING: the form check's text reader is not working; scans and photos of the PDS will be accepted unchecked. See docs/operations-runbook.md."
 
 # ---- Staff logins and demo data (first run only) --------------------------------
 if [ ! -f "$APP_DIR/.staff-done" ]; then

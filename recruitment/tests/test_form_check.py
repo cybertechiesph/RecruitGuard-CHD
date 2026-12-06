@@ -342,7 +342,15 @@ class ReadPictureTests(SimpleTestCase):
         self.page = Image.new("RGB", (900, 1270), "white")
 
     def read(self, seen, first_turn=0):
-        with mock.patch.object(form_check, "_ocr", side_effect=seen) as reader:
+        """`seen` is what the reader returns, look by look. Plain text stands for clear print:
+        the reader is sure of every word in it."""
+        looks = [
+            look
+            if isinstance(look, form_check.Seen)
+            else form_check.Seen(look, len(form_check.ORDINARY_WORD.findall(look)))
+            for look in seen
+        ]
+        with mock.patch.object(form_check, "_ocr", side_effect=looks) as reader:
             reading, turn = form_check.read_picture(self.page, first_turn)
         return reading, turn, reader.call_count
 
@@ -377,8 +385,8 @@ class ReadPictureTests(SimpleTestCase):
 
     def test_the_guide_heading_is_not_the_title(self):
         seen = ["GUIDE TO FILLING OUT THE PERSONAL DATA SHEET\n" + ORDINARY_TEXT, NOISE] * 4
-        reading, _, calls = self.read(seen)
-        self.assertEqual(calls, 8)
+        reading, _, calls = self.read([*seen, NOISE])
+        self.assertEqual(calls, 9)  # four ways up, then a closer look at the foot
         self.assertFalse(reading.pds_title)
         self.assertTrue(reading.readable)
 
@@ -389,14 +397,64 @@ class ReadPictureTests(SimpleTestCase):
         self.assertFalse(reading.pds_title)
 
     def test_a_page_with_ordinary_words_and_no_form_wording_was_read(self):
-        reading, _, calls = self.read([ORDINARY_TEXT, NOISE] * 4)
-        self.assertEqual(calls, 8)
+        reading, _, calls = self.read([ORDINARY_TEXT, NOISE] * 4 + [NOISE])
+        self.assertEqual(calls, 9)
         self.assertTrue(reading.readable)
         self.assertFalse(reading.pds_title or reading.wes_title or reading.form_number)
 
     def test_a_page_with_hardly_any_words_was_not_read(self):
-        reading, _, _ = self.read([NOISE, "the of"] * 4)
+        reading, _, calls = self.read([NOISE, "the of"] * 4)
+        self.assertEqual(calls, 8)
         self.assertFalse(reading.readable)
+
+    def test_letter_groups_the_reader_is_not_sure_of_are_noise_not_words(self):
+        # A dark, grainy photo: plenty of "words", and the reader is sure of two of them.
+        grain = form_check.Seen(ORDINARY_TEXT, 2)
+        reading, _, calls = self.read([grain, grain] * 4)
+        self.assertEqual(calls, 8)
+        self.assertFalse(reading.readable)
+
+    def test_a_clear_page_with_little_at_its_top_and_bottom_is_counted_whole(self):
+        # A certificate: a short heading, an empty foot, and its words in the middle.
+        heading = "Republic of the Philippines\nDepartment of Health\nCERTIFICATE OF EMPLOYMENT"
+        reading, _, calls = self.read([heading, NOISE] * 4 + [ORDINARY_TEXT, NOISE])
+        self.assertEqual(calls, 10)  # four ways up, the whole page, the foot
+        self.assertTrue(reading.readable)
+        self.assertFalse(reading.pds_title or reading.wes_title or reading.form_number)
+
+    def test_a_sparse_page_that_reads_no_better_whole_was_not_read(self):
+        heading = "Republic of the Philippines\nDepartment of Health\nCERTIFICATE OF EMPLOYMENT"
+        reading, _, calls = self.read([heading, NOISE] * 4 + [NOISE])
+        self.assertEqual(calls, 9)
+        self.assertFalse(reading.readable)
+
+    def test_a_closer_look_at_the_foot_finds_a_later_page_of_the_pds(self):
+        # Page 3: nothing at the top says so, and the first look missed the footer's small print.
+        seen = [NOISE, NOISE, ORDINARY_TEXT, NOISE, NOISE, NOISE, NOISE, NOISE]
+        reading, turn, calls = self.read([*seen, "CS FORM 212 (Revised 2026), Page 3 of 4"])
+        self.assertEqual((turn, calls), (180, 9))  # looked at the way up that read best
+        self.assertTrue(reading.form_number and reading.readable)
+        self.assertEqual((reading.page_number, reading.years), (3, ("2026",)))
+
+    def test_the_reader_s_word_table_becomes_lines_and_a_count_of_sure_words(self):
+        table = "\n".join(
+            "\t".join(str(cell) for cell in row)
+            for row in [
+                ("level", "page_num", "block_num", "par_num", "line_num", "word_num",
+                 "left", "top", "width", "height", "conf", "text"),
+                (4, 1, 1, 1, 1, 0, 0, 0, 900, 40, -1, ""),
+                (5, 1, 1, 1, 1, 1, 0, 0, 200, 40, 96.4, "PERSONAL"),
+                (5, 1, 1, 1, 1, 2, 210, 0, 100, 40, 95.1, "DATA"),
+                (5, 1, 1, 1, 1, 3, 320, 0, 120, 40, 93.0, "SHEET"),
+                (5, 1, 1, 1, 2, 1, 0, 50, 120, 30, 31.5, "oeeni"),
+                (5, 1, 1, 1, 2, 2, 130, 50, 60, 30, 88.0, "of"),
+                (5, 1, 2, 1, 1, 1, 0, 400, 160, 30, 91.0, "Surname/Name"),
+            ]
+        )
+        seen = form_check._seen_from(table)
+        self.assertEqual(seen.text, "PERSONAL DATA SHEET\noeeni of\nSurname/Name")
+        # "oeeni" is not sure, "of" is too short to count, "Surname/Name" is two words.
+        self.assertEqual(seen.sure_words, 5)
 
     def test_reading_stops_when_the_time_is_used_up(self):
         with mock.patch.object(form_check, "_ocr") as reader:
@@ -406,7 +464,7 @@ class ReadPictureTests(SimpleTestCase):
 
     def test_a_reader_that_fails_gives_an_unread_strip_not_an_error(self):
         with mock.patch.object(form_check.subprocess, "run", side_effect=OSError("gone")):
-            self.assertEqual(form_check._ocr(self.page, 6), "")
+            self.assertEqual(form_check._ocr(self.page, 6), form_check.Seen("", 0))
 
 
 class FormCheckCommandTests(SimpleTestCase):

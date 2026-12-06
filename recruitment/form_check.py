@@ -28,6 +28,13 @@ Three rules learned from testing, each pinned by a test:
     called old on a single reading.
   * A file is "not the form" only when it could be read. A blurry photo is "can't read".
 
+Two more came from a second, harder set of pictures (Round 9D):
+
+  * Noise is not words. In a dark, grainy photo the reader "sees" hundreds of letter groups,
+    so only the words it is itself sure of count towards "could be read".
+  * A letter or a certificate has little at its top and bottom. When those strips are clear
+    but hold few words, the whole page is counted before the file is called unreadable.
+
 The check says the file is the form. It does not say the form is filled in, true or signed:
 that stays with the reviewer at screening.
 
@@ -44,6 +51,7 @@ import re
 import shutil
 import subprocess
 import time
+import typing
 from dataclasses import asdict, dataclass
 
 from django.conf import settings
@@ -76,8 +84,13 @@ OCR_CALL_SECONDS = 15
 
 # A typed page has at least this many letters in its text; anything less is treated as a picture.
 TYPED_PAGE_MIN_LETTERS = 60
-# A picture was "read" when the reader found at least this many ordinary words in the strips.
+# A picture was "read" when the reader was sure of at least this many ordinary words in it.
 READABLE_MIN_WORDS = 12
+# The reader scores each word 0-100 for how sure it is. Clear print scores 90 and up; the
+# letter groups it makes out of grain or blur score under 40.
+SURE_WORD_CONFIDENCE = 60
+# Strips with at least this many sure words are clear, just sparse: count the whole page.
+SPARSE_MIN_WORDS = 5
 SMALLEST_PICTURE_EDGE_PX = 300
 
 # Where the form's wording sits, as parts of the page.
@@ -222,17 +235,45 @@ def _quiet():
     return {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
 
 
+class Seen(typing.NamedTuple):
+    """What the reader saw in one picture: the text, line by line, and how many ordinary
+    words in it the reader was sure of."""
+
+    text: str = ""
+    sure_words: int = 0
+
+
+def _seen_from(word_table):
+    """Tesseract's word table (its "tsv" output: one row per word, with the line it is on
+    and a 0-100 confidence) as text lines and a count of the sure words."""
+    lines, sure_words = {}, 0
+    for row in word_table.splitlines()[1:]:
+        cells = row.split("\t")
+        if len(cells) < 12 or not cells[11].strip():
+            continue
+        word = cells[11].strip()
+        lines.setdefault(tuple(cells[1:5]), []).append(word)  # page, block, paragraph, line
+        try:
+            confidence = float(cells[10])
+        except ValueError:
+            continue
+        if confidence >= SURE_WORD_CONFIDENCE:
+            sure_words += len(ORDINARY_WORD.findall(word))
+    return Seen("\n".join(" ".join(words) for words in lines.values()), sure_words)
+
+
 def _ocr(image, mode):
-    """Text the reader sees in one picture. "" when it fails: an unreadable strip, not an error.
-    `mode` is Tesseract's page segmentation mode: 6 for a block of text, 11 for scattered text."""
+    """What the reader sees in one picture. Nothing when it fails: an unreadable strip, not an
+    error. `mode` is Tesseract's page segmentation mode: 6 for a block of text, 11 for
+    scattered text."""
     command = reader_command()
     if not command:
-        return ""
+        return Seen()
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     try:
         done = subprocess.run(
-            [command, "stdin", "stdout", "--psm", str(mode), "-l", "eng"],
+            [command, "stdin", "stdout", "--psm", str(mode), "-l", "eng", "tsv"],
             input=buffer.getvalue(),
             capture_output=True,
             timeout=OCR_CALL_SECONDS,
@@ -241,8 +282,8 @@ def _ocr(image, mode):
             **_quiet(),
         )
     except (OSError, subprocess.SubprocessError):
-        return ""
-    return done.stdout.decode("utf-8", "replace")
+        return Seen()
+    return _seen_from(done.stdout.decode("utf-8", "replace"))
 
 
 # ---------------------------------------------------------------------------
@@ -389,17 +430,24 @@ def read_picture(image, first_turn=0, deadline=None):
         image = _level_page(image.convert("RGB"))
     except Exception:  # a damaged picture: nothing to read
         return PageReading(source="unread"), first_turn
-    most_words = 0
+    def time_is_up():
+        return deadline is not None and time.monotonic() > deadline
+
+    most_words, clearest, clearest_turn = 0, None, first_turn
     for turn in [first_turn] + [t for t in (0, 180, 90, 270) if t != first_turn]:
-        if deadline is not None and time.monotonic() > deadline:
+        if time_is_up():
             break
         page = image.rotate(turn, expand=True) if turn else image
         first_look = _prepared(page, FIRST_LOOK_WIDTH_PX)
         heading = _ocr(_box(first_look, (0, 0, 1, TOP_STRIP)), 6)
         footer = _ocr(_box(first_look, (0, BOTTOM_STRIP, 1, 1)), 6)
-        most_words = max(most_words, len(ORDINARY_WORD.findall(f"{heading} {footer}")))
-        reading = _reading_from("picture", heading, footer, closeness=TITLE_MATCH, readable=True)
+        reading = _reading_from(
+            "picture", heading.text, footer.text, closeness=TITLE_MATCH, readable=True
+        )
         if not (reading.pds_title or reading.wes_title or reading.form_number):
+            words = heading.sure_words + footer.sure_words
+            if clearest is None or words > most_words:
+                most_words, clearest, clearest_turn = words, page, turn
             continue
         small_print_missing = reading.shows_the_pds and (
             not reading.years or not reading.form_number or not reading.page_number
@@ -409,10 +457,28 @@ def read_picture(image, first_turn=0, deadline=None):
             corner = _ocr(_box(second_look, SECOND_LOOK_TOP_LEFT), 11)
             bottom = _ocr(_box(second_look, SECOND_LOOK_BOTTOM), 11)
             reading = _merged(
-                reading, _reading_from("picture", corner, bottom, closeness=TITLE_MATCH, readable=True)
+                reading,
+                _reading_from(
+                    "picture", corner.text, bottom.text, closeness=TITLE_MATCH, readable=True
+                ),
             )
         return reading, turn
-    return PageReading(source="picture", readable=most_words >= READABLE_MIN_WORDS), first_turn
+    # No form wording any way up. Was the page read at all?
+    sparse = clearest is not None and SPARSE_MIN_WORDS <= most_words < READABLE_MIN_WORDS
+    if sparse and not time_is_up():
+        # Clear, with little at the top and bottom (a letter, a certificate): count the page.
+        most_words = _ocr(_prepared(clearest, FIRST_LOOK_WIDTH_PX), 6).sure_words
+    if most_words < READABLE_MIN_WORDS:
+        return PageReading(source="picture"), first_turn
+    if not time_is_up():
+        # Readable, and nothing says it is the form. Pages 2 to 4 of the PDS say so only in
+        # the small print at the foot, so that gets a second, closer look.
+        second_look = _prepared(clearest, SECOND_LOOK_WIDTH_PX, sharpen=True)
+        bottom = _ocr(_box(second_look, SECOND_LOOK_BOTTOM), 11)
+        reading = _reading_from("picture", "", bottom.text, closeness=TITLE_MATCH, readable=True)
+        if reading.form_number:
+            return reading, clearest_turn
+    return PageReading(source="picture", readable=True), first_turn
 
 
 # ---------------------------------------------------------------------------

@@ -47,7 +47,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Text reader: {command}")
         self.stdout.write(f"Version: {form_check.reader_version() or 'unknown'}")
         seen = form_check._ocr(self._test_picture(), 6)
-        if "PERSONAL" not in seen.upper():
+        if "PERSONAL" not in seen.text.upper():
             raise CommandError(
                 "The text reader started but could not read a test picture. Check that its "
                 "English language file is installed (Ubuntu: the package tesseract-ocr-eng)."

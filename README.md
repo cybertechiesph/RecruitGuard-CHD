@@ -59,7 +59,8 @@ The form check (docs/form-check-plan.md) reads scans and photos of the PDS and t
 Experience Sheet with Tesseract OCR. Install it once (`winget install UB-Mannheim.TesseractOCR`
 on Windows, `sudo apt-get install tesseract-ocr` on Ubuntu), then run
 `python manage.py form_check` to see whether the portal finds it. Without it, typed PDFs are
-still checked and pictures are not.
+still checked; pictures are accepted and marked "not checked" for the reviewer, and
+`python manage.py check --deploy` warns (`recruitment.W001`).
 
 ### Windows PowerShell
 
