@@ -125,6 +125,7 @@ def user_can_record_withdrawal(user, application):
 
 
 @transaction.atomic
+@common.locks_workflow_row("case")
 def record_application_withdrawal(
     application, actor, reason, *, uploaded_file=None, request_notes=""
 ):

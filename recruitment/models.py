@@ -4591,6 +4591,8 @@ class NotificationLog(TimestampedModel):
             "withdrawal_acknowledgement",
             "Withdrawal confirmed",
         )
+        # A withdrawn application was opened again by the office (December 2026).
+        APPLICATION_REOPENED = "application_reopened", "Application opened again"
         # SL-11: the vacancy was cancelled — a neutral notice, not a rejection.
         VACANCY_CANCELLED = "vacancy_cancelled", "Vacancy cancelled"
         SELECTION_UNDER_REVIEW = (

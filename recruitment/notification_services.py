@@ -1143,6 +1143,50 @@ def queue_withdrawal_acknowledgement_notification(application, actor=None, reaso
     )
 
 
+def _build_application_reopened(application):
+    """A withdrawn application was opened again by the office. The applicant holds an email
+    saying the withdrawal was recorded, so they are told it no longer stands."""
+    lines = [
+        gettext("Dear %(name)s,") % {"name": application.applicant_display_name},
+        "",
+        gettext(
+            "The recruitment office has opened your application for %(title)s again. It "
+            "was recorded earlier as withdrawn."
+        )
+        % {"title": application.position.title},
+        gettext("Application No. %(ref)s") % {"ref": application.case_number_short or application.reference_label},
+        "",
+        gettext(
+            "Your application is being processed again. If you did not ask for this, or you "
+            "still want to withdraw, please tell the recruitment office."
+        ),
+    ]
+    _append_status_link(lines, application)
+    return (
+        gettext("DOH–CHD CALABARZON Recruitment Portal: your application for %(title)s is open again")
+        % {"title": application.position.title},
+        "\n".join(lines),
+    )
+
+
+@_in_applicant_language
+def queue_application_reopened_notification(application, actor=None):
+    subject, body = _build_application_reopened(application)
+    return queue_notification(
+        application,
+        notification_type=NotificationLog.NotificationType.APPLICATION_REOPENED,
+        actor=actor,
+        subject=subject,
+        body=body,
+        metadata={
+            "reference_number": application.reference_number,
+            "status": application.status,
+            "branch": application.branch,
+            "status_link": build_applicant_status_url(application),
+        },
+    )
+
+
 def _build_document_resubmission_received(application, document_titles):
     """Round E, P2-3: the applicant resubmitted corrected documents. Proof in the inbox, so
     the on-screen message is not the only record they have."""

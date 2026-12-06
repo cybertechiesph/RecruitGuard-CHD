@@ -3006,6 +3006,10 @@ msgid "No further action is needed from you for this application, and your recor
 msgstr "Wala ka nang kailangang gawin para sa application na ito, at naka-close ang record mo bilang withdrawn — hindi bilang rejection."
 
 #: recruitment/notification_services.py
+msgid "Your application is being processed again. If you did not ask for this, or you still want to withdraw, please tell the recruitment office."
+msgstr "Ipo-process ulit ang application mo. Kung hindi mo ito hiniling, o gusto mo pa ring mag-withdraw, pakisabihan ang recruitment office."
+
+#: recruitment/notification_services.py
 msgid "This is not an assessment of your qualifications — no candidate was selected for this vacancy."
 msgstr "Hindi ito dahil sa qualifications mo — walang napiling candidate para sa vacancy na ito."
 
@@ -3096,6 +3100,14 @@ msgstr "Na-record na namin ang pag-withdraw mo sa recruitment para sa %(title)s 
 #: recruitment/notification_services.py
 msgid "DOH–CHD CALABARZON Recruitment Portal: withdrawal recorded for %(title)s"
 msgstr "DOH–CHD CALABARZON Recruitment Portal: na-record ang withdrawal para sa %(title)s"
+
+#: recruitment/notification_services.py
+msgid "The recruitment office has opened your application for %(title)s again. It was recorded earlier as withdrawn."
+msgstr "Binuksan ulit ng recruitment office ang application mo para sa %(title)s. Dati itong na-record bilang withdrawn."
+
+#: recruitment/notification_services.py
+msgid "DOH–CHD CALABARZON Recruitment Portal: your application for %(title)s is open again"
+msgstr "DOH–CHD CALABARZON Recruitment Portal: bukas ulit ang application mo para sa %(title)s"
 
 #: recruitment/notification_services.py
 msgid "Documents received:"

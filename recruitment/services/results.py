@@ -37,7 +37,7 @@ from ..notification_services import (
     queue_selected_applicant_notification,
     queue_selection_under_review_notification,
 )
-from . import audit, clock, common, workflow_map
+from . import access, audit, clock, common, workflow_map
 
 
 FINAL_RESULT_STATUSES = (
@@ -132,6 +132,9 @@ def vacancies_with_held_results(user):
             status__in=FINAL_RESULT_STATUSES,
             position__level__in=levels,
         )
+        # A staff member takes no part in a vacancy they applied for: not even the count of
+        # its results.
+        .exclude(position_id__in=access.own_application_vacancy_ids(user))
         .order_by("result_held_at", "pk")
     )
     for application in held:

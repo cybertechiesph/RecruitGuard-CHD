@@ -122,6 +122,8 @@
             </div>
             {% endif %}
         </div>
+    {% elif exam_wait_note %}
+        <div class="alert alert-info" role="status">{{ exam_wait_note }}</div>
     {% elif not screening_batch.is_ready %}
         <div class="alert alert-info" role="status">
             Screening: <strong>{{ screening_batch.qualified|add:screening_batch.terminal }}</strong> of

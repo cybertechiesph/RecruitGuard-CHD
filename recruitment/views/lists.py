@@ -116,7 +116,26 @@ class ApplicationListView(LoginRequiredMixin, InternalUserRequiredMixin, ListVie
         return context
 
 
-class WorkflowQueueView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, ListView):
+class _ForgivingPagesMixin:
+    """A page number that is not a number shows the first page, and one past the end shows
+    the last page, where the list used to answer "Page Not Found"."""
+
+    def paginate_queryset(self, queryset, page_size):
+        paginator = self.get_paginator(
+            queryset,
+            page_size,
+            orphans=self.get_paginate_orphans(),
+            allow_empty_first_page=self.get_allow_empty(),
+        )
+        page = paginator.get_page(
+            self.kwargs.get(self.page_kwarg) or self.request.GET.get(self.page_kwarg)
+        )
+        return paginator, page, page.object_list, page.has_other_pages()
+
+
+class WorkflowQueueView(
+    _ForgivingPagesMixin, LoginRequiredMixin, WorkflowProcessorRequiredMixin, ListView
+):
     template_name = "recruitment/application_list.html"
     context_object_name = "applications"
     paginate_by = 25
@@ -133,7 +152,9 @@ class WorkflowQueueView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, List
         return context
 
 
-class ClosedCaseListView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, ListView):
+class ClosedCaseListView(
+    _ForgivingPagesMixin, LoginRequiredMixin, WorkflowProcessorRequiredMixin, ListView
+):
     """Closed / decided cases the user retains view access to — the records-request lookup that
     the active queue can't provide. Scoped by get_closed_cases_for_user, which mirrors the
     existing closed-case access rules, so it never shows a case the user couldn't already open."""

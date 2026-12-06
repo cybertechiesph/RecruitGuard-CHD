@@ -50,7 +50,12 @@ class FinalSelectionRescindView(LoginRequiredMixin, WorkflowProcessorRequiredMix
             raise PermissionDenied
         form = FinalSelectionRescindForm(request.POST)
         if not form.is_valid():
-            messages.error(request, "Record why this selection is being taken back.")
+            # Say what is actually wrong: a reason that is there with a reference that is too
+            # long used to be answered with "Record why".
+            fallback = "Record why this selection is being taken back."
+            messages.error(
+                request, fallback if "reason" in form.errors else _format_form_errors(form, fallback)
+            )
             return redirect("application-detail", pk=pk)
         try:
             _selection, restored = rescind_final_selection(
@@ -83,7 +88,10 @@ class CosVacancyDeliberationRescindView(
             raise PermissionDenied
         form = CosVacancyDeliberationRescindForm(request.POST)
         if not form.is_valid():
-            messages.error(request, "Record why this COS deliberation pick is being taken back.")
+            fallback = "Record why this COS deliberation pick is being taken back."
+            messages.error(
+                request, fallback if "reason" in form.errors else _format_form_errors(form, fallback)
+            )
             return redirect("application-detail", pk=pk)
         try:
             _pick, restored = rescind_cos_vacancy_deliberation(

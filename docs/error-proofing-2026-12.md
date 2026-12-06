@@ -107,6 +107,8 @@ These were chosen as the smallest safe rule. The office may want a different one
 
 ## Not covered by the hunt
 
+(All three were covered afterwards: see "Second hunt" below.)
+
 - The COS deliberation and selection pages beyond their forms, and the HRM Chief's Level 2
   path end to end.
 - Exports and the audit log filters.
@@ -160,8 +162,79 @@ The code is in `recruitment/services/access.py` (the rule) and
 `recruitment/own_application_guard.py` (applies it to every internal page that opens an
 application or a vacancy). Tests: `recruitment/tests/test_own_application.py`.
 
+## Second hunt: the areas left out the first time
+
+The list under "Not covered by the hunt" above was then covered: the COS pick pages, the
+HRM Chief's own path (Level 2, and the second pass of COS Level 1), the exports and the
+audit log filters, and two presses at the same instant on PostgreSQL. Twelve more faults
+were found, F23 to F34. All are fixed. Each has a test in
+`recruitment/tests/test_error_proofing_second_hunt.py`, named by its number.
+
+### The serious ones
+
+| No. | What went wrong | What the portal does now |
+| --- | --- | --- |
+| F23 | COS, one batch. A candidate who missed the interview and was given another one was left behind: the HRM Chief's pick went ahead with no warning, the round closed, and that candidate then sat at the deliberation step for good, with no form and no way out. (The COS twin of F10.) | The pick waits. It cannot be saved or finalized while an applicant of the vacancy is still on the way. The page shows "The pick has to wait" with each name and the reason, in place of the form. An open pool is not held back: whoever is not ready joins the next round. |
+| F24 | COS Level 1, open pool. One newer applicant still with the Secretariat shut the HRM Chief out of the exam for everyone already with the Chief: the exam page said there were no candidates. | Each office runs the exam for the applications at its own step. The Chief's exam page lists the applications that are with the Chief; the Secretariat's lists its own. |
+| F25 | The HRM Chief could reopen an applicant closed at screening after the CAR was final and with the Appointing Authority. After the selection, that applicant stayed active at screening for good. | Refused: "The CAR of this vacancy is already final, and this application is not in it. Ask the Appointing Authority to return the CAR first." After the CAR is returned the reopen works, and the new CAR compares everyone. The same holds for a one-batch COS vacancy once a pick was finalized in its selection round. |
+| F26 | Two presses at the same instant (two people, or one double click), seen on PostgreSQL: two people selected for a one-slot round; one candidate recorded as selected twice; an absence decided both ways at once (the record said "rescheduled" while the application was closed and the result email sent); the Appointing Authority's selection and the return of the CAR both accepted; a take-back, a reopen and a withdrawal each done twice, with a second email; an error page in place of a message. | Each of these steps now waits for the other at the vacancy's (or the application's) row lock, then reads the record again and meets the ordinary "already done" message. The pick page also carries what the selection looked like when it was opened; finalizing from a page that is out of date is refused with "The selection of this vacancy changed while this page was open." |
+
+### The others
+
+| No. | What went wrong | What the portal does now |
+| --- | --- | --- |
+| F27 | The COS pick page opened by its address for any staff role, and named who was selected and the notes on the pick: a panel member, the Appointing Authority, or the Secretariat on a Level 2 vacancy. | It opens for the HRM Chief, and for an office that works or worked that vacancy (the same test as the vacancy's batch page). Anyone else gets "Page Not Found". |
+| F28 | Audit log: one filter that was not valid (a date that is no date, a category that does not exist) threw away all the filters. The page, the CSV file and the printable report then held the whole log without saying so. | Only the invalid filter is left out, and a notice on the page names it. No CSV or printable report is made while a filter is not valid. |
+| F29 | COS Level 1, one batch, waiting for a candidate still with the Secretariat: the Chief's queue said "Exam", the exam page said "no candidates", and nothing said why. | The exam page and the vacancy's batch page say that the batch takes the exam together, and name who it is waiting for. |
+| F30 | An address with no button anywhere still lent one Level 2 application to the Secretariat when a request was typed by hand, splitting the batch between offices. | Refused: "One application can't be lent on its own. Lend the whole batch from the vacancy's page." |
+| F31 | In a round with more than one slot, the pick page still listed and pre-ticked the person already picked, and pre-filled the notes of the last pick (also in the next round). | People already picked in the open round are not offered again. The form starts from a saved draft only. |
+| F32 | Reopening a withdrawn application told the applicant nothing, although they hold an email saying the withdrawal was recorded. A reopened Level 2 application came back to the Chief while the rest of its batch was on loan, with no word about it. | The applicant gets an email (English or Filipino) that the application is open again. The Chief is told to take the batch back so the applications are worked together. |
+| F33 | Audit log: "From" after "To" gave an empty list with no message. | The notice says: "To: This date is before the From date." |
+| F34 | Four tiny ones: a take-back with a reason and a reference that is too long answered "Record why"; a page number that is not a number gave "Page Not Found" on the queue and Past Records; the note on a selection round had no length limit; "Results waiting to be sent" still counted a vacancy the staff member applied for. | The message names the box that is wrong; the first (or last) page is shown; the note is limited to 500 characters; that vacancy is left out. |
+
+### Decisions taken in the second hunt
+
+The office may want a different rule for any of these.
+
+1. **The COS pick waits for everyone** (one-batch vacancies only), as the CAR does.
+2. **For an open pool, each office works its own batch.** The alternative, making the
+   earlier applicants wait for every new one, would never end on a vacancy that never
+   closes.
+3. **No reopening into a final CAR.** The Appointing Authority returns the CAR first. The
+   alternative, reopening and silently leaving the person out, is the fault itself.
+4. **A one-batch COS round that holds only a saved draft has decided nothing.** Someone
+   reopened then joins it. Once a pick was finalized in it, the list of who competed is
+   fixed, even if that pick is taken back later.
+5. **Only a withdrawn application's reopening is emailed.** Other closed applicants have
+   not been told a result yet, so there is nothing to correct.
+6. **A report is refused, not narrowed,** when a filter is not valid: a file that silently
+   uses fewer filters than were asked for is what went wrong.
+
+### How the second hunt and its fixes were checked
+
+- One test per fault. One older test described the F23 fault as correct behaviour (a pick
+  that left an applicant behind at screening); it was rewritten to the new rule.
+- In a live browser on a throwaway database: F23 (the page and a request typed by hand),
+  F25, F27, F28, F29, F33, and the page number of F34. The rest by their tests.
+- F26 on PostgreSQL, on its own throwaway database (never the office's): each pair of steps
+  was called from two connections at the same instant, 21 races in all. Before the fix they
+  gave the results in the table above. After it, no race left a record written twice or
+  two decisions standing: where both presses could not be right, one went through and the
+  other got a plain message. The ordinary tests run on SQLite, which cannot race, so they
+  check that each guarded step takes the lock and that a pick from an out-of-date page is
+  refused.
+
+### Still not covered
+
+- The HRMPSB member's and the Appointing Authority's pages beyond their forms.
+- Two presses at the same instant through real web pages. The steps behind the pages were
+  raced, not the pages themselves.
+- A one-batch COS vacancy with more than one slot, and sending results for an open pool.
+
 ## For whoever updates a server
 
-This work adds two migrations, `0113_error_proofing_audit_action` and
-`0114_own_application_audit_action`. Each only adds an audit log label ("Interview Ratings
-Removed", "Own Application Access Refused"). Run `python manage.py migrate` after updating.
+This work adds three migrations: `0113_error_proofing_audit_action`,
+`0114_own_application_audit_action` and `0115_application_reopened_notice`. Each only adds
+a label (the audit log entries "Interview Ratings Removed" and "Own Application Access
+Refused", and the email type "Application opened again"). Run `python manage.py migrate`
+after updating.

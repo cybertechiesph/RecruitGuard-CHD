@@ -110,6 +110,22 @@ approved rule is:
   guard (WF-12).
 - **Level 2 COS is unaffected** — it begins directly with HRM Chief screening and examination.
 
+### One batch and open pool: who waits for whom (December 2026)
+
+- **A one-batch COS vacancy picks once, among everyone.** The HRM Chief's pick cannot be
+  saved or finalized while an applicant of that vacancy is still at screening, the exam or
+  the interview, waiting for another sitting after an absence, or waiting for corrected
+  documents. The page names who is waiting and why. To go ahead without someone, the office
+  closes that application first. This is the COS twin of the rule that the CAR waits.
+- **An open pool does not wait.** People keep applying, so its applications are usually
+  split: earlier ones with the HRM Chief, newer ones still with the Secretariat. Each office
+  runs the exam for the applications at its own step. A pick is made among whoever has
+  reached the deliberation; the others join the next round.
+- **No coming back into a comparison already made.** An application closed before the
+  comparison of its vacancy cannot be reopened once that comparison is final without it:
+  for Plantilla, a finalized CAR (the Appointing Authority returns the CAR first); for a
+  one-batch COS vacancy, a selection round in which a pick was finalized.
+
 ## Appointing Authority Selection Rules
 - Plantilla Appointing Authority selection is recorded from the finalized vacancy-level CAR.
 - Selection should be from the top five ranked CAR candidates where practicable.

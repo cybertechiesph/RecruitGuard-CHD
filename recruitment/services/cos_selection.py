@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from ..models import (
+    AttendanceException,
     AuditLog,
     CosSelectionRound,
     CosSelectionRoundMember,
@@ -188,7 +189,117 @@ def cos_deliberation_pool(posting):
     return cos_eligible_pool(posting)
 
 
+# A note on a round is a line or two; the page shows it in full above the candidates.
+ROUND_NOTE_LIMIT = 500
+
+
+def cos_selection_state_token(posting):
+    """What the selection of this vacancy looks like right now, as one short word: which
+    round is open, how many picks were ever finalized and how many were taken back. The pick
+    page carries it, and finalizing a pick is refused when it no longer matches: someone
+    else (or a second press) changed the selection while the page was open. A saved draft
+    does not change it, so pressing "Save pick" twice is harmless."""
+    open_round = get_open_cos_selection_round(posting)
+    picks = CosVacancyDeliberation.objects.filter(recruitment_entry=posting, is_finalized=True)
+    return (
+        f"{open_round.pk if open_round else 0}-{picks.count()}-"
+        f"{picks.filter(is_rescinded=True).count()}"
+    )
+
+
+_STEPS_BEFORE_THE_PICK = (
+    RecruitmentCase.Stage.SECRETARIAT_REVIEW,
+    RecruitmentCase.Stage.HRM_CHIEF_REVIEW,
+)
+
+
+def candidates_not_yet_at_the_pick(posting):
+    """The applicants of a one-batch COS vacancy who are still in the running but have not
+    reached the deliberation: someone waiting to be interviewed again after an absence,
+    someone whose absence is not decided yet, or someone still at screening or the exam.
+
+    A one-batch vacancy picks once, among everyone, and the pick closes the rest. Picking
+    while one of them was still on the way left that candidate with nowhere to go (the COS
+    twin of the CAR rule in `car.candidates_not_yet_at_the_car`). An open pool is not held
+    back: whoever is not ready yet waits for the next round. Returns [(application, why)]."""
+    if posting.branch != PositionPosting.Branch.COS or vacancy_uses_cos_selection_rounds(posting):
+        return []
+    ready_ids = {application.pk for application in cos_eligible_pool(posting)}
+    cases = (
+        RecruitmentCase.objects.select_related("application", "application__position")
+        .filter(
+            application__position=posting,
+            application__submitted_at__isnull=False,
+            current_stage__in=_STEPS_BEFORE_THE_PICK,
+            case_status__in=(
+                RecruitmentCase.CaseStatus.ACTIVE,
+                RecruitmentCase.CaseStatus.AWAITING_RESUBMISSION,
+            ),
+        )
+        .exclude(application_id__in=ready_ids)
+        .order_by("application__reference_number", "id")
+    )
+    waiting = []
+    for case in cases:
+        application = case.application
+        absence = application.attendance_exceptions.order_by("-created_at", "-id").first()
+        section = routing.get_current_workflow_section(application)
+        if absence and absence.is_pending:
+            why = (
+                f"absent from the {absence.get_assessment_stage_display().lower()}, and the "
+                "office has not decided yet"
+            )
+        elif case.case_status == RecruitmentCase.CaseStatus.AWAITING_RESUBMISSION:
+            why = "waiting for corrected documents"
+        elif (
+            absence
+            and absence.outcome == AttendanceException.Outcome.RESCHEDULED
+            and absence.assessment_stage == AttendanceException.Stage.INTERVIEW
+            and section == "interview"
+        ):
+            why = "waiting to be interviewed again"
+        elif (
+            absence
+            and absence.outcome == AttendanceException.Outcome.RESCHEDULED
+            and absence.assessment_stage == AttendanceException.Stage.EXAMINATION
+            and section == "exam"
+        ):
+            why = "waiting to take the exam again"
+        elif section == "interview":
+            why = "not interviewed yet"
+        elif section == "exam":
+            why = "has not taken the exam yet"
+        else:
+            why = "still at screening"
+        waiting.append((application, why))
+    return waiting
+
+
+def candidates_not_yet_at_the_pick_message(posting):
+    """Why the pick has to wait, naming each applicant; "" when nobody is on the way."""
+    waiting = candidates_not_yet_at_the_pick(posting)
+    if not waiting:
+        return ""
+    names = "; ".join(
+        f"{application.applicant_display_name}, {application.reference_label} ({why})"
+        for application, why in waiting
+    )
+    return (
+        "This vacancy hires as one batch, so the pick is made among all its candidates, and "
+        f"{'this applicant has' if len(waiting) == 1 else 'these applicants have'} not reached "
+        f"this step yet: {names}. Finish their exam and interview, or record that they do not "
+        "proceed, then record the pick."
+    )
+
+
+SELECTION_CHANGED_MESSAGE = (
+    "The selection of this vacancy changed while this page was open. Nothing was saved. "
+    "Check the page again before you record a pick."
+)
+
+
 @transaction.atomic
+@common.locks_workflow_row("vacancy")
 def open_cos_selection_round(posting, actor, *, slot_count=1, notes=""):
     """SL-02: open a need-based selection round on a continuous COS vacancy.
 
@@ -204,6 +315,12 @@ def open_cos_selection_round(posting, actor, *, slot_count=1, notes=""):
         raise ValueError("Only the HRM Chief opens a COS selection round.")
     if get_open_cos_selection_round(posting):
         raise ValueError("This vacancy already has an open selection round.")
+    notes = (notes or "").strip()
+    if len(notes) > ROUND_NOTE_LIMIT:
+        raise ValueError(
+            f"Keep the note for this round to {ROUND_NOTE_LIMIT} characters or fewer "
+            f"(it has {len(notes)})."
+        )
     try:
         slot_count = int(slot_count)
     except (TypeError, ValueError):
@@ -266,7 +383,10 @@ def open_cos_selection_round(posting, actor, *, slot_count=1, notes=""):
 
 
 @transaction.atomic
-def save_cos_vacancy_deliberation(posting, actor, chosen_case_id, notes, *, finalize=False):
+@common.locks_workflow_row("vacancy")
+def save_cos_vacancy_deliberation(
+    posting, actor, chosen_case_id, notes, *, finalize=False, expected_state=None
+):
     """Record (and optionally finalize) the one per-vacancy COS deliberation pick — the chosen
     applicant + notes the end-user and HRM Chief agreed on off-system (spec §6.3).
 
@@ -279,6 +399,18 @@ def save_cos_vacancy_deliberation(posting, actor, chosen_case_id, notes, *, fina
         raise ValueError("COS deliberation picks are only for COS vacancies.")
     if actor.role != RecruitmentUser.Role.HRM_CHIEF:
         raise ValueError("Only the HRM Chief records the COS deliberation pick.")
+    # Two presses at the same instant wait for each other at the vacancy's lock. The second
+    # one then finds the selection is not what its page showed, and is refused here rather
+    # than opening the next round or filling a slot nobody meant to fill.
+    if (
+        finalize
+        and expected_state is not None
+        and expected_state != cos_selection_state_token(posting)
+    ):
+        raise ValueError(SELECTION_CHANGED_MESSAGE)
+    on_the_way = candidates_not_yet_at_the_pick_message(posting)
+    if on_the_way:
+        raise ValueError(on_the_way)
 
     selection_round = get_open_cos_selection_round(posting)
     if selection_round is None:
@@ -293,6 +425,8 @@ def save_cos_vacancy_deliberation(posting, actor, chosen_case_id, notes, *, fina
             # SL-02: a single-batch COS vacancy still gets a round, opened implicitly here, so
             # its membership is recorded rather than re-derived later against a moved pool.
             selection_round = _open_implicit_cos_selection_round(posting, actor)
+    elif not vacancy_uses_cos_selection_rounds(posting):
+        _add_late_arrivals_to_undecided_round(selection_round)
 
     pool = cos_deliberation_pool(posting)
     if not pool:
@@ -392,6 +526,30 @@ def save_cos_vacancy_deliberation(posting, actor, chosen_case_id, notes, *, fina
         if len(finalized_picks) + 1 >= selection_round.slot_count:
             _resolve_cos_selection_round(selection_round, actor)
     return pick
+
+
+def _add_late_arrivals_to_undecided_round(selection_round):
+    """A one-batch round that holds only a saved draft has decided nothing yet. Someone who
+    reached the deliberation after the draft was saved (a reopened application, say) joins
+    it, so the pick is still made among everyone and nobody is left outside a closed round.
+    Once a pick was finalized in the round, even one taken back since, its members are the
+    people who competed and the list stays as it is."""
+    if selection_round.picks.filter(is_finalized=True).exists():
+        return
+    member_case_ids = set(
+        selection_round.members.values_list("recruitment_case_id", flat=True)
+    )
+    for application in cos_eligible_pool(selection_round.recruitment_entry):
+        if application.case.id not in member_case_ids:
+            CosSelectionRoundMember.objects.create(
+                selection_round=selection_round,
+                recruitment_case=application.case,
+                snapshot={
+                    "application_id": application.id,
+                    "reference_number": application.reference_number,
+                    "joined_after_the_draft": True,
+                },
+            )
 
 
 def _open_implicit_cos_selection_round(posting, actor):
@@ -504,6 +662,7 @@ def user_can_close_cos_selection_round_short(user, posting):
 
 
 @transaction.atomic
+@common.locks_workflow_row("vacancy")
 def close_cos_selection_round_short(posting, actor, reason):
     """End an open COS selection round without filling all of its recorded slots."""
     if posting.branch != PositionPosting.Branch.COS:
@@ -664,6 +823,10 @@ def rescind_cos_vacancy_deliberation(pick, actor, reason, *, reference=""):
     reason = (reason or "").strip()
     if not reason:
         raise ValueError("Record why this COS deliberation pick is being taken back.")
+    # Wait for anyone else working on this vacancy's selection, then read the pick again: a
+    # second press that waited here finds it already taken back.
+    common.lock_vacancy_row(pick.recruitment_entry)
+    pick.refresh_from_db()
     if pick.is_rescinded:
         raise ValueError("This COS deliberation pick has already been taken back.")
     if not pick.is_finalized:

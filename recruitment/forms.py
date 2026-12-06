@@ -1205,6 +1205,14 @@ class AuditLogSearchForm(BootstrapFormMixin, forms.Form):
         )
         self._apply_bootstrap()
 
+    def clean(self):
+        cleaned = super().clean()
+        date_from, date_to = cleaned.get("date_from"), cleaned.get("date_to")
+        if date_from and date_to and date_from > date_to:
+            # The two dates the wrong way round used to give an empty list with no word why.
+            self.add_error("date_to", 'This date is before the "From" date.')
+        return cleaned
+
 
 class ClosedCaseFilterForm(BootstrapFormMixin, forms.Form):
     """TI-4: narrows the Closed Cases lookup. Choices for year and vacancy are built from the

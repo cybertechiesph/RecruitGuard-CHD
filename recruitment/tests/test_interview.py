@@ -692,13 +692,16 @@ class VacancyBatchInterviewTests(BaseRecruitmentTestCase):
     def test_the_pick_does_not_close_candidates_it_never_deliberated(self):
         # SL-01/SL-02 AC#1: a sibling still in screening was never in the comparison and
         # must not receive a "not selected" outcome or notice.
+        # Second error-proofing hunt, F23 (December 2026): on a one-batch vacancy the pick
+        # used to go ahead and leave that sibling active at screening for good, with no
+        # round left to join. The pick now waits for them, so nobody is closed at all.
         winner, loser = self._cos_pool_ready_for_the_pick()
         pending = self._extra_submitted_application(self.cos_position, "pending")
         pending.refresh_from_db()
         self.assertEqual(
             pending.case.current_stage, RecruitmentCase.Stage.SECRETARIAT_REVIEW
         )
-        with self.captureOnCommitCallbacks(execute=True):
+        with self.assertRaisesMessage(ValueError, "not reached this step yet"):
             save_cos_vacancy_deliberation(
                 self.cos_position,
                 self.hrm_chief,
@@ -710,7 +713,7 @@ class VacancyBatchInterviewTests(BaseRecruitmentTestCase):
         pending.case.refresh_from_db()
         loser.refresh_from_db()
 
-        self.assertEqual(loser.status, RecruitmentApplication.Status.REJECTED)
+        self.assertNotEqual(loser.status, RecruitmentApplication.Status.REJECTED)
         self.assertEqual(pending.case.case_status, RecruitmentCase.CaseStatus.ACTIVE)
         self.assertEqual(
             pending.case.current_stage, RecruitmentCase.Stage.SECRETARIAT_REVIEW

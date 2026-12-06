@@ -13,11 +13,26 @@ from ..models import (
     AuditLog,
     FinalDecision,
     Notification,
+    PositionPosting,
+    RecruitmentCase,
     RecruitmentUser,
     RoutingHistory,
     StageRecordVersion,
 )
-from . import audit, case_notices, exam, interview, results, routing, screening, selection
+from ..notification_services import queue_application_reopened_notification
+from . import (
+    audit,
+    car,
+    case_notices,
+    common,
+    cos_selection,
+    exam,
+    interview,
+    results,
+    routing,
+    screening,
+    selection,
+)
 
 
 CASE_REOPEN_ROLES = {
@@ -325,7 +340,43 @@ def stage_record_for_correction(application, stage=None):
     return None, ""
 
 
+def _refuse_reopen_outside_a_comparison_already_made(application, case):
+    """An application closed before the comparison of its vacancy cannot come back once that
+    comparison is final without it. It would return to an early step (screening, say) of a
+    vacancy whose candidates were already compared, pass the selection by, and then sit
+    there active for good, with no step left that could move or close it.
+
+    Plantilla: the comparison is the finalized CAR. Returning the CAR opens the way again,
+    because the next CAR is prepared among everyone. One-batch COS: the comparison is the
+    selection round once a pick was finalized in it (even one taken back since: the
+    replacement is chosen among the people who competed). An open pool has no such limit;
+    a reopened applicant simply waits for the next round."""
+    posting = application.position
+    if posting.branch == PositionPosting.Branch.PLANTILLA:
+        report = car.get_entry_finalized_car(posting)
+        if report is not None and not report.items.filter(recruitment_case=case).exists():
+            raise ValueError(
+                "The Comparative Assessment Report (CAR) of this vacancy is already final, "
+                "and this application is not in it. Ask the Appointing Authority to return "
+                "the CAR first. Then reopen this application, so the new CAR compares it "
+                "with the others."
+            )
+    elif not cos_selection.vacancy_uses_cos_selection_rounds(posting):
+        selection_round = cos_selection.get_latest_cos_selection_round(posting)
+        if (
+            selection_round is not None
+            and selection_round.picks.filter(is_finalized=True).exists()
+            and not selection_round.members.filter(recruitment_case=case).exists()
+        ):
+            raise ValueError(
+                "The selection of this vacancy was already made among the candidates who "
+                "reached it, and this application was not one of them. It can't be reopened "
+                "into a selection it took no part in."
+            )
+
+
 @transaction.atomic
+@common.locks_workflow_row("vacancy_of_application")
 def reopen_recruitment_case(application, actor, reason):
     if not hasattr(application, "case"):
         raise ValueError("This application has not been processed yet, so there is nothing to reopen.")
@@ -367,7 +418,12 @@ def reopen_recruitment_case(application, actor, reason):
             "This vacancy's selection is already recorded. A non-selected application "
             "can't be reopened while the selection stands."
         )
+    _refuse_reopen_outside_a_comparison_already_made(application, case)
 
+    # The applicant was told in writing that the withdrawal was recorded, so they are told
+    # that the application is open again. Other closed applications are told nothing here:
+    # their result notice goes out only when the results are sent.
+    was_withdrawn = case.case_status == RecruitmentCase.CaseStatus.WITHDRAWN
     reopened_stage = case.locked_stage
     reopened_status = routing._application_status_from_stage(reopened_stage)
     if not reopened_status:
@@ -445,4 +501,6 @@ def reopen_recruitment_case(application, actor, reason):
         body=reason,
         exclude_user_ids={actor.id},
     )
+    if was_withdrawn:
+        queue_application_reopened_notification(application, actor=actor)
     return case

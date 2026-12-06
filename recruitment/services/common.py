@@ -111,6 +111,29 @@ def locks_workflow_row(scope, *, refresh=True):
     return decorate
 
 
+def lock_vacancy_row(posting):
+    """Take the vacancy's row lock inside the running transaction, for a step whose first
+    argument is neither the vacancy nor an application (a COS pick, a final selection). The
+    caller re-reads its own record afterwards, so a second request that waited meets the
+    ordinary "already done" checks. A no-op on SQLite and outside a transaction."""
+    if posting is not None and transaction.get_connection().in_atomic_block:
+        list(
+            PositionPosting.objects.select_for_update()
+            .filter(pk=posting.pk)
+            .values_list("pk", flat=True)
+        )
+
+
+def lock_case_row(application):
+    """Take the lock of the application's own row of work (its case); see lock_vacancy_row."""
+    if application is not None and transaction.get_connection().in_atomic_block:
+        list(
+            RecruitmentCase.objects.select_for_update()
+            .filter(application_id=application.pk)
+            .values_list("pk", flat=True)
+        )
+
+
 ARTIFACT_TYPE_LETTER_OF_INTENT = "letter_of_intent"
 
 

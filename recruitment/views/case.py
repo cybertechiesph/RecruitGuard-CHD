@@ -19,7 +19,6 @@ from ..forms import (
     ApplicantContactUpdateForm,
     ResubmissionDeadlineExtensionForm,
     WorkflowActionForm,
-    WorkflowOverrideForm,
     WorkflowReopenForm,
 )
 from ..models import RecruitmentApplication, RecruitmentCase
@@ -36,10 +35,10 @@ from ..services import (
     user_can_record_withdrawal,
     user_can_update_applicant_contact,
     get_screening_record,
-    grant_secretariat_override,
     process_workflow_action,
     record_protected_record_access,
     reopen_recruitment_case,
+    get_loaned_out_applications,
     user_can_process_application,
     user_can_view_application,
 )
@@ -312,23 +311,15 @@ class WorkflowOverrideView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, V
             raise Http404
         if not user_can_process_application(request.user, application):
             raise PermissionDenied
-        form = WorkflowOverrideForm(request.POST)
-        if form.is_valid():
-            try:
-                grant_secretariat_override(
-                    application=application,
-                    actor=request.user,
-                    reason=form.cleaned_data["reason"],
-                )
-            except ValueError as exc:
-                messages.error(request, str(exc))
-            else:
-                messages.success(request, "Special authorization recorded.")
-        else:
-            messages.error(request, "Add a reason for this special authorization.")
-        if user_can_view_application(request.user, application):
-            return redirect("application-detail", pk=pk)
-        return redirect("workflow-queue")
+        # Like the hand-off above (C4 + F9): work moves between the two offices as a whole
+        # batch. This address has no button any more, and a request typed by hand still lent
+        # ONE Level 2 application to the Secretariat, splitting its batch between offices.
+        messages.error(
+            request,
+            "One application can't be lent on its own. Lend the whole batch from the "
+            "vacancy's page (“Send the batch”).",
+        )
+        return redirect("application-detail", pk=pk)
 
 
 class WorkflowReopenView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View):
@@ -348,6 +339,21 @@ class WorkflowReopenView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, Vie
                 messages.error(request, str(exc))
             else:
                 messages.success(request, "Application reopened.")
+                application.refresh_from_db()
+                if (
+                    application.current_handler_role == request.user.role
+                    and get_loaned_out_applications(request.user)
+                    .filter(position_id=application.position_id)
+                    .exclude(pk=application.pk)
+                    .exists()
+                ):
+                    # The rest of the batch is with the other office; this one came back alone.
+                    messages.warning(
+                        request,
+                        "The other applications of this vacancy are on loan to the other "
+                        "office, so this one is with you on its own. Take the batch back "
+                        "from the vacancy's page so they are worked together.",
+                    )
         else:
             messages.error(request, "Add a reason before reopening this application.")
         if user_can_view_application(request.user, application):

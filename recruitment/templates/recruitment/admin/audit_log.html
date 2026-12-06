@@ -56,6 +56,16 @@
         </section>
     {% endif %}
 
+    {% if filter_problems %}
+        <div class="alert alert-warning" role="alert" data-filter-problems>
+            <strong>{{ filter_problems|length|pluralize:"This filter was,These filters were" }} left out, because {{ filter_problems|length|pluralize:"it is,they are" }} not valid.</strong>
+            The list below does not use {{ filter_problems|length|pluralize:"it,them" }}.
+            <ul class="mb-0 mt-1">
+                {% for problem in filter_problems %}<li>{{ problem }}</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
     {# ── Toolbar ─────────────────────────────────────────────────── #}
     <form method="get" class="rg-adm-audit-form" data-audit-toolbar>
         {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
@@ -104,7 +114,7 @@
             </nav>
         </div>
 
-        <details class="rg-adm-more"{% if more_filters_count %} open{% endif %}>
+        <details class="rg-adm-more"{% if more_filters_count or filter_problems %} open{% endif %}>
             <summary>More filters{% if more_filters_count %} <span class="rg-adm-chip__n">({{ more_filters_count }})</span>{% endif %}</summary>
             <div class="rg-adm-more__body">
                 <div class="row g-3">

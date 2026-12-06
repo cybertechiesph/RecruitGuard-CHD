@@ -242,6 +242,10 @@ def resolve_attendance_absence(exception, actor, outcome, reason):
     closes the case with the absence as the stated reason and notifies the applicant. Either
     way the record carries who decided, when, and why. Nothing here happens on a timer — a
     terminal outcome is always a human decision."""
+    # Two decisions pressed at the same instant: the second waits here, reads the absence
+    # again, and finds it already decided.
+    common.lock_case_row(exception.application)
+    exception.refresh_from_db()
     if not exception.is_pending:
         raise ValueError("This absence has already been decided.")
     reason = (reason or "").strip()
@@ -713,11 +717,14 @@ def vacancy_uses_batch_exam(posting):
     return True
 
 
-def vacancy_exam_pool(posting):
+def vacancy_exam_pool(posting, actor=None):
     """The vacancy's exam-ready applications: screening done (current section is 'exam') and the
     exam not yet finalized, at the vacancy's screening stage. The qualified pool that sits the
-    exam together. Branch-agnostic — every candidate takes General + Technical (RD-2)."""
-    stage = screening._vacancy_batch_stage(posting)
+    exam together. Branch-agnostic — every candidate takes General + Technical (RD-2).
+
+    ``actor``: who is asking. It matters only for an open pool whose applications are split
+    between the Secretariat and the HRM Chief (see `screening._vacancy_batch_stage`)."""
+    stage = screening._vacancy_batch_stage(posting, actor=actor)
     cases = (
         RecruitmentCase.objects.filter(
             application__position=posting,
@@ -739,6 +746,58 @@ def vacancy_exam_pool(posting):
     return pool
 
 
+def exam_waiting_for_the_rest_note(posting, actor):
+    """Why this person's exam page is empty although their queue says "Exam": the batch
+    takes the exam together, and part of it is still with the Secretariat (someone given
+    another sitting after an absence, say). Names who the batch is waiting for. "" when that
+    is not the reason, or for an open pool, which does not wait."""
+    if actor is None:
+        return ""
+    if screening._vacancy_batch_stage(posting, actor=actor) != RecruitmentCase.Stage.SECRETARIAT_REVIEW:
+        return ""
+    held = [
+        case
+        for case in RecruitmentCase.objects.filter(
+            application__position=posting,
+            current_stage=RecruitmentCase.Stage.HRM_CHIEF_REVIEW,
+            current_handler_role=actor.role,
+            case_status=RecruitmentCase.CaseStatus.ACTIVE,
+            is_stage_locked=False,
+        ).select_related("application", "application__position")
+        if routing.get_current_workflow_section(case.application) == "exam"
+        and not exam_is_finalized_for_current_stage(case.application)
+    ]
+    if not held:
+        return ""
+    behind = list(
+        RecruitmentCase.objects.filter(
+            application__position=posting,
+            application__submitted_at__isnull=False,
+            current_stage=RecruitmentCase.Stage.SECRETARIAT_REVIEW,
+            case_status__in=(
+                RecruitmentCase.CaseStatus.ACTIVE,
+                RecruitmentCase.CaseStatus.AWAITING_RESUBMISSION,
+            ),
+        )
+        .select_related("application")
+        .order_by("application__reference_number", "id")
+    )
+    if not behind:
+        return ""
+    names = "; ".join(
+        f"{case.application.applicant_display_name}, {case.application.reference_label}"
+        for case in behind
+    )
+    return (
+        f"The exam of this batch is waiting. {len(held)} "
+        f"{'application is' if len(held) == 1 else 'applications are'} with you, but the "
+        f"batch takes the exam together and {len(behind)} "
+        f"{'applicant is' if len(behind) == 1 else 'applicants are'} still with the "
+        f"Secretariat: {names}. The exam opens here once the Secretariat sends them on, or "
+        "once their applications are closed."
+    )
+
+
 @transaction.atomic
 @common.locks_workflow_row("vacancy")
 def save_vacancy_exam_schedule(posting, actor, cleaned_data):
@@ -750,9 +809,12 @@ def save_vacancy_exam_schedule(posting, actor, cleaned_data):
     screening._require_final_batch_pool(posting)
     if not screening.vacancy_screening_batch_status(posting).is_ready:
         raise ValueError(screening.vacancy_screening_batch_block_message(posting))
-    pool = vacancy_exam_pool(posting)
+    pool = vacancy_exam_pool(posting, actor=actor)
     if not pool:
-        raise ValueError("No candidates are ready for the exam in this vacancy.")
+        raise ValueError(
+            exam_waiting_for_the_rest_note(posting, actor)
+            or "No candidates are ready for the exam in this vacancy."
+        )
     for application in pool:
         save_exam_schedule(application=application, actor=actor, cleaned_data=dict(cleaned_data))
     return pool
@@ -812,9 +874,12 @@ def save_vacancy_exam_scores(
     screening._require_final_batch_pool(posting)
     if not screening.vacancy_screening_batch_status(posting).is_ready:
         raise ValueError(screening.vacancy_screening_batch_block_message(posting))
-    pool = vacancy_exam_pool(posting)
+    pool = vacancy_exam_pool(posting, actor=actor)
     if not pool:
-        raise ValueError("No candidates are ready for the exam in this vacancy.")
+        raise ValueError(
+            exam_waiting_for_the_rest_note(posting, actor)
+            or "No candidates are ready for the exam in this vacancy."
+        )
 
     is_plantilla = posting.branch == PositionPosting.Branch.PLANTILLA
     exam_type = (

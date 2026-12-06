@@ -99,7 +99,7 @@ def _vacancy_screening_stage(posting):
     return RecruitmentCase.Stage.HRM_CHIEF_REVIEW
 
 
-def _vacancy_batch_stage(posting):
+def _vacancy_batch_stage(posting, actor=None):
     """The review stage the vacancy's pooled batch currently occupies.
 
     The level derives the INTAKE stage, but a Level-1 COS batch takes a second,
@@ -111,8 +111,15 @@ def _vacancy_batch_stage(posting):
     The pooled batch moves between stages in lockstep, so the active, unlocked review
     cases sit at one stage at a time; if a transition ever left them split, the earlier
     stage wins so the gate stays conservative. Falls back to the intake stage when no
-    active pool exists (nothing submitted yet, or everything terminal)."""
-    stages = set(
+    active pool exists (nothing submitted yet, or everything terminal).
+
+    An open pool is the exception, and only when ``actor`` is given. People keep applying,
+    so its applications are split across the two stages most of the time: the earlier ones
+    with the HRM Chief, the newer ones still with the Secretariat. "The earlier stage wins"
+    then meant one new applicant shut the HRM Chief out of the exam for everyone already
+    with them. Each office works the batch that is at its own stage: when the applications
+    this person's role holds are all at the HRM Chief stage, that is their batch."""
+    rows = set(
         RecruitmentCase.objects.filter(
             application__position=posting,
             case_status=RecruitmentCase.CaseStatus.ACTIVE,
@@ -121,8 +128,17 @@ def _vacancy_batch_stage(posting):
                 RecruitmentCase.Stage.SECRETARIAT_REVIEW,
                 RecruitmentCase.Stage.HRM_CHIEF_REVIEW,
             ],
-        ).values_list("current_stage", flat=True)
+        ).values_list("current_stage", "current_handler_role")
     )
+    stages = {stage for stage, _role in rows}
+    if (
+        actor is not None
+        and len(stages) > 1
+        and cos_selection.vacancy_uses_cos_selection_rounds(posting)
+        and {stage for stage, role in rows if role == actor.role}
+        == {RecruitmentCase.Stage.HRM_CHIEF_REVIEW}
+    ):
+        return RecruitmentCase.Stage.HRM_CHIEF_REVIEW
     if RecruitmentCase.Stage.SECRETARIAT_REVIEW in stages:
         return RecruitmentCase.Stage.SECRETARIAT_REVIEW
     if RecruitmentCase.Stage.HRM_CHIEF_REVIEW in stages:

@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -45,6 +46,11 @@ from ..services import (
     user_can_lend_batches,
     cos_eligible_pool,
     cos_deliberation_pool,
+    cos_selection_state_token,
+    candidates_not_yet_at_the_pick_message,
+    exam_waiting_for_the_rest_note,
+    ROUND_NOTE_LIMIT,
+    SELECTION_CHANGED_MESSAGE,
     save_cos_vacancy_deliberation,
     user_can_manage_cos_deliberation,
     get_exam_record,
@@ -215,8 +221,10 @@ class VacancyBatchDetailView(LoginRequiredMixin, WorkflowProcessorRequiredMixin,
             self.request.user, "run_exams"
         ) and any(
             user_can_view_application(self.request.user, application)
-            for application in vacancy_exam_pool(entry)
+            for application in vacancy_exam_pool(entry, actor=self.request.user)
         )
+        # Why "Open batch exam" is not offered although the queue says "Exam".
+        context["exam_wait_note"] = exam_waiting_for_the_rest_note(entry, self.request.user)
         context["interview_batch_ready"] = any(
             user_can_view_application(self.request.user, application)
             for application in vacancy_interview_pool(entry)
@@ -226,6 +234,18 @@ class VacancyBatchDetailView(LoginRequiredMixin, WorkflowProcessorRequiredMixin,
             for application in cos_deliberation_pool(entry)
         )
         return context
+
+
+def _user_follows_vacancy(user, pk):
+    """Whether this vacancy is, or was, this person's work: in their queue, followed, lent
+    out by their office, or among the closed applications they may still look up. The same
+    test the vacancy's batch page applies."""
+    return (
+        get_queue_for_user(user).filter(position_id=pk).exists()
+        or get_followed_applications(user).filter(position_id=pk).exists()
+        or get_loaned_out_applications(user).filter(position_id=pk).exists()
+        or get_closed_cases_for_user(user).filter(position_id=pk).exists()
+    )
 
 
 def _batch_pool_empty_redirect(request, entry, message):
@@ -257,7 +277,7 @@ class VacancyBatchExamView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, V
     def _scoped_pool(self, request, entry):
         return [
             application
-            for application in vacancy_exam_pool(entry)
+            for application in vacancy_exam_pool(entry, actor=request.user)
             if user_can_view_application(request.user, application)
         ]
 
@@ -377,7 +397,9 @@ class VacancyBatchExamView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, V
             return _batch_pool_empty_redirect(
                 request,
                 entry,
-                "No candidates are at the exam step for this vacancy right now — they may "
+                # The batch may be waiting for someone still with the Secretariat: say so.
+                exam_waiting_for_the_rest_note(entry, request.user)
+                or "No candidates are at the exam step for this vacancy right now — they may "
                 "already have been examined and moved to the interview stage, or none are "
                 "ready yet.",
             )
@@ -415,7 +437,9 @@ class VacancyBatchExamView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, V
             return _batch_pool_empty_redirect(
                 request,
                 entry,
-                "No candidates are at the exam step for this vacancy right now — they may "
+                # The batch may be waiting for someone still with the Secretariat: say so.
+                exam_waiting_for_the_rest_note(entry, request.user)
+                or "No candidates are at the exam step for this vacancy right now — they may "
                 "already have been examined and moved to the interview stage, or none are "
                 "ready yet.",
             )
@@ -914,14 +938,27 @@ class VacancyBatchCosDeliberationView(LoginRequiredMixin, WorkflowProcessorRequi
         ]
 
     def _context(self, request, entry, pool):
-        pick = get_cos_vacancy_deliberation(entry)
-        # SL-14 (COS): never present a rescinded pick as the working state — the template
-        # pre-checks its candidate's radio and shows its notes, which would nudge the
-        # re-decision toward the person the office just voided.
-        if pick is not None and pick.is_rescinded:
-            pick = None
         selection_round = get_open_cos_selection_round(entry)
         latest_round = selection_round or get_latest_cos_selection_round(entry)
+        # The form starts from the saved draft of the round that is open, and from nothing
+        # else. A finalized pick is a decision already made (and a rescinded one a decision
+        # voided): pre-ticking that person and pre-filling their notes nudged the next pick
+        # toward them, in the same round and in the round after.
+        pick = (
+            selection_round.picks.filter(is_finalized=False).first() if selection_round else None
+        )
+        # The people already picked in the open round are not offered again.
+        picked_case_ids = (
+            set(
+                selection_round.picks.filter(is_finalized=True, is_rescinded=False).values_list(
+                    "chosen_case_id", flat=True
+                )
+            )
+            if selection_round
+            else set()
+        )
+        round_member_count = len(pool)
+        pool = [application for application in pool if application.case.id not in picked_case_ids]
         # WF-09: the pick asks the chief to name "the most qualified applicant" — show the
         # finalized comparative data (exam, interview, screening) next to each radio so the
         # decision doesn't rely on recall. Strongest interview scores first; choice stays free.
@@ -953,7 +990,12 @@ class VacancyBatchCosDeliberationView(LoginRequiredMixin, WorkflowProcessorRequi
             "entry": entry,
             "candidates": candidates,
             "candidate_count": len(candidates),
+            "round_member_count": round_member_count,
             "pick": pick,
+            # A one-batch vacancy picks once, among everyone: named here while one is on the way.
+            "pick_waits_message": candidates_not_yet_at_the_pick_message(entry),
+            "selection_state": cos_selection_state_token(entry),
+            "round_note_limit": ROUND_NOTE_LIMIT,
             "can_manage": user_can_manage_cos_deliberation(request.user, entry),
             "uses_selection_rounds": vacancy_uses_cos_selection_rounds(entry),
             "selection_round": selection_round,
@@ -977,6 +1019,14 @@ class VacancyBatchCosDeliberationView(LoginRequiredMixin, WorkflowProcessorRequi
         entry = get_object_or_404(PositionPosting, pk=pk)
         if entry.branch != PositionPosting.Branch.COS:
             raise Http404("The COS deliberation pick is only for COS vacancies.")
+        # The page names who was selected and the notes on the pick. It is for the HRM Chief,
+        # who decides, and for an office that works or worked this vacancy; not for every
+        # role that types the address (a panel member, the Appointing Authority, or the
+        # Secretariat on a Level 2 vacancy).
+        if request.user.role != RecruitmentUser.Role.HRM_CHIEF and not _user_follows_vacancy(
+            request.user, entry.pk
+        ):
+            raise Http404("No COS deliberation is available for this vacancy.")
         pool = self._scoped_pool(request, entry)
         pick = get_cos_vacancy_deliberation(entry)
         if (
@@ -1005,6 +1055,8 @@ class VacancyBatchCosDeliberationView(LoginRequiredMixin, WorkflowProcessorRequi
                 )
             except (ValueError, ValidationError) as exc:
                 messages.error(request, "; ".join(getattr(exc, "messages", [str(exc)])))
+            except IntegrityError:
+                messages.error(request, SELECTION_CHANGED_MESSAGE)
             else:
                 messages.success(
                     request,
@@ -1043,9 +1095,14 @@ class VacancyBatchCosDeliberationView(LoginRequiredMixin, WorkflowProcessorRequi
                 request.POST.get("chosen_case"),
                 request.POST.get("notes", ""),
                 finalize=finalize,
+                expected_state=request.POST.get("selection_state") or None,
             )
         except (ValueError, ValidationError) as exc:
-            messages.error(request, str(exc))
+            messages.error(request, "; ".join(getattr(exc, "messages", [str(exc)])))
+            return redirect("vacancy-batch-cos-deliberation", pk=entry.pk)
+        except IntegrityError:
+            # Two presses that got past each other: the database refused the second.
+            messages.error(request, SELECTION_CHANGED_MESSAGE)
             return redirect("vacancy-batch-cos-deliberation", pk=entry.pk)
         if finalize:
             # SL-01: finalizing IS the selection — say so, because it is the last

@@ -68,6 +68,7 @@ class ApplicationAuditLogView(
             )
         )
         context["search_form"] = self.search_form
+        context["filter_problems"] = _audit_filter_problems(self.search_form)
         context["audit_logs"] = audit_logs
         context["result_count"] = len(audit_logs)
         context["review_scope"] = "application"
@@ -108,6 +109,7 @@ class AuditLogListView(LoginRequiredMixin, AuditLogReaderRequiredMixin, Template
         params = self.request.GET.copy()
         params.pop("page", None)
         context["search_form"] = self.search_form
+        context["filter_problems"] = _audit_filter_problems(self.search_form)
         # Read the page now: the "audit log viewed" entry written below would otherwise
         # slip into the lazily evaluated slice and push a real entry off the first page.
         context["audit_logs"] = list(page_obj.object_list)
@@ -188,18 +190,56 @@ def _toolbar_context(request, cleaned, *, signins_hidden, signins_toggleable=Tru
     }
 
 
+_AUDIT_FILTER_DEFAULTS = {
+    "q": "",
+    "category": "",
+    "actor_role": "",
+    "actor": None,
+    "date_from": None,
+    "date_to": None,
+    "sensitive_only": False,
+}
+
+
 def _audit_search_cleaned_data(search_form):
+    """The filters to apply. One filter that is not valid (a date that is no date, a category
+    that does not exist) used to throw away ALL of them, so a search for one person's entries
+    quietly became the whole log. Now only the invalid one is left out, and
+    `_audit_filter_problems` names it."""
     if search_form.is_valid():
         return search_form.cleaned_data
-    return {
-        "q": "",
-        "category": "",
-        "actor_role": "",
-        "actor": None,
-        "date_from": None,
-        "date_to": None,
-        "sensitive_only": False,
-    }
+    kept = getattr(search_form, "cleaned_data", {})
+    return {**_AUDIT_FILTER_DEFAULTS, **{name: kept[name] for name in _AUDIT_FILTER_DEFAULTS if name in kept}}
+
+
+def _audit_filter_problems(search_form):
+    """The filters that were left out because they are not valid, as plain lines
+    ("From: Enter a valid date."). Empty when every filter was applied."""
+    if not search_form.is_bound or search_form.is_valid():
+        return []
+    problems = []
+    for name, errors in search_form.errors.items():
+        field = search_form.fields.get(name)
+        for error in errors:
+            problems.append(f"{field.label}: {error}" if field else str(error))
+    return problems
+
+
+def _refuse_export_with_invalid_filter(request):
+    """A report must hold exactly what its header says. With a filter that is not valid there
+    is no honest header, so no file is made: back to the log, which names the problem."""
+    problems = _audit_filter_problems(AuditLogSearchForm(request.GET or None))
+    if not problems:
+        return None
+    messages.error(
+        request,
+        "The report was not made, because a filter is not valid: "
+        + "; ".join(problems)
+        + " Correct it and ask for the report again.",
+    )
+    target = reverse("audit-log-list")
+    query = request.GET.urlencode()
+    return redirect(f"{target}?{query}" if query else target)
 
 
 def _filtered_audit_logs_from_request(request):
@@ -255,6 +295,9 @@ class AuditLogExportCsvView(LoginRequiredMixin, AuditLogReaderRequiredMixin, Vie
     audit-logged."""
 
     def get(self, request):
+        refused = _refuse_export_with_invalid_filter(request)
+        if refused:
+            return refused
         queryset, cleaned, session_tag, signins_hidden = _filtered_audit_logs_from_request(request)
         filters_label = _describe_audit_filters(cleaned, session_tag, signins_hidden)
         buffer = StringIO()
@@ -301,6 +344,9 @@ class AuditLogReportView(LoginRequiredMixin, AuditLogReaderRequiredMixin, View):
     then the entries."""
 
     def get(self, request):
+        refused = _refuse_export_with_invalid_filter(request)
+        if refused:
+            return refused
         queryset, cleaned, session_tag, signins_hidden = _filtered_audit_logs_from_request(request)
         filters_label = _describe_audit_filters(cleaned, session_tag, signins_hidden)
         summary = summarize_audit_logs(queryset)

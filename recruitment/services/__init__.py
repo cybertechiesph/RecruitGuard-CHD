@@ -296,6 +296,7 @@ from .exam import (
     save_vacancy_exam_schedule,
     save_vacancy_exam_scores,
     check_exam_validity_window,
+    exam_waiting_for_the_rest_note,
 )
 from .interview import (
     INTERVIEW_SESSION_MANAGER_ROLES,
@@ -458,6 +459,11 @@ from .cos_selection import (
     cos_eligible_pool,
     cos_selection_round_pool,
     cos_deliberation_pool,
+    cos_selection_state_token,
+    candidates_not_yet_at_the_pick,
+    candidates_not_yet_at_the_pick_message,
+    ROUND_NOTE_LIMIT,
+    SELECTION_CHANGED_MESSAGE,
     open_cos_selection_round,
     save_cos_vacancy_deliberation,
     _open_implicit_cos_selection_round,

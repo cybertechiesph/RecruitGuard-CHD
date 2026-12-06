@@ -744,6 +744,7 @@ def _final_selection_items_are_ready(report):
 
 
 @transaction.atomic
+@common.locks_workflow_row("vacancy_of_application")
 def return_car_for_reassessment(application, actor, remarks):
     remarks = (remarks or "").strip()
     if not remarks:
@@ -1193,6 +1194,10 @@ def rescind_final_selection(selection, actor, reason, *, reference=""):
     reason = (reason or "").strip()
     if not reason:
         raise ValueError("Record why this selection is being taken back.")
+    # Wait for anyone else deciding this vacancy, then read the selection again: a second
+    # press that waited here finds it already taken back.
+    common.lock_vacancy_row(selection.recruitment_entry)
+    selection.refresh_from_db()
     if selection.is_rescinded:
         raise ValueError("This selection has already been taken back.")
     if rescind_cutoff_block_message(selection.selected_application):
