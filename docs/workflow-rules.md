@@ -110,6 +110,14 @@ approved rule is:
   guard (WF-12).
 - **Level 2 COS is unaffected** — it begins directly with HRM Chief screening and examination.
 
+### A missed exam or interview (December 2026)
+
+- An absence waits for the office's decision: another sitting, or the application does not
+  proceed. Nothing happens on a timer.
+- **Another sitting needs the applicant's letter of intent on file.** The portal refuses
+  "rescheduled" until the letter is filed on that absence. Ending the application needs no
+  letter.
+
 ### One batch and open pool: who waits for whom (December 2026)
 
 - **A one-batch COS vacancy picks once, among everyone.** The HRM Chief's pick cannot be

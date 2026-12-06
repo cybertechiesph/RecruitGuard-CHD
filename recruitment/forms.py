@@ -3075,8 +3075,19 @@ class AttendanceAbsenceDecisionForm(BootstrapFormMixin, forms.Form):
         widget=forms.Textarea(attrs={"rows": 3}),
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, letter_on_file=True, **kwargs):
         super().__init__(*args, **kwargs)
+        if not letter_on_file:
+            # Shown on the page only; the rule itself is in resolve_attendance_absence.
+            self.fields["outcome"].choices = [
+                (
+                    value,
+                    "Reschedule the candidate (file the letter of intent first)"
+                    if value == AttendanceException.Outcome.RESCHEDULED
+                    else label,
+                )
+                for value, label in self.fields["outcome"].choices
+            ]
         self._apply_bootstrap()
 
     def clean_reason(self):

@@ -93,17 +93,20 @@ These were chosen as the smallest safe rule. The office may want a different one
    the Qualification Standards shown with it still follow the position reference as it is
    saved now.
 
-## Questions for the office (nothing was changed for these)
+## The four questions, and what was decided
 
-1. An absent candidate can be marked "rescheduled" with no letter of intent on file. Should
-   the letter be required?
-2. The CAR weights can be saved as ETE 0 / Exam 100 / Interview 0. Should each part have a
-   lowest allowed weight?
-3. A position reference can be saved as Salary Grade 28 and First Level. Should the level
-   follow the salary grade?
-4. A staff account can use an email address that an applicant also uses. Should that be
-   refused? (It is still allowed, but see "A staff member's own application" below: the
-   account is kept out of the vacancies that person applied for.)
+The first hunt left four things as questions, because the right answer depends on how the
+office works. They were decided on December 7, 2026.
+
+| No. | The question | Decision | What the portal does |
+| --- | --- | --- | --- |
+| 1 | An absent candidate could be marked "rescheduled" with no letter of intent on file. Should the letter be required? | **Yes, require it.** | "Rescheduled" is refused until the applicant's letter of intent is filed on that absence: "A candidate is given another sitting only on a letter of intent." The absence card says so before the button is pressed. "The application does not proceed" needs no letter. |
+| 2 | The CAR weights can be saved as ETE 0 / Exam 100 / Interview 0. Should each part have a lowest allowed weight? | **No. A zero is allowed.** | Unchanged. The three weights must still add up to 100. |
+| 3 | A position reference can be saved as Salary Grade 28 and First Level. Should the level follow the salary grade? | **No. Allowed.** | Unchanged. The level is what the office types. |
+| 4 | A staff account can use an email address that an applicant also uses. Should that be refused? | **No. Allowed.** | Unchanged, and on purpose: the rule that keeps a staff member out of a vacancy they applied for (below) works by matching that address. Refusing it would push staff to apply with another address, which the portal could not see. An applicant account has no password, so the shared address gives no way into the internal portal. |
+
+The letter rule has its tests in `recruitment/tests/test_error_proofing_second_hunt.py`
+(`LetterBeforeReschedulingTests`).
 
 ## Not covered by the hunt
 

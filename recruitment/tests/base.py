@@ -531,6 +531,20 @@ class BaseRecruitmentTestCase(TestCase):
         application.refresh_from_db()
         return otp_code
 
+    def file_letter_of_intent(self, absence, actor):
+        """The applicant's letter of intent, filed on a recorded absence. A candidate is
+        rescheduled only with one on file (office decision, December 2026)."""
+        from ..services import record_attendance_letter_of_intent
+
+        return record_attendance_letter_of_intent(
+            absence,
+            actor,
+            SimpleUploadedFile(
+                "letter-of-intent.pdf", b"%PDF-1.4 letter of intent", content_type="application/pdf"
+            ),
+            notes="Received by the HRM Unit.",
+        )
+
     def finalize_screening_for_current_stage(
         self,
         application,

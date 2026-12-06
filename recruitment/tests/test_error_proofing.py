@@ -115,6 +115,7 @@ class LeftBehindCandidateTests(BatchExamHelpers, BaseRecruitmentTestCase):
             },
             finalize=True,
         )
+        self.file_letter_of_intent(get_pending_attendance_exception(waiting), self.secretariat)
         resolve_attendance_absence(
             get_pending_attendance_exception(waiting),
             self.secretariat,

@@ -364,6 +364,7 @@ class VacancyBatchInterviewTests(BaseRecruitmentTestCase):
             AttendanceOutcome.ABSENT,
         )
 
+        self.file_letter_of_intent(absence, self.hrm_chief)
         resolve_attendance_absence(
             absence,
             self.hrm_chief,

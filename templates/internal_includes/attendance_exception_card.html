@@ -24,8 +24,8 @@ Inputs:
             <p class="rg-icard__subtitle">
                 Recorded {{ absence.created_at|date:"N j, Y, g:i a" }} by
                 {{ absence.recorded_by.get_full_name|default:absence.recorded_by.username }}.
-                No score was written. The applicant may send a letter of intent to
-                reschedule; the office then decides.
+                No score was written. Another sitting is given only on the applicant's
+                letter of intent: file the letter here, then the office decides.
             </p>
         </div>
         <span class="rg-pill rg-pill--warning rg-pill--sm">Awaiting a decision</span>
@@ -72,6 +72,12 @@ Inputs:
           novalidate>
         {% csrf_token %}
         <input type="hidden" name="operation" value="decide">
+        {% if not absence.letter_of_intent %}
+        <p class="rg-note" data-letter-needed>
+            No letter of intent is on file yet, so this absence can't be rescheduled.
+            File the letter above first, or record that the application does not proceed.
+        </p>
+        {% endif %}
         <div class="rg-field">
             <span class="form-label fw-semibold">{{ attendance_decision_form.outcome.label }}</span>
             {{ attendance_decision_form.outcome }}

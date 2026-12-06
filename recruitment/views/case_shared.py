@@ -159,7 +159,9 @@ def build(application, user):
     context["pending_attendance_exception"] = pending_absence
     if pending_absence and user_can_manage_attendance_exception(user, pending_absence):
         context["attendance_letter_form"] = AttendanceLetterOfIntentForm()
-        context["attendance_decision_form"] = AttendanceAbsenceDecisionForm()
+        context["attendance_decision_form"] = AttendanceAbsenceDecisionForm(
+            letter_on_file=pending_absence.has_letter_of_intent
+        )
     # SL-10: a neutral exit from an active competition, available at every pre-selection
     # stage to whoever the case is assigned to.
     if user_can_record_withdrawal(user, application):

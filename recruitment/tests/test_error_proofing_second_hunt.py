@@ -146,6 +146,7 @@ class CosPickWaitsForEveryoneTests(_CosStaging, BaseRecruitmentTestCase):
 
     def test_f23_the_pick_waits_for_a_candidate_given_another_interview(self):
         ready, late = self._one_ready_one_given_another_interview()
+        self.file_letter_of_intent(get_pending_attendance_exception(late), self.hrm_chief)
         resolve_attendance_absence(
             get_pending_attendance_exception(late),
             self.hrm_chief,
@@ -202,6 +203,82 @@ class CosPickWaitsForEveryoneTests(_CosStaging, BaseRecruitmentTestCase):
                 notification_type=NotificationLog.NotificationType.NON_SELECTED_APPLICANT,
             ).exists()
         )
+
+
+class LetterBeforeReschedulingTests(_CosStaging, BaseRecruitmentTestCase):
+    """Office decision (December 2026), question 1 of the first hunt: a candidate who missed
+    the exam or the interview is rescheduled only with a letter of intent on file."""
+
+    def _absent_from_the_interview(self):
+        application = self._cos_at_the_interview(self._cos_submitted(self.cos_position, "1"))
+        save_interview_session(
+            application=application,
+            actor=self.hrm_chief,
+            cleaned_data=self.session_payload(),
+            finalize=False,
+        )
+        self.finalize_applicant_pool_for_test(self.cos_position)
+        with self.captureOnCommitCallbacks(execute=True):
+            save_vacancy_cos_interview_ratings(
+                self.cos_position,
+                self.hrm_chief,
+                {application.case.id: {"attendance_outcome": "absent"}},
+                finalize=True,
+            )
+        return application, get_pending_attendance_exception(application)
+
+    def test_rescheduling_is_refused_until_the_letter_is_on_file(self):
+        application, absence = self._absent_from_the_interview()
+
+        with self.assertRaisesMessage(ValueError, "only on a letter of intent"):
+            resolve_attendance_absence(
+                absence, self.hrm_chief, AttendanceException.Outcome.RESCHEDULED, "She asked by phone."
+            )
+        absence.refresh_from_db()
+        self.assertTrue(absence.is_pending)
+
+        self.file_letter_of_intent(absence, self.hrm_chief)
+        resolve_attendance_absence(
+            absence, self.hrm_chief, AttendanceException.Outcome.RESCHEDULED, "Letter accepted."
+        )
+        absence.refresh_from_db()
+        self.assertEqual(absence.outcome, AttendanceException.Outcome.RESCHEDULED)
+
+    def test_ending_the_application_needs_no_letter(self):
+        application, absence = self._absent_from_the_interview()
+        with self.captureOnCommitCallbacks(execute=True):
+            resolve_attendance_absence(
+                absence, self.hrm_chief, AttendanceException.Outcome.TERMINAL, "No letter came."
+            )
+        application.refresh_from_db()
+        self.assertEqual(application.status, RecruitmentApplication.Status.REJECTED)
+
+    def test_the_page_says_the_letter_comes_first_and_refuses_the_press(self):
+        application, absence = self._absent_from_the_interview()
+        client = Client()
+        self.force_login_with_mfa(client, self.hrm_chief)
+        page = client.get(reverse("application-detail", kwargs={"pk": application.pk}))
+        self.assertContains(page, "data-letter-needed")
+        self.assertContains(page, "file the letter of intent first")
+
+        response = client.post(
+            reverse("attendance-exception-manage", args=[application.pk, absence.pk]),
+            {
+                "operation": "decide",
+                "outcome": AttendanceException.Outcome.RESCHEDULED,
+                "reason": "She asked by phone.",
+            },
+            follow=True,
+        )
+        self.assertIn("only on a letter of intent", _messages(response))
+        absence.refresh_from_db()
+        self.assertTrue(absence.is_pending)
+
+        # With the letter on file the note is gone and the choice reads as before.
+        self.file_letter_of_intent(absence, self.hrm_chief)
+        page = client.get(reverse("application-detail", kwargs={"pk": application.pk}))
+        self.assertNotContains(page, "data-letter-needed")
+        self.assertNotContains(page, "file the letter of intent first")
 
 
 class OpenPoolExamTests(_CosStaging, BaseRecruitmentTestCase):

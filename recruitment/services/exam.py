@@ -234,6 +234,12 @@ def record_attendance_letter_of_intent(exception, actor, uploaded_file, notes=""
     return exception
 
 
+LETTER_NEEDED_TO_RESCHEDULE_MESSAGE = (
+    "A candidate is given another sitting only on a letter of intent. File the applicant's "
+    "letter on this absence first, then record the decision."
+)
+
+
 @transaction.atomic
 def resolve_attendance_absence(exception, actor, outcome, reason):
     """SL-06: the office's decision on a recorded absence — reschedule, or terminal.
@@ -259,6 +265,11 @@ def resolve_attendance_absence(exception, actor, outcome, reason):
     application = exception.application
     if not user_can_manage_attendance_exception(actor, exception):
         raise ValueError("This application is not currently assigned to you.")
+    # Office decision (December 2026): every exam invitation and interview notice tells the
+    # applicant that another sitting is asked for in writing. So "rescheduled" needs that
+    # letter on file; without it the absence can only wait, or end.
+    if outcome == AttendanceException.Outcome.RESCHEDULED and not exception.has_letter_of_intent:
+        raise ValueError(LETTER_NEEDED_TO_RESCHEDULE_MESSAGE)
 
     exception.outcome = outcome
     exception.decided_by = actor
