@@ -14,7 +14,7 @@ The portal separates two kinds of rules:
 Nothing on this page requires a programmer. If office practice differs from a
 setting below, the HRM Chief flips the switch and the system follows.
 
-## The seven settings (and how they ship)
+## The settings (and how they ship)
 
 Open **Office Policy** from the sidebar (visible to the HRM Chief, and to a
 Secretariat account the System Administrator has given it to).
@@ -64,6 +64,17 @@ Secretariat account the System Administrator has given it to).
    Pausing or closing a vacancy asks for a short reason, which lands in the
    audit trail next to the action.
 
+8. **Hide applicant names — OFF.**
+   OFF: staff and HRMPSB panel members see applicants by name. ON: staff
+   pages show case numbers instead of names and the panel sees candidate
+   codes (like C-01), so ratings rest on merit. The official CAR filing copy
+   always shows names.
+
+9. **Standing HRMPSB panel — nobody ticked.**
+   Tick the chair, vice chair and HR member: they sit on every vacancy's
+   panel, and end-user members are added per vacancy on its rating-sheet
+   page. Left empty, every HRMPSB member sits on every panel.
+
 ## Decisions that are built in (no switch)
 
 These reflect how the system protects the public record. Each can still be
@@ -92,6 +103,18 @@ day-to-day settings:
 - If a communicated result is ever reversed, the applicant receives a
   **neutral "decision under review" notice** — no one is left believing an
   outcome that no longer stands.
+- **Nobody is told the final result before the memo is posted.** Recording
+  the decision holds every result of the vacancy; the office that owns the
+  level (Secretariat for Level 1, HRM Chief for Level 2) ticks that the memo
+  is posted, gives its date, and sends all the results at once.
+- An **absent or waived exam candidate gets no score**, never a zero; the
+  portal refuses one.
+- **Applicant details are erased three years after an application closes**
+  (`RECORD_RETENTION_YEARS` on the server); a short record without the name
+  is kept, and the applicant's privacy notice shows the same number of years.
+- The System Administrator can **narrow what one account may do**, but never
+  hands case work to another role: the level rule always decides who handles
+  a case (docs/permissions-for-it-review.md).
 
-*Document version: 2026-08-25. Prepared as part of the system turnover; the
+*Document version: 2026-12-06 (client acceptance fixes). Prepared as part of the system turnover; the
 technical record behind every rule here is docs/system-logic-audit-2-findings.md §9.*

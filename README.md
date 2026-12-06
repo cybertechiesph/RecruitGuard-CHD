@@ -172,6 +172,10 @@ accounts and reviews the record; they never open a case, a vacancy or a file's c
   - *An account page* has **Unlock now** (after too many wrong passwords), **Send password
     reset email** (or resend the invitation), **Deactivate** / **Reactivate**, and that
     person's recent activity. An administrator cannot deactivate or demote their own account.
+  - *Change permissions* (on the account page): take away work the role usually does, or give
+    the few extras allowed (Office Policy to a Secretariat account, the audit log to an HRM
+    Chief account). A reason is required, nobody changes their own, and a role change clears
+    them. The full list is docs/permissions-for-it-review.md.
 - **Audit Log**: everything the system recorded, newest first, grouped by day. Routine
   sign-ins are hidden unless you ask for them. Click a case number to see that case's whole
   trail. Export CSV and the printable report follow the filters on screen.
@@ -179,6 +183,7 @@ accounts and reviews the record; they never open a case, a vacancy or a file's c
   version. Contents stay with the workflow team.
 - **Position References**: the official positions vacancies are created from. Add or edit
   them here; nothing is deleted — untick *Active* to retire one, and existing vacancies keep it.
+  The Secretariat and the HRM Chief keep this list too.
 - **Maintenance**: failed emails in the last 7 days, the audit trail exported for a date
   range, and audit archives (entries older than six months move to an encrypted file).
 

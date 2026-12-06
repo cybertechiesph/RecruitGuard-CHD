@@ -32,8 +32,10 @@ find /var/backups/recruitment -maxdepth 1 -type d -mtime +30 -exec rm -rf {} +
 ```
 
 Copy each night's folder off the server (another machine or the office's storage). Keep 30
-nightly copies and one per month for a year; rejected applications are normally kept about a
-year (client interview).
+nightly copies and one per month for a year. The daily `erase_expired_applicant_data` job erases
+applicant details three years after an application closes (`RECORD_RETENTION_YEARS`), but the
+erased details stay in older backups until those backups are deleted, so keep backups no longer
+than the office's records rules allow.
 
 ## Restore (and test it every three months)
 
