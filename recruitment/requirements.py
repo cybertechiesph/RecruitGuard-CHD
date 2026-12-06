@@ -16,6 +16,11 @@ class RequirementDownload:
     guide_url_name: str = ""
 
 
+# The PDS revision the office accepts. The form check (recruitment/form_check.py) reads this
+# year off the uploaded form; when the CSC issues a new revision, change it here together with
+# the form file and the titles below.
+PDS_CURRENT_REVISION = "2026"
+
 # Official CSC files served from static/forms/ (public government forms; metadata cleaned).
 # A new CSC revision gets a new file name, so a cached old copy is never served for it.
 PDS_FORM_DOWNLOAD = RequirementDownload(

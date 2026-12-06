@@ -48,10 +48,18 @@ The automated test suite currently includes 202 Django tests covering identity, 
 - `cryptography` for AES-256-GCM
 - ReportLab
 - Python `zipfile`
+- Tesseract OCR (a program on the server, not a Python package) for the PDS / Work Experience
+  Sheet form check
 
 ## First-time setup
 
 Needs Python 3.11 or newer (Pillow 13 requires it; tested on 3.12).
+
+The form check (docs/form-check-plan.md) reads scans and photos of the PDS and the Work
+Experience Sheet with Tesseract OCR. Install it once (`winget install UB-Mannheim.TesseractOCR`
+on Windows, `sudo apt-get install tesseract-ocr` on Ubuntu), then run
+`python manage.py form_check` to see whether the portal finds it. Without it, typed PDFs are
+still checked and pictures are not.
 
 ### Windows PowerShell
 

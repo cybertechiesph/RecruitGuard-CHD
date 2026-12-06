@@ -1,0 +1,240 @@
+# Form check for the PDS and the Work Experience Sheet — plan
+
+*DOH–CHD CALABARZON Recruitment Portal · 6 December 2026 · Round 9A (the checker) is built; the portal does not use it yet*
+
+## What the IT department asked for
+
+On the applicant portal, when a document has an official template, the system
+should check that the right file was sent. They do not want to receive a file
+that is wrong: the check must happen first.
+
+Two required documents have an official template that the portal itself hands
+out: the **Personal Data Sheet** (CS Form No. 212, Revised 2026) and the
+**Work Experience Sheet**. The other documents (diploma, transcript,
+certificates, licence, cover letter) look different from every school and
+agency, so there is nothing fixed to check them against. This plan covers the
+PDS and the WES only.
+
+## What the portal checks today
+
+- The file is a real PDF, JPG or PNG, under 5 MB, not password-protected.
+- The same file is not used twice (in one document or in two documents).
+- A typed PDF of the old 2017 PDS gets a warning. Nothing is refused for it.
+
+It never looks at what the file says, so any PDF is accepted in any slot.
+
+## The idea
+
+Every real PDS carries the same printed words, and the portal can look for them.
+
+| Where | Words printed on the form |
+|---|---|
+| PDS, top of page 1 | `CS Form No. 212`, `Revised 2026`, and the title `PERSONAL DATA SHEET` on a line of its own |
+| PDS, bottom of every page | `CS FORM 212 (Revised 2026), Page 1 of 4` … `Page 4 of 4` |
+| WES, top of page 1 | the title `WORK EXPERIENCE SHEET` on a line of its own |
+
+A diploma or a résumé does not have these words. The old form says
+`Revised 2017`. The title must stand **on a line of its own**: the CSC guide
+says "Guide to Filling Out the Personal Data Sheet" in its heading, and page 1
+of the PDS mentions the Work Experience Sheet in its warning line, so looking
+for the words anywhere on the page would accept the wrong file.
+
+## How the portal reads a file
+
+| Kind of file | How it is read | New tool needed |
+|---|---|---|
+| A PDF typed on a computer (the 2026 form allows e-signatures) | The text is read straight from the PDF | None — `pypdf` is already installed |
+| A scan or a phone photo (a picture) | A text reader looks at the top and the bottom strip of each page | **Tesseract OCR** |
+
+Tesseract is free, open-source, and runs on the office's own server. No
+applicant file is sent anywhere. It is one extra program installed on the
+server (`apt-get install tesseract-ocr`); the portal calls it directly, so no
+new Python package is added. **It is outside the locked technology stack; the
+team approved adding it on 6 December 2026.** `AGENTS.md` and the README get
+the new line (done in Round 9A).
+
+## The answers the check can give
+
+| Answer | When | What happens |
+|---|---|---|
+| **Recognised** | Page 1 has the title on its own line and the form number, and the year reads 2026 at least twice | Accepted. The slot shows "Recognised: Personal Data Sheet (2026)". |
+| **Old form** | It is the PDS, and an older year (for example 2017) reads at least twice | Refused: "This is the 2017 form. Please use the 2026 form," with the link to it. |
+| **Not the form** | The file is readable but the form's words are not there | Refused: "This is not the Personal Data Sheet." |
+| **Can't read** | The picture is too blurry, dark or small to read | Refused: "We can't read this. Take a clearer photo: flat, in good light, the whole page." |
+| **Form seen, year not confirmed** | It is the PDS, but the small print with the year was read only once or not at all | Accepted, with a note for the reviewer: "Version not confirmed". |
+
+Two rules keep the check honest:
+
+- **The year is never trusted from one reading.** In testing the reader once
+  read "2026" as "2005" and once as "2028". Each page carries the year, so the
+  check takes the year that most readings agree on and never refuses a file as
+  "old" on a single reading.
+- **The check only says the file is the form.** It does not say the form is
+  filled in, true, or signed. A blank PDS would pass. The reviewer still checks
+  that at screening.
+
+## Where the gate sits
+
+- **At upload**, the applicant sees the answer at once, on the document's own
+  slot.
+- **At "Submit my application"**, the portal refuses to submit while the PDS or
+  the WES slot is not recognised. So the office never receives an application
+  with a wrong file in those slots.
+- At Submit the PDS must also have its four pages; the message says which page
+  is missing when the page numbers could be read.
+- The same check runs when an applicant sends a corrected PDS or WES after a
+  return, and a document reused from an earlier application keeps its answer.
+
+## What the office controls
+
+One new Office Policy choice, in the same style as the others:
+
+**"When the system can't read a PDS or Work Experience Sheet"** — *Refuse it*
+(starts here, as IT asked) or *Accept it and mark it for the reviewer*.
+
+"Old form" and "Not the form" are always refused; the choice covers only files
+the reader cannot read. The office can loosen it if honest applicants with poor
+cameras get stuck. Every change is in the audit log, like the other choices.
+
+## What staff and the records show
+
+- At screening, the document shows what the check found: "Recognised: PDS,
+  Revised 2026, pages 1–4", or "Version not confirmed", or "Accepted without a
+  check" (when the policy allowed an unreadable file).
+- A refused upload is **not kept**. One audit entry records that an upload was
+  refused, for which document and why, without the file.
+- The words the reader saw are not stored; only the answer is.
+
+## Does it work? The test on 6 December 2026
+
+Before planning, the reader was tried on 129 test pictures made from the blank
+forms: clean scans, low-quality scans, and imitation phone photos (tilted,
+shadowed, soft, dim, sideways, upside down). Two unrelated documents (the CSC
+guide and a manual) and a copy of the PDS with the year changed to 2017 stood
+in for wrong files.
+
+| Test file | Sets tried | Result |
+|---|---|---|
+| Wrong document | 22 | **0 accepted.** All 22 refused. |
+| PDS with the year 2017 | 11 | **0 accepted as current.** 6 refused as old; 3 "form seen, year not confirmed"; 2 unreadable. |
+| Current PDS | 11 | 7 recognised; 2 "form seen, year not confirmed"; 2 unreadable (the two deliberately bad pictures, about 1 megapixel or less and blurred). |
+| Work Experience Sheet | 11 | 9 recognised; 2 unreadable (the same two bad pictures). |
+| Typed PDFs (no reader needed) | 4 | All 4 right: PDS recognised with pages 1–4, 2017 copy caught, WES recognised, guide refused. |
+
+Reading a four-page document took 2 to 11 seconds on the development laptop.
+
+What this test does **not** prove:
+
+- The photos were imitations made on a computer. Real cameras behave
+  differently, so real photos must be tried before the gate is turned on.
+- The 2017 sample was the 2026 layout with the year changed. A real 2017 form
+  must be tried too.
+- Pictures tilted more than a little, or out of focus, were recognised as the
+  PDS but the small print could not be confirmed. The build must straighten
+  pictures before reading; the first try at this already helped. (Round 9A
+  fixed the tilted ones; out-of-focus pictures are still "can't read".)
+
+The test scripts and results are kept in
+`Documents/form-check-feasibility/` (outside the repository).
+
+## Round 9A — what was built, and how it scored
+
+Built on 6 December 2026. The portal does not call the checker yet; that is
+Round 9B.
+
+- `recruitment/form_check.py` — the checker. `check_form(document, files)` gives
+  one of the answers above for the PDS or the WES, and nothing for any other
+  document.
+- `python manage.py form_check` — tells whether the text reader is installed
+  and working. With `--form pds` or `--form wes` and one or more files, it
+  prints the answer for those files. Useful on a new server and for IT.
+- Setting `FORM_CHECK_TESSERACT_CMD` (in `.env`) — where the Tesseract program
+  is; `off` switches picture reading off.
+- A sixth answer, **Not checked**: the file is a picture and no text reader is
+  installed. Typed PDFs are still checked. Round 9B decides what the applicant
+  sees; the plan is to treat it like "Can't read".
+- 54 automated tests. Most stand in for the reader, so they run anywhere; eight
+  use the real reader and are skipped where it is not installed.
+
+Three things were added while building, each because a test picture needed it:
+
+- **Finding the tilt from the print only.** The first method looked at the
+  whole picture, and a shadow or the table under the sheet hid an 8-degree tilt
+  on most of the tilted test photos. The checker now looks only at the marks
+  (what is darker than its own surroundings).
+- **Cutting away the table around the sheet.** The form's words are looked for
+  at the top and the bottom of the *page*, so the page has to be found in the
+  photo first.
+- **A long wrong file stays "Not the form".** When the reading time (25
+  seconds) runs out, the answer comes from the pages already read.
+
+The same 129 test pictures, read by the finished checker (55 sets of pages,
+each tried in both slots):
+
+| Test file | Sets | In the PDS slot | In the WES slot |
+|---|---|---|---|
+| Wrong document (guide, manual) | 22 | **0 accepted**: 18 not the form, 4 can't read | **0 accepted**: 18 not the form, 4 can't read |
+| Current PDS | 11 | 8 recognised (2026); 3 can't read | **0 accepted**: 10 not the form ("this looks like the PDS"), 1 can't read |
+| PDS with the year 2017 | 11 | **0 accepted as current**: 7 old form; 1 "form seen, year not confirmed"; 3 can't read | **0 accepted** |
+| Work Experience Sheet | 11 | **0 accepted**: 10 not the form ("this looks like the WES"), 1 can't read | 10 recognised; 1 can't read |
+
+- The three unreadable PDS sets are the two deliberately bad pictures and the
+  out-of-focus one. In two of them the big title was read and the small print
+  was not; in the worst one nothing was read. The applicant would be asked for
+  a clearer picture.
+- The tilted photos, which the first trial could not confirm, are now read on
+  all four pages.
+- The one 2017 set that got through as "year not confirmed" is the low-quality
+  scan (100 dots per inch): the year was read on one page only. It would be
+  accepted with the note "Version not confirmed" for the reviewer. This is the
+  price of never calling a form old on a single reading.
+- A readable four-page PDS took 5 to 8 seconds. The slowest set took 14
+  seconds: the four out-of-focus pages, where the checker looks a second time
+  for the small print.
+
+These are still computer-made pictures. The real pictures from the team
+(below) decide the final tuning in Round 9D.
+
+## What is needed from the team before the last round
+
+About 20 real pictures, with **no personal data** (print the blank forms):
+
+- the blank PDS and WES printed, then photographed with two or three different
+  phones, in good light and in poor light, straight and at an angle;
+- the same pages scanned on an office scanner or with a phone scanner app;
+- a real 2017 PDS (blank), scanned and photographed;
+- three or four other documents (any sample certificate or letter with made-up
+  data).
+
+## Build rounds
+
+Each round is one commit, with quick tests and a browser check, as before.
+No round is started until the team says go.
+
+| Round | What is built |
+|---|---|
+| **9A — The checker** (built 6 December 2026) | A service that takes a file and returns one of the answers above. Typed PDFs first, then pictures through Tesseract (straighten, read the top and bottom strips, vote on the year). A setting for the Tesseract command; when the program is missing, typed PDFs are still checked and pictures get the answer "not checked". Tests run without Tesseract by standing in for the reader; a few real-reader tests run only where it is installed. `AGENTS.md` and README: Tesseract added to the stack. |
+| **9B — The applicant side** | The answer on each slot at upload, the refusal messages in English and Filipino, the gate at Submit, the four-page check, the same check on resubmission and on reused documents. The old-form warning becomes the "Old form" refusal. |
+| **9C — The office side** | The Office Policy choice, the note on the document at screening, the audit entries for refused uploads and for policy changes, the admin view. |
+| **9D — Proving and tuning** | Run the real pictures from the team, tune the reader, record the final numbers here. Demo-server set-up script installs Tesseract. Guides: applicant steps, screening, installation (the extra program), operations. |
+
+## Limits to tell IT plainly
+
+- Only the PDS and the WES are checked.
+- The check confirms the form, not its contents, signature or photo.
+- A clear picture is needed. With the policy on "Refuse", an applicant whose
+  camera cannot produce a readable picture must use a typed PDF, a scanner, or
+  ask the HR office for help. With "Accept and mark", they are let through and
+  the reviewer decides.
+- A reader can be fooled on purpose (for example, a page that only carries the
+  form's heading). The check stops honest mistakes and lazy uploads; screening
+  remains the real review.
+- Uploads to these two slots take a few seconds longer.
+
+## Questions for IT
+
+1. Is it right that only the PDS and the WES are checked?
+2. May Tesseract OCR be installed on the office's server?
+3. When a picture cannot be read, should the portal refuse it (the starting
+   value) or accept it and mark it for the reviewer?
+4. Should a PDS with fewer than four pages be refused at Submit?

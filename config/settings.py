@@ -205,6 +205,11 @@ PLANTILLA_PUBLICATION_PERIOD_DAYS = env_int("PLANTILLA_PUBLICATION_PERIOD_DAYS",
 # clean-up (manage.py erase_expired_applicant_data, recruitment/services/retention.py) erases
 # the personal details and files once it has passed.
 RECORD_RETENTION_YEARS = max(1, env_int("RECORD_RETENTION_YEARS", 3))
+# The form check (recruitment/form_check.py) reads scans and photos of the PDS and the Work
+# Experience Sheet with Tesseract OCR, a separate program on the server. This is its command
+# (a name on PATH or a full path). When it is not installed, typed PDFs are still checked and
+# pictures are not. "off" switches the reader off.
+FORM_CHECK_TESSERACT_CMD = os.getenv("FORM_CHECK_TESSERACT_CMD", "tesseract").strip() or "tesseract"
 APPLICATION_OTP_VALIDITY_MINUTES = env_int("APPLICATION_OTP_VALIDITY_MINUTES", 3)
 APPLICATION_OTP_RESEND_COOLDOWN_SECONDS = env_int("APPLICATION_OTP_RESEND_COOLDOWN_SECONDS", 60)
 # REV-I: how long one successful Track-Application OTP verification unlocks the

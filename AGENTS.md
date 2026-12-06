@@ -41,6 +41,9 @@ RecruitGuard-CHD is a secure-by-design web-based recruitment management system f
 - Python cryptography for AES-256-GCM
 - ReportLab
 - Python zipfile
+- Tesseract OCR (a program on the server, not a Python package; reads scans and photos for the
+  PDS / Work Experience Sheet form check; added December 2026 at the client IT department's
+  request, approved by the team)
 
 ## Core Modules
 1. Identity and Access Control
