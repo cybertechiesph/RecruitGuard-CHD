@@ -51,6 +51,8 @@ The automated test suite currently includes 202 Django tests covering identity, 
 
 ## First-time setup
 
+Needs Python 3.11 or newer (Pillow 13 requires it; tested on 3.12).
+
 ### Windows PowerShell
 
 ```powershell
