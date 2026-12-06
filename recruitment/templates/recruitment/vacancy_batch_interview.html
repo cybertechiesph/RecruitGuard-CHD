@@ -145,6 +145,15 @@
                                             <input type="text" class="form-control form-control-sm"
                                                    id="absence-notes-{{ candidate.case_id }}" name="notes"
                                                    placeholder="Optional absence notes">
+                                            {% if candidate.rating_count %}
+                                                <div class="form-check text-start" style="font-size:0.8rem;">
+                                                    <input type="checkbox" class="form-check-input"
+                                                           id="absence-remove-{{ candidate.case_id }}" name="remove_ratings" value="on">
+                                                    <label class="form-check-label" for="absence-remove-{{ candidate.case_id }}">
+                                                        Remove the saved ratings ({{ candidate.rating_count }})
+                                                    </label>
+                                                </div>
+                                            {% endif %}
                                             <button type="submit" class="btn btn-outline-danger btn-sm">Mark absent</button>
                                         </form>
                                     {% endif %}
@@ -162,11 +171,11 @@
         <div class="row g-3" style="max-width:680px;">
             <div class="col-md-6">
                 <label class="form-label" for="first-deliberation-date">First deliberation held on <span class="rg-int-optional">Optional</span></label>
-                <input type="date" id="first-deliberation-date" name="first_deliberation_date" class="form-control">
+                <input type="date" id="first-deliberation-date" name="first_deliberation_date" class="form-control" max="{% now 'Y-m-d' %}">
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="first-deliberation-members">Members present <span class="rg-int-optional">Optional</span></label>
-                <input type="number" id="first-deliberation-members" name="first_deliberation_members" class="form-control" min="1" max="20" step="1">
+                <input type="number" id="first-deliberation-members" name="first_deliberation_members" class="form-control" min="3" max="5" step="1">
             </div>
         </div>
         <div class="form-text mb-2">If the board's first (pre-CAR) deliberation has been held, note it here — recorded in the application history when the batch is finalized.</div>

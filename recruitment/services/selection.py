@@ -999,6 +999,9 @@ def record_final_selection(application, actor, cleaned_data):
         raise ValueError(
             "Selecting outside the top five requires deep selection documentation."
         )
+    if cleaned_data.get("is_deep_selection") and car.car_item_is_within_top_five(selected_item):
+        # Otherwise the record calls an ordinary appointment a deep selection.
+        raise ValueError("Deep selection is only for a candidate ranked outside the top five. Untick it for this candidate.")
     if cleaned_data.get("is_deep_selection") and not (
         cleaned_data.get("deep_selection_justification") or ""
     ).strip():

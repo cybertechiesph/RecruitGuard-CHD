@@ -37,7 +37,7 @@ from ..notification_services import (
     queue_selected_applicant_notification,
     queue_selection_under_review_notification,
 )
-from . import audit, common, workflow_map
+from . import audit, clock, common, workflow_map
 
 
 FINAL_RESULT_STATUSES = (
@@ -204,6 +204,13 @@ def send_vacancy_results(entry, actor, *, memo_posted_on, memo_reference=""):
     held = held_results_for_entry(entry)
     if not held:
         raise ValueError("There are no results waiting to be sent for this vacancy.")
+    # The memo announces these results, so it cannot be older than the last of them.
+    decided_on = max(clock.local_day(application.result_held_at) for application in held)
+    if memo_posted_on < decided_on:
+        raise ValueError(
+            "The memo can't be dated before the decision it announces "
+            f"({clock.plain_day(decided_on)}). Check the date the memo was posted."
+        )
 
     now = timezone.now()
     selected = [

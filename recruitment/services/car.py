@@ -10,6 +10,7 @@ from django.utils import timezone
 from .. import action_permissions, blinding
 from ..models import (
     ApplicationETERating,
+    AttendanceException,
     AuditLog,
     ComparativeAssessmentReport,
     ComparativeAssessmentReportItem,
@@ -485,7 +486,74 @@ def _active_plantilla_cases_for_entry(recruitment_entry, review_stage):
     )
 
 
+# The steps an application passes before the HRMPSB step, where the CAR is prepared.
+_STEPS_BEFORE_THE_CAR = (
+    RecruitmentCase.Stage.SECRETARIAT_REVIEW,
+    RecruitmentCase.Stage.HRM_CHIEF_REVIEW,
+)
+
+
+def candidates_not_yet_at_the_car(recruitment_entry):
+    """The vacancy's applicants who are still in the running but have not reached the CAR step:
+    someone waiting to take the exam again after an absence, or still at screening.
+
+    A Plantilla vacancy has one CAR, and it compares every candidate. Preparing it while one
+    of them is still on the way left that candidate with nowhere to go: the exam could still
+    be taken, but a second CAR is refused. Returns [(application, why)]."""
+    if recruitment_entry.branch != PositionPosting.Branch.PLANTILLA:
+        return []
+    cases = (
+        RecruitmentCase.objects.select_related("application")
+        .filter(
+            application__position=recruitment_entry,
+            application__submitted_at__isnull=False,
+            current_stage__in=_STEPS_BEFORE_THE_CAR,
+            case_status__in=(
+                RecruitmentCase.CaseStatus.ACTIVE,
+                RecruitmentCase.CaseStatus.AWAITING_RESUBMISSION,
+            ),
+        )
+        .order_by("application__reference_number", "id")
+    )
+    waiting = []
+    for case in cases:
+        exam_absence = (
+            case.application.attendance_exceptions.filter(
+                assessment_stage=AttendanceException.Stage.EXAMINATION
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        if exam_absence and exam_absence.outcome == AttendanceException.Outcome.RESCHEDULED:
+            why = "waiting to take the exam again"
+        elif exam_absence and exam_absence.is_pending:
+            why = "absent from the exam, and the office has not decided yet"
+        elif case.case_status == RecruitmentCase.CaseStatus.AWAITING_RESUBMISSION:
+            why = "waiting for corrected documents"
+        else:
+            why = "still at screening or the exam"
+        waiting.append((case.application, why))
+    return waiting
+
+
+def candidates_not_yet_at_the_car_message(recruitment_entry):
+    """Why the CAR has to wait, naming each applicant; "" when nobody is on the way."""
+    waiting = candidates_not_yet_at_the_car(recruitment_entry)
+    if not waiting:
+        return ""
+    names = "; ".join(f"{application.reference_label} ({why})" for application, why in waiting)
+    return (
+        "The CAR compares every candidate of the vacancy, and "
+        f"{'this applicant has' if len(waiting) == 1 else 'these applicants have'} not reached "
+        f"this step yet: {names}. Finish their exam and interview, or record that they do not "
+        "proceed, then prepare the CAR."
+    )
+
+
 def _car_draft_candidate_rows(recruitment_entry, review_stage, assessment_weights=None):
+    on_the_way = candidates_not_yet_at_the_car_message(recruitment_entry)
+    if on_the_way:
+        raise ValueError(on_the_way)
     cases = _active_plantilla_cases_for_entry(recruitment_entry, review_stage)
     if not cases:
         raise ValueError("No active Plantilla candidates are available for CAR draft preparation.")

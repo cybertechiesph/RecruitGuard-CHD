@@ -64,6 +64,8 @@ from ..services import (
     save_vacancy_exam_schedule,
     save_vacancy_exam_scores,
     vacancy_interview_pool,
+    candidates_not_yet_at_the_car,
+    build_first_deliberation_note,
     save_vacancy_interview_schedule,
     save_vacancy_cos_interview_ratings,
     finalize_vacancy_interview_batch,
@@ -626,7 +628,6 @@ class VacancyBatchInterviewView(LoginRequiredMixin, WorkflowProcessorRequiredMix
                         and session
                         and session.scheduled_for
                         and not session.is_finalized
-                        and rating_count == 0
                         and user_can_manage_interview_session(request.user, application)
                     ),
                 }
@@ -746,18 +747,27 @@ class VacancyBatchInterviewView(LoginRequiredMixin, WorkflowProcessorRequiredMix
             if target is None:
                 messages.error(request, "This candidate is not in the current interview batch.")
                 return redirect("vacancy-batch-interview", pk=entry.pk)
+            # Ratings saved by mistake for a candidate who did not come are removed only on
+            # the tick; without it the absence is refused and the ratings stay.
+            remove_ratings = bool(request.POST.get("remove_ratings"))
             try:
                 mark_interview_absent(
                     target,
                     request.user,
                     notes=(request.POST.get("notes", "") or "").strip(),
+                    remove_ratings=remove_ratings,
                 )
             except (ValueError, ValidationError) as exc:
                 messages.error(request, str(exc))
             else:
                 messages.success(
                     request,
-                    "Interview absence recorded. The candidate is waiting for the letter-of-intent decision.",
+                    "Interview absence recorded. The candidate is waiting for the letter-of-intent decision."
+                    + (
+                        " The ratings saved earlier were removed; the audit log lists them."
+                        if remove_ratings
+                        else ""
+                    ),
                 )
             return redirect("vacancy-batch-interview", pk=entry.pk)
 
@@ -823,17 +833,13 @@ class VacancyBatchInterviewView(LoginRequiredMixin, WorkflowProcessorRequiredMix
 
         if operation == "finalize" and entry.branch == PositionPosting.Branch.PLANTILLA:
             # WF-16(c): optional light record of the board's first (pre-CAR) deliberation.
-            note = ""
-            delib_date = (request.POST.get("first_deliberation_date", "") or "").strip()
-            delib_members = (request.POST.get("first_deliberation_members", "") or "").strip()
-            if delib_date or delib_members:
-                note = (
-                    f"First deliberation held on {delib_date}" if delib_date else "First deliberation held"
-                )
-                if delib_members:
-                    note += f", members present {delib_members}"
-                note += "."
             try:
+                # Checked on the server: what is typed here goes into every application's history.
+                note = build_first_deliberation_note(
+                    entry,
+                    request.POST.get("first_deliberation_date", ""),
+                    request.POST.get("first_deliberation_members", ""),
+                )
                 finalize_vacancy_interview_batch(
                     entry, request.user, first_deliberation_note=note
                 )
@@ -842,10 +848,19 @@ class VacancyBatchInterviewView(LoginRequiredMixin, WorkflowProcessorRequiredMix
                 return redirect("vacancy-batch-interview", pk=entry.pk)
             # Land on this vacancy's batch page, which lists what comes next, while this user
             # still has cases there; otherwise the batches list.
-            messages.success(
-                request,
-                f"Interview batch finalized for every candidate. {_interview_finalize_next_step(entry, request.user)}",
-            )
+            wait_note = _car_has_to_wait_note(entry)
+            if wait_note:
+                # Someone of this vacancy is still on the way (an exam to take again, say):
+                # the next step is not the CAR yet, so say who it waits for instead.
+                messages.success(
+                    request, "Interview batch finalized for the candidates interviewed so far."
+                )
+                messages.warning(request, wait_note)
+            else:
+                messages.success(
+                    request,
+                    f"Interview batch finalized for every candidate. {_interview_finalize_next_step(entry, request.user)}",
+                )
             if (
                 get_queue_for_user(request.user).filter(position_id=entry.pk).exists()
                 or get_followed_applications(request.user).filter(position_id=entry.pk).exists()
@@ -867,6 +882,18 @@ def _interview_finalize_next_step(entry, user):
             "it from this vacancy's page."
         )
     return "Next: prepare the Comparative Assessment Report from any candidate's application."
+
+
+def _car_has_to_wait_note(entry):
+    """Said right after the interview batch is finalized: who the CAR still waits for."""
+    waiting = candidates_not_yet_at_the_car(entry)
+    if not waiting:
+        return ""
+    names = "; ".join(f"{application.reference_label} ({why})" for application, why in waiting)
+    return (
+        f"The CAR can't be prepared yet: {names}. Finish their exam and interview, or record "
+        "that they do not proceed."
+    )
 
 
 class VacancyBatchCosDeliberationView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View):

@@ -3417,7 +3417,7 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Return CAR for correction (ETE / recommendation)")
-        self.assertContains(response, "This field is required.")
+        self.assertContains(response, "Add a short reason before you continue.")
         self.assertFalse(FinalSelection.objects.filter(recruitment_entry=self.level1_position).exists())
         report.refresh_from_db()
         self.assertFalse(report.is_returned)

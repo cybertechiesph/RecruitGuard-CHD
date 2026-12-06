@@ -288,7 +288,12 @@ def update_applicant_contact(
 
     old_email = normalize_applicant_email(application.applicant_email)
     old_phone = (application.applicant_phone or "").strip()
-    if normalized_email == old_email and normalized_phone == old_phone:
+    try:
+        # The number on file may be written another way (0917… against +63917…).
+        old_phone_as_typed_now = normalize_philippine_mobile_number(old_phone) if old_phone else ""
+    except ValueError:
+        old_phone_as_typed_now = old_phone
+    if normalized_email == old_email and normalized_phone in {old_phone, old_phone_as_typed_now}:
         raise ValueError("The applicant contact details are unchanged.")
 
     duplicate_exists = (

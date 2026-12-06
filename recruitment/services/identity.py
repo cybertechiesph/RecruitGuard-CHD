@@ -23,12 +23,80 @@ from ..models import (
     InternalLoginAttempt,
     InternalMFAChallenge,
     InternalPasswordHistory,
+    InterviewFallbackRating,
+    InterviewRating,
     RecruitmentUser,
 )
-from . import audit
+from . import audit, entries
 
 
 logger = logging.getLogger("recruitment.services")
+
+
+# An interview needs ratings from at least this many HRMPSB members.
+PANEL_QUORUM = 3
+# One account in each of these roles keeps the office's work moving.
+_ROLES_THE_WORK_WAITS_FOR = (
+    RecruitmentUser.Role.SECRETARIAT,
+    RecruitmentUser.Role.HRM_CHIEF,
+    RecruitmentUser.Role.APPOINTING_AUTHORITY,
+)
+
+
+def interviews_with_unfinished_ratings(user):
+    """How many interviews not finalized yet carry a rating this member gave."""
+    sessions = set(
+        InterviewRating.objects.filter(
+            rated_by=user, interview_session__is_finalized=False
+        ).values_list("interview_session_id", flat=True)
+    ) | set(
+        InterviewFallbackRating.objects.filter(
+            rated_by=user, interview_session__is_finalized=False
+        ).values_list("interview_session_id", flat=True)
+    )
+    return len(sessions)
+
+
+def account_leaving_notes(user):
+    """What stops, or runs short, once this account can no longer act in its present role:
+    said before an account is deactivated and after it is deactivated or given another
+    role. Deactivating is never refused (it may be a security step), so the administrator
+    is told instead. Call it while the account is still active in the role."""
+    if not user.is_active:
+        return []
+    name = user.get_full_name() or user.username
+    notes = []
+    others = RecruitmentUser.objects.filter(role=user.role, is_active=True).exclude(pk=user.pk)
+    if user.role in _ROLES_THE_WORK_WAITS_FOR and not others.exists():
+        notes.append(
+            f"{name} is the only active {user.get_role_display()}. That role's work waits "
+            "until another account has it."
+        )
+    if user.role == RecruitmentUser.Role.HRMPSB_MEMBER:
+        standing = entries.get_office_policy().core_panel_members.filter(
+            is_active=True, role=RecruitmentUser.Role.HRMPSB_MEMBER
+        )
+        if standing.filter(pk=user.pk).exists():
+            left = standing.exclude(pk=user.pk).count()
+            if left < PANEL_QUORUM:
+                notes.append(
+                    f"{name} is on the standing HRMPSB panel. Without them it has {left} "
+                    f"member{'' if left == 1 else 's'}, and an interview needs ratings from at "
+                    f"least {PANEL_QUORUM}. The HRM Chief chooses a replacement in Office Policy."
+                )
+        elif others.count() < PANEL_QUORUM:
+            notes.append(
+                f"Without {name} there {'is' if others.count() == 1 else 'are'} "
+                f"{others.count()} active HRMPSB member{'' if others.count() == 1 else 's'}, and "
+                f"an interview needs ratings from at least {PANEL_QUORUM}."
+            )
+        unfinished = interviews_with_unfinished_ratings(user)
+        if unfinished:
+            notes.append(
+                f"{name} has saved ratings for {unfinished} interview"
+                f"{'' if unfinished == 1 else 's'} not finalized yet. Those ratings stay."
+            )
+    return notes
 
 
 def normalize_internal_login_username(username):

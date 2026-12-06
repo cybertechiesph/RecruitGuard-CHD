@@ -72,6 +72,14 @@ from .services import (
     get_current_applicant_document_map,
     final_selection_recommended_case_ids,
     get_office_policy,
+    PANEL_QUORUM,
+    check_exam_validity_window,
+    far_ahead,
+    far_ahead_message,
+    long_ago,
+    long_ago_message,
+    local_day,
+    plain_day,
 )
 from .upload_validation import validate_applicant_document_upload
 from .applicant_contact import (
@@ -1296,7 +1304,11 @@ class EvidenceArchiveForm(BootstrapFormMixin, forms.Form):
 
 class WorkflowActionForm(BootstrapFormMixin, forms.Form):
     action = forms.ChoiceField()
-    remarks = forms.CharField(widget=forms.Textarea(attrs={"rows": 4}))
+    remarks = forms.CharField(
+        label="Reason",
+        widget=forms.Textarea(attrs={"rows": 4}),
+        error_messages={"required": "Add a short reason before you continue."},
+    )
 
     def __init__(self, *args, application, user, **kwargs):
         super().__init__(*args, **kwargs)
@@ -1408,6 +1420,8 @@ class ReminderNotificationForm(BootstrapFormMixin, forms.Form):
         deadline = self.cleaned_data["deadline"]
         if deadline and deadline < timezone.localdate():
             raise forms.ValidationError("Deadline cannot be earlier than today.")
+        if deadline and far_ahead(deadline):
+            raise forms.ValidationError(far_ahead_message(deadline))
         return deadline
 
 
@@ -1564,7 +1578,36 @@ class CompletionTrackingForm(BootstrapFormMixin, forms.ModelForm):
                 "A new completion deadline cannot be earlier than today. An existing "
                 "deadline that has already passed can be left as it is."
             )
+        if deadline and deadline != self.stored_deadline and far_ahead(deadline):
+            raise forms.ValidationError(far_ahead_message(deadline))
         return deadline
+
+    def _check_new_date(self, field_name):
+        """A date typed or changed on this page cannot be before the application was sent in,
+        nor more than a year from now: both are mistyped years. A date already on record is
+        left alone, like a deadline that has passed."""
+        value = self.cleaned_data.get(field_name)
+        if not value or field_name not in self.changed_data:
+            return value
+        applied_on = (
+            local_day(self.application.submitted_at)
+            if self.application is not None and self.application.submitted_at
+            else None
+        )
+        if applied_on and value < applied_on:
+            raise forms.ValidationError(
+                f"This date can't be before the application was submitted ({plain_day(applied_on)}). "
+                "Check the year."
+            )
+        if far_ahead(value):
+            raise forms.ValidationError(far_ahead_message(value))
+        return value
+
+    def clean_completion_date(self):
+        return self._check_new_date("completion_date")
+
+    def clean_announcement_date(self):
+        return self._check_new_date("announcement_date")
 
     def clean(self):
         cleaned = super().clean()
@@ -1624,6 +1667,21 @@ class BaseCompletionRequirementFormSet(BaseInlineFormSet):
                 continue
             if (form.cleaned_data.get("item_label") or "").strip():
                 active_forms += 1
+            # A hard copy cannot have been received before the application existed.
+            received_on = form.cleaned_data.get("completed_on")
+            application = getattr(self.instance, "application", None)
+            applied_at = getattr(application, "submitted_at", None)
+            if (
+                received_on
+                and applied_at
+                and "completed_on" in form.changed_data
+                and received_on < local_day(applied_at)
+            ):
+                form.add_error(
+                    "completed_on",
+                    "The received date can't be before the application was submitted "
+                    f"({plain_day(applied_at)}). Check the year.",
+                )
         if active_forms == 0:
             raise forms.ValidationError("Add at least one completion requirement item.")
 
@@ -1694,6 +1752,7 @@ class BaseCompetencyDefinitionFormSet(BaseInlineFormSet):
     def clean(self):
         super().clean()
         active = 0
+        seen = set()
         for form in self.forms:
             if not hasattr(form, "cleaned_data") or not form.cleaned_data:
                 continue
@@ -1703,6 +1762,11 @@ class BaseCompetencyDefinitionFormSet(BaseInlineFormSet):
             if not name:
                 continue
             active += 1
+            key = " ".join(name.lower().split())
+            if key in seen:
+                # Rated twice, one competency would count double in the member's score.
+                form.add_error("name", f"\"{name}\" is already on the rating sheet.")
+            seen.add(key)
             if not form.cleaned_data.get("group"):
                 form.add_error("group", "Pick a group for this competency.")
             weight = form.cleaned_data.get("weight")
@@ -1869,6 +1933,18 @@ class OfficePolicyForm(BootstrapFormMixin, forms.ModelForm):
             self.fields[field_name].label = label
         self._apply_bootstrap()
 
+    def clean_core_panel_members(self):
+        members = self.cleaned_data.get("core_panel_members")
+        chosen = len(members) if members is not None else 0
+        if "core_panel_members" in self.changed_data and 0 < chosen < PANEL_QUORUM:
+            raise forms.ValidationError(
+                f"Choose at least {PANEL_QUORUM} members, or none. An interview needs ratings "
+                f"from at least {PANEL_QUORUM} panel members, and the standing panel sits on "
+                "every vacancy."
+            )
+        return members
+
+
 class ResubmissionDeadlineExtensionForm(BootstrapFormMixin, forms.Form):
     new_deadline = forms.DateField(
         label="New resubmission deadline",
@@ -1892,6 +1968,8 @@ class ResubmissionDeadlineExtensionForm(BootstrapFormMixin, forms.Form):
             raise forms.ValidationError("The new resubmission deadline cannot be in the past.")
         if self.current_deadline and new_deadline <= self.current_deadline:
             raise forms.ValidationError("The new deadline must be later than the current deadline.")
+        if far_ahead(new_deadline):
+            raise forms.ValidationError(far_ahead_message(new_deadline))
         return new_deadline
 
 
@@ -2410,6 +2488,11 @@ class ExamRecordForm(DeferredModelValidationMixin, BootstrapFormMixin, forms.Mod
         valid_until = cleaned_data.get("valid_until")
         if valid_from and valid_until and valid_until < valid_from:
             self.add_error("valid_until", "The \"valid until\" date cannot be earlier than the \"valid from\" date.")
+        else:
+            try:
+                check_exam_validity_window(valid_from, valid_until, cleaned_data.get("exam_date"))
+            except ValueError as exc:
+                self.add_error("valid_until", str(exc))
 
         exam_status = cleaned_data.get("exam_status")
         score_values = {
@@ -2491,6 +2574,9 @@ class ExamScheduleForm(DeferredModelValidationMixin, BootstrapFormMixin, forms.M
             return scheduled_for
         cutoff = timezone.now() - timedelta(minutes=5)
         if scheduled_for >= cutoff:
+            if far_ahead(scheduled_for):
+                # A mistyped year would send every candidate a notice for the wrong date.
+                raise forms.ValidationError(far_ahead_message(scheduled_for))
             return scheduled_for
         if (
             self.instance
@@ -2538,6 +2624,9 @@ class InterviewSessionForm(DeferredModelValidationMixin, BootstrapFormMixin, for
             return scheduled_for
         cutoff = timezone.now() - timedelta(minutes=5)
         if scheduled_for >= cutoff:
+            if far_ahead(scheduled_for):
+                # A mistyped year would send every candidate a notice for the wrong date.
+                raise forms.ValidationError(far_ahead_message(scheduled_for))
             return scheduled_for
         if (
             self.instance
@@ -2755,9 +2844,20 @@ class InterviewAbsenceForm(BootstrapFormMixin, forms.Form):
         widget=forms.Textarea(attrs={"rows": 3}),
         help_text="Recorded with the absence — no score is written for a no-show.",
     )
+    remove_ratings = forms.BooleanField(
+        required=False,
+        label="Remove the saved ratings",
+        help_text=(
+            "Ratings were already saved for this candidate. Tick this if they were saved by "
+            "mistake: the absence is recorded, the ratings are removed, and the audit log "
+            "keeps who rated and what they gave."
+        ),
+    )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, saved_ratings=0, **kwargs):
         super().__init__(*args, **kwargs)
+        # How many ratings this interview already carries; the tick box shows only then.
+        self.saved_ratings = saved_ratings
         self._apply_bootstrap()
 
     def clean_notes(self):
@@ -3211,6 +3311,14 @@ class FinalSelectionForm(BootstrapFormMixin, forms.Form):
                 "is_deep_selection",
                 "Selecting outside the top five requires deep selection documentation.",
             )
+        if (
+            selected_item
+            and is_deep_selection
+            and selected_rank is not None
+            and selected_rank <= TOP_FIVE_SELECTION_LIMIT
+        ):
+            # Otherwise the record calls an ordinary appointment a deep selection.
+            self.add_error("is_deep_selection", "Deep selection is only for a candidate ranked outside the top five. Untick it for this candidate.")
         if is_deep_selection and not justification:
             self.add_error(
                 "deep_selection_justification",
@@ -3508,6 +3616,22 @@ class RecruitmentEntryForm(BootstrapFormMixin, forms.ModelForm):
                 "The vacancy code is generated automatically and cannot be edited.",
             )
 
+        # Error-proofing (December 2026): a mistyped year on a new or changed date. A vacancy
+        # dated 1990 or 2099 was accepted, published, and its code took that year.
+        for field_name in ("publication_date", "opening_date", "closing_date"):
+            value = cleaned_data.get(field_name)
+            if not value or value == self.instance._stored(field_name):
+                continue
+            if far_ahead(value):
+                self.add_error(field_name, far_ahead_message(value))
+            elif field_name != "closing_date" and long_ago(value):
+                # (A closing date in the past has its own message further down.)
+                self.add_error(field_name, long_ago_message(value))
+        if publication_date and closing_date and publication_date > closing_date:
+            self.add_error(
+                "publication_date", "The publication date can't be after the closing date."
+            )
+
         item_number = (cleaned_data.get("item_number") or "").strip()
         if branch == PositionPosting.Branch.PLANTILLA and not item_number:
             self.add_error("item_number", "Enter the plantilla item number for this vacancy.")
@@ -3539,7 +3663,11 @@ class RecruitmentEntryForm(BootstrapFormMixin, forms.ModelForm):
         if position_reference is None:
             self.add_error("position_reference", "Select a position reference before creating the vacancy.")
         else:
-            if not position_reference.is_active:
+            if (
+                not position_reference.is_active
+                and position_reference.pk != self.instance._stored("position_reference_id")
+            ):
+                # A vacancy keeps the reference it was created with after it is retired.
                 self.add_error(
                     "position_reference",
                     "Inactive position references cannot be used for vacancies.",
@@ -3549,7 +3677,8 @@ class RecruitmentEntryForm(BootstrapFormMixin, forms.ModelForm):
                     "position_reference",
                     "This position reference is missing the level classification needed for assignment.",
                 )
-            else:
+            elif not self.instance.is_live_for_metadata_lock:
+                # A vacancy with applications keeps the title and level it was published with.
                 self.instance.level = position_reference.routing_level
                 self.instance.title = position_reference.position_title
 

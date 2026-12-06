@@ -154,6 +154,11 @@ HRM Chief on COS). Two states:
             Enter each candidate's ETE scores below, then click <strong>Prepare draft CAR</strong>.
             It saves the scores and ranks the candidates using their exam and interview results.
         </p>
+    {% elif car_prepare_block_message %}
+        {# Error-proofing F10: say why the CAR can't be prepared yet instead of inviting a click that fails. #}
+        <div class="alert alert-warning" role="alert" style="font-size:0.8125rem;">
+            {{ car_prepare_block_message }}
+        </div>
     {% else %}
         <p class="rg-del-car__empty">
             Click <strong>Prepare draft CAR</strong> below to compile the finalized screening, exam, and interview outputs for this position.

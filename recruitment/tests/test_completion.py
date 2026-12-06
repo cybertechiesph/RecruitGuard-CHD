@@ -11,6 +11,7 @@ from ..models import (
     CompletionRecord,
     CompletionRequirement,
     PositionPosting,
+    RecruitmentApplication,
     RecruitmentCase,
     RoutingHistory,
 )
@@ -178,6 +179,10 @@ class CompletionTrackingTests(BaseRecruitmentTestCase):
 
     def test_completion_requirement_honors_received_date_and_rejects_future_date(self):
         application = self.make_selected_application(self.cos_position)
+        # Error-proofing F15: a requirement can't be received before the application existed.
+        RecruitmentApplication.objects.filter(pk=application.pk).update(
+            submitted_at=timezone.now() - timedelta(days=30)
+        )
         client = Client()
         self.force_login_with_mfa(client, self.secretariat)
         received_on = timezone.localdate() - timedelta(days=2)

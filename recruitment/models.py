@@ -605,7 +605,10 @@ class PositionPosting(TimestampedModel):
         return self.calculate_plantilla_closing_date(self.plantilla_publication_start_date)
 
     def apply_position_reference_metadata(self):
-        if not self.position_reference_id:
+        """Copy the title, level and unit from the position reference. A vacancy that already
+        has applications keeps what it was published with: its applications were routed by
+        that level, so a later edit to the reference must not move the vacancy under them."""
+        if not self.position_reference_id or self.is_live_for_metadata_lock:
             return
         self.title = self.position_reference.position_title
         if self.position_reference.routing_level is not None:
@@ -620,6 +623,12 @@ class PositionPosting(TimestampedModel):
         return self.applications.filter(
             models.Q(submitted_at__isnull=False) | models.Q(case__isnull=False)
         ).exists()
+
+    def _stored(self, field_name):
+        """The value this vacancy has in the database now; None before it is first saved."""
+        if not self.pk:
+            return None
+        return type(self).objects.filter(pk=self.pk).values_list(field_name, flat=True).first()
 
     def get_live_metadata_lock_errors(self, *, update_fields=None):
         if not self.pk or not self.is_live_for_metadata_lock:
@@ -698,14 +707,36 @@ class PositionPosting(TimestampedModel):
         if not self.position_reference_id:
             errors["position_reference"] = "Position reference is required."
         else:
-            if not self.position_reference.is_active:
+            retired = not self.position_reference.is_active
+            if retired and self.position_reference_id != self._stored("position_reference_id"):
+                # Only a newly chosen reference must be active: a vacancy keeps the reference
+                # it was created with after that reference is retired.
                 errors["position_reference"] = "Inactive position references cannot be used for vacancies."
+            elif (
+                retired
+                and self.status == self.EntryStatus.ACTIVE
+                and self._stored("status") == self.EntryStatus.DRAFT
+            ):
+                # A draft that was never published is still a new vacancy.
+                errors["position_reference"] = (
+                    "The position reference of this vacancy has been retired. Choose an active "
+                    "one before the vacancy goes Active."
+                )
             elif self.position_reference.routing_level is None:
                 errors["position_reference"] = (
                     "The selected position reference is missing the level classification needed for assignment."
                 )
         if self.closing_date and self.closing_date < self.opening_date:
             errors["closing_date"] = "Closing date cannot be earlier than opening date."
+        if (
+            self.status == self.EntryStatus.DRAFT
+            and self.is_live_for_metadata_lock
+            and self._stored("status") != self.EntryStatus.DRAFT
+        ):
+            errors["status"] = (
+                "This vacancy already has applications, so it can't go back to Draft. "
+                "Suspend or close it instead."
+            )
 
         self.item_number = (self.item_number or "").strip()
 
@@ -5460,6 +5491,8 @@ class AuditLog(TimestampedModel):
         INTERVIEW_FINALIZED = "interview_finalized", "Interview Finalized"
         INTERVIEW_RATING_RECORDED = "interview_rating_recorded", "Interview Rating Recorded"
         INTERVIEW_FALLBACK_UPLOADED = "interview_fallback_uploaded", "Paper Rating Sheet Added"
+        # Error-proofing (December 2026): ratings saved for a candidate who did not attend.
+        INTERVIEW_RATINGS_REMOVED = "interview_ratings_removed", "Interview Ratings Removed"
         DELIBERATION_RECORDED = "deliberation_recorded", "Deliberation Recorded"
         DELIBERATION_FINALIZED = "deliberation_finalized", "Deliberation Finalized"
         COS_SELECTION_ROUND_OPENED = "cos_selection_round_opened", "COS Selection Round Opened"
@@ -5672,6 +5705,7 @@ AUDIT_ACTION_DISPLAY_LABELS = {
     AuditLog.Action.INTERVIEW_FINALIZED: "Interview Finalized",
     AuditLog.Action.INTERVIEW_RATING_RECORDED: "Interview Rating Saved",
     AuditLog.Action.INTERVIEW_FALLBACK_UPLOADED: "Interview Rating File Uploaded",
+    AuditLog.Action.INTERVIEW_RATINGS_REMOVED: "Interview Ratings Removed",
     AuditLog.Action.DELIBERATION_RECORDED: "Deliberation Saved",
     AuditLog.Action.DELIBERATION_FINALIZED: "Deliberation Finalized",
     AuditLog.Action.COS_SELECTION_ROUND_OPENED: "COS Selection Round Opened",
@@ -5771,6 +5805,7 @@ AUDIT_ACTION_CATEGORIES = {
             AuditLog.Action.INTERVIEW_FINALIZED,
             AuditLog.Action.INTERVIEW_RATING_RECORDED,
             AuditLog.Action.INTERVIEW_FALLBACK_UPLOADED,
+            AuditLog.Action.INTERVIEW_RATINGS_REMOVED,
             AuditLog.Action.DELIBERATION_RECORDED,
             AuditLog.Action.DELIBERATION_FINALIZED,
             AuditLog.Action.COS_SELECTION_ROUND_OPENED,

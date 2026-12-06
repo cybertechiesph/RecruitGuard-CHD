@@ -5,12 +5,46 @@ between midnight and 8 a.m. (finding F3). A test fails on any `.date()` call out
 module. The suite-wide `event_not_held_yet` patch targets this module.
 """
 
+from datetime import datetime, timedelta
+
 from django.utils import timezone
+
+# A date this far from today is almost always a mistyped year (2099, 1990). The forms that
+# take a date check it with far_ahead / long_ago, so the typo is caught before notices go out.
+A_YEAR = timedelta(days=366)
 
 
 def local_day(when):
     """The Manila calendar date of an aware date-time."""
     return timezone.localtime(when).date()
+
+
+def _as_day(day):
+    return local_day(day) if isinstance(day, datetime) else day
+
+
+def far_ahead(day, within=A_YEAR):
+    """True for a date (or date-time) more than a year after today."""
+    return _as_day(day) > timezone.localdate() + within
+
+
+def long_ago(day, within=A_YEAR):
+    """True for a date (or date-time) more than a year before today."""
+    return _as_day(day) < timezone.localdate() - within
+
+
+def plain_day(day):
+    """A date as people write it: December 7, 2026."""
+    day = _as_day(day)
+    return f"{day:%B} {day.day}, {day.year}"
+
+
+def far_ahead_message(day):
+    return f"Check the year: {plain_day(day)} is more than a year from now."
+
+
+def long_ago_message(day):
+    return f"Check the year: {plain_day(day)} is more than a year ago."
 
 
 def event_not_held_yet(when):

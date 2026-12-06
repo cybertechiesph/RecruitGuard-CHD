@@ -2,7 +2,7 @@
 batch interview schedule.
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.db import transaction
@@ -493,12 +493,52 @@ def save_interview_session(
     return interview_session
 
 
+def _remove_ratings_of_a_no_show(session, application, actor):
+    """Take away the ratings saved for a candidate who did not attend, and write who had
+    rated and what they gave to the audit log, so nothing disappears without a trace. The
+    scan of a paper sheet stays in the application's files."""
+    removed = []
+    for rating in session.ratings.select_related("rated_by"):
+        removed.append(
+            {
+                "rated_by": rating.rated_by.get_full_name() or rating.rated_by.username,
+                "score": str(rating.rating_score) if rating.rating_score is not None else "",
+                "paper_sheet": False,
+            }
+        )
+    for rating in session.fallback_ratings.select_related("rated_by"):
+        removed.append(
+            {
+                "rated_by": rating.rated_by.get_full_name() or rating.rated_by.username,
+                "score": str(rating.rating_score),
+                "paper_sheet": True,
+            }
+        )
+    session.ratings.all().delete()
+    session.fallback_ratings.all().delete()
+    audit.record_audit_event(
+        application=application,
+        actor=actor,
+        action=AuditLog.Action.INTERVIEW_RATINGS_REMOVED,
+        description=(
+            f"Removed {len(removed)} saved interview rating{'' if len(removed) == 1 else 's'} "
+            "because the candidate did not attend."
+        ),
+        metadata={"interview_session_id": session.id, "removed_ratings": removed},
+    )
+    return removed
+
+
 @transaction.atomic
-def mark_interview_absent(application, actor, notes=""):
+def mark_interview_absent(application, actor, notes="", remove_ratings=False):
     """SL-06: record that the candidate did not attend their scheduled interview.
 
     The session finalizes on the absence itself — no rating, no fabricated fallback sheet —
-    and the case waits for the office's reschedule-or-terminal decision."""
+    and the case waits for the office's reschedule-or-terminal decision.
+
+    Ratings saved by mistake no longer block the absence for good: with `remove_ratings` they
+    are removed first (and listed in the audit log). Without it the absence is refused, so a
+    candidate who was really interviewed is not marked absent by a slip."""
     review_stage = routing.get_current_review_stage(application)
     session = get_interview_session(application, stage=review_stage)
     if session is None:
@@ -508,10 +548,15 @@ def mark_interview_absent(application, actor, notes=""):
     if not user_can_manage_interview_session(actor, application):
         action_permissions.refuse_if_taken_away(actor, "run_interviews")
         raise ValueError("This application is not currently assigned to you for the interview.")
-    if session.ratings.exists() or session.fallback_ratings.exists():
+    saved = session.ratings.count() + session.fallback_ratings.count()
+    if saved and not remove_ratings:
         raise ValueError(
-            "This interview already carries ratings — remove them before recording an absence."
+            f"This interview already has {saved} saved rating{'' if saved == 1 else 's'}. If the "
+            "candidate did not attend, tick \"Remove the saved ratings\" beside Mark absent and "
+            "record the absence again."
         )
+    if saved:
+        _remove_ratings_of_a_no_show(session, application, actor)
     session.attendance_outcome = AttendanceOutcome.ABSENT
     session.save(update_fields=["attendance_outcome", "updated_at"])
     return save_interview_session(
@@ -838,6 +883,43 @@ def save_vacancy_interview_schedule(posting, actor, cleaned_data):
     return pool
 
 
+def build_first_deliberation_note(posting, held_on="", members_present=""):
+    """The optional record of the board's first deliberation, as it goes into each
+    application's history: "First deliberation held on December 7, 2026, members present 4."
+    "" when neither box was filled. The date must be a real one, not in the future and not
+    before the last interview of the batch; the members present must be 3 to 5."""
+    held_on = (held_on or "").strip()
+    members_present = (members_present or "").strip()
+    if not held_on and not members_present:
+        return ""
+    day = None
+    if held_on:
+        try:
+            day = date.fromisoformat(held_on)
+        except ValueError:
+            raise ValueError("Enter the first deliberation date as a date, like 2026-12-07.")
+        if day > timezone.localdate():
+            raise ValueError("The first deliberation date can't be in the future.")
+        interviews = [
+            session.scheduled_for
+            for session in (
+                get_interview_session(application) for application in vacancy_interview_pool(posting)
+            )
+            if session is not None and session.scheduled_for
+        ]
+        if interviews and not clock.event_held_by(max(interviews), day):
+            raise ValueError(
+                "The first deliberation can't be dated before the last interview "
+                f"({clock.plain_day(max(interviews))})."
+            )
+    if members_present and not (members_present.isdigit() and 3 <= int(members_present) <= 5):
+        raise ValueError("Members present at the first deliberation must be a number from 3 to 5.")
+    note = f"First deliberation held on {clock.plain_day(day)}" if day else "First deliberation held"
+    if members_present:
+        note += f", members present {int(members_present)}"
+    return note + "."
+
+
 @transaction.atomic
 @common.locks_workflow_row("vacancy")
 def finalize_vacancy_interview_batch(posting, actor, first_deliberation_note=""):
@@ -915,6 +997,11 @@ def save_vacancy_cos_interview_ratings(posting, actor, ratings_by_case_id, *, fi
                 )
             session = get_interview_session(application)
             if session is not None and not session.is_finalized:
+                # Absent chosen and the score box emptied: a score saved earlier for this
+                # candidate was a mistake. It is removed (the audit log lists it); left in
+                # place it would stop the batch from ever being finalized.
+                if session.ratings.exists() or session.fallback_ratings.exists():
+                    _remove_ratings_of_a_no_show(session, application, actor)
                 session.attendance_outcome = AttendanceOutcome.ABSENT
                 session.save(update_fields=["attendance_outcome", "updated_at"])
             continue

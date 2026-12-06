@@ -1095,11 +1095,13 @@ class RoundBTests(BatchExamHelpers, BaseRecruitmentTestCase):
         self.assertIn("core_panel_members", form.fields)
         data = {name: form.initial.get(name) for name in form.fields if name != "core_panel_members"}
         data = {key: value for key, value in data.items() if value not in (None, False)}
-        data["core_panel_members"] = [self.hrmpsb.pk]
+        # Error-proofing F19: the standing panel is at least 3 members (or none).
+        members = [self.hrmpsb, *self.extra_plantilla_panel_raters(exclude=self.hrmpsb)]
+        data["core_panel_members"] = [member.pk for member in members]
         bound = OfficePolicyForm(data=data, instance=policy)
         self.assertTrue(bound.is_valid(), bound.errors)
         bound.save()
-        self.assertEqual(list(get_office_policy().core_panel_members.all()), [self.hrmpsb])
+        self.assertEqual(set(get_office_policy().core_panel_members.all()), set(members))
 
     # C5: a case page shows a pick only from a round this case was in
     def test_a_later_candidate_does_not_see_an_earlier_rounds_pick_as_theirs(self):

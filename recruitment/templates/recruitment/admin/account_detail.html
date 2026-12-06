@@ -159,7 +159,7 @@
 
 {% if account.is_active and not is_self %}
     {% with title="Deactivate "|add:account.username|add:"?" %}
-        {% include "internal_includes/modal_confirm.html" with modal_id="confirmDeactivate" variant="destructive" title=title body="They are signed out at once and cannot sign in until the account is reactivated. Their records and history stay." confirm_label="Deactivate account" cancel_label="Cancel" form_id="toggleActive" %}
+        {% include "internal_includes/modal_confirm.html" with modal_id="confirmDeactivate" variant="destructive" title=title body=deactivate_body confirm_label="Deactivate account" cancel_label="Cancel" form_id="toggleActive" %}
     {% endwith %}
 {% endif %}
 {% endblock %}

@@ -758,6 +758,37 @@ def save_vacancy_exam_schedule(posting, actor, cleaned_data):
     return pool
 
 
+# How long after the exam a result may be said to stay valid, at the most.
+EXAM_VALIDITY_MAX_YEARS = 10
+
+
+def check_exam_validity_window(valid_from, valid_until, exam_day=None):
+    """Refuse a validity window that cannot be right: it ends before it starts, it was
+    already over on the day of the exam, it starts more than a year after the exam, or it
+    runs for more than ten years. Each is a mistyped year. Without an exam day only the
+    order of the two dates is checked. Checked on a draft too, so the
+    wrong dates are not kept until someone presses Finalize."""
+    if valid_from and valid_until and valid_until < valid_from:
+        raise ValueError('The "valid until" date cannot be earlier than the "valid from" date.')
+    if exam_day is None:
+        return
+    if valid_until and valid_until < exam_day:
+        raise ValueError(
+            f'The "valid until" date ({clock.plain_day(valid_until)}) is before the exam itself '
+            f"({clock.plain_day(exam_day)}). Check the year."
+        )
+    if valid_from and valid_from > exam_day + clock.A_YEAR:
+        raise ValueError(
+            f'The "valid from" date ({clock.plain_day(valid_from)}) is more than a year after '
+            f"the exam ({clock.plain_day(exam_day)}). Check the year."
+        )
+    if valid_until and valid_until > exam_day + EXAM_VALIDITY_MAX_YEARS * clock.A_YEAR:
+        raise ValueError(
+            f'The "valid until" date ({clock.plain_day(valid_until)}) is more than '
+            f"{EXAM_VALIDITY_MAX_YEARS} years after the exam. Check the year."
+        )
+
+
 @transaction.atomic
 @common.locks_workflow_row("vacancy")
 def save_vacancy_exam_scores(
@@ -802,6 +833,11 @@ def save_vacancy_exam_scores(
         # An absent or waived candidate took no exam, so a typed score is refused rather than
         # quietly dropped (client IT request).
         posted_outcome = row.get("exam_status") or ""
+        if posted_outcome and posted_outcome not in ExamRecord.ExamStatus.values:
+            # A made-up outcome used to be read as Completed.
+            raise ValueError(
+                f"{application.reference_label}: choose Completed, Absent or Waived as the outcome."
+            )
         if not posted_outcome:
             existing = get_exam_record(application)
             posted_outcome = existing.exam_status if existing else ""
@@ -922,6 +958,7 @@ def save_vacancy_exam_scores(
                 if valid_until not in (None, "")
                 else existing_record.valid_until if existing_record else None
             )
+        check_exam_validity_window(effective_valid_from, effective_valid_until, exam_date)
         save_exam_record(
             application=application,
             actor=actor,

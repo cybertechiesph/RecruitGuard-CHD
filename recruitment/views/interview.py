@@ -360,6 +360,7 @@ class InterviewAbsenceView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, V
                 application=application,
                 actor=request.user,
                 notes=form.cleaned_data["notes"],
+                remove_ratings=form.cleaned_data["remove_ratings"],
             )
         except (ValueError, ValidationError) as exc:
             messages.error(request, "; ".join(getattr(exc, "messages", [str(exc)])))
@@ -367,7 +368,12 @@ class InterviewAbsenceView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, V
             messages.success(
                 request,
                 "Absence recorded. No score was written — file the applicant's letter of "
-                "intent if one arrives, then decide whether to reschedule.",
+                "intent if one arrives, then decide whether to reschedule."
+                + (
+                    " The ratings saved earlier were removed; the audit log lists them."
+                    if form.cleaned_data["remove_ratings"]
+                    else ""
+                ),
             )
         return redirect("application-detail", pk=pk)
 

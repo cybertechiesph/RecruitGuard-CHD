@@ -17,7 +17,7 @@
             <h1 class="rg-adm-head__title">{% if object %}{{ object.position_title }}{% else %}Add position reference{% endif %}</h1>
             <p class="rg-adm-head__lead">
                 {% if object %}
-                    Used by {{ vacancy_count }} vacanc{{ vacancy_count|pluralize:"y,ies" }}. Changes apply to new vacancies; existing ones keep what they were published with.
+                    Used by {{ vacancy_count }} vacanc{{ vacancy_count|pluralize:"y,ies" }}. A vacancy that already has applications keeps its title and level. The salary grade and the Qualification Standards shown with it follow what is saved here.
                 {% else %}
                     Copy the details from the official position record. Changes are recorded in the audit log.
                 {% endif %}

@@ -83,11 +83,21 @@ def set_vacancy_panel_end_users(posting, actor, end_user_ids):
     """4a: choose the end-user members who join this vacancy's panel. A member who has
     already rated one of its candidates stays on the panel (their rating counts)."""
     core = set(get_office_policy().core_panel_members.values_list("pk", flat=True))
+    wanted = {str(value).strip() for value in end_user_ids if str(value).strip()}
+    if any(not value.isdigit() for value in wanted):
+        raise ValueError("Choose the panel's end-user members from the list.")
+    wanted = {int(value) for value in wanted}
     chosen = set(
         RecruitmentUser.objects.filter(
-            pk__in=end_user_ids, is_active=True, role=RecruitmentUser.Role.HRMPSB_MEMBER
+            pk__in=wanted, is_active=True, role=RecruitmentUser.Role.HRMPSB_MEMBER
         ).exclude(pk__in=core).values_list("pk", flat=True)
     )
+    if chosen != wanted:
+        # Used to be dropped without a word, with "Panel saved".
+        raise ValueError(
+            "Choose the panel's end-user members from the list. One of the accounts sent is "
+            "not an active HRMPSB member that can be added to this panel."
+        )
     raters = set(
         InterviewRating.objects.filter(interview_session__application__position=posting)
         .values_list("rated_by_id", flat=True)

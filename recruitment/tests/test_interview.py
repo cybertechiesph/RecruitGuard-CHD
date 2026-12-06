@@ -1606,12 +1606,14 @@ class InterviewManagementTests(InterviewSessionHelpers, BaseRecruitmentTestCase)
             actor=self.hrm_chief,
             cleaned_data=self.rating_payload(application, level=3),
         )
-        with self.assertRaisesMessage(ValueError, "already carries ratings"):
+        # Error-proofing F8: refused unless the saved ratings are removed on purpose.
+        with self.assertRaisesMessage(ValueError, "Remove the saved ratings"):
             mark_interview_absent(
                 application=application,
                 actor=self.hrm_chief,
                 notes="Trying to record both.",
             )
+        self.assertEqual(get_interview_session(application).ratings.count(), 1)
 
     def test_the_absence_endpoint_files_the_letter_and_decides_over_http(self):
         # Live E2E regression: AttendanceExceptionView referenced the AttendanceException

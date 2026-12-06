@@ -1126,7 +1126,9 @@ class RecruitmentEntryManagementTests(BaseRecruitmentTestCase):
             ).exists()
         )
 
-    def test_status_view_blocks_transition_when_linked_position_reference_is_inactive(self):
+    def test_a_vacancy_whose_position_reference_was_retired_can_still_be_suspended(self):
+        # Error-proofing F22: retiring a reference used to lock every vacancy that uses it,
+        # so the office could not even suspend one. A vacancy keeps its reference.
         self.admin_aide_position.is_active = False
         self.admin_aide_position.save(update_fields=["is_active", "updated_at"])
 
@@ -1142,20 +1144,37 @@ class RecruitmentEntryManagementTests(BaseRecruitmentTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(
-            response,
-            "Inactive position references cannot be used for vacancies.",
-        )
+        self.assertNotContains(response, "Inactive position references")
         self.level1_position.refresh_from_db()
-        self.assertEqual(self.level1_position.status, PositionPosting.EntryStatus.ACTIVE)
-        self.assertTrue(self.level1_position.is_active)
-        self.assertFalse(
+        self.assertEqual(self.level1_position.status, PositionPosting.EntryStatus.SUSPENDED)
+        self.assertTrue(
             AuditLog.objects.filter(
                 action=AuditLog.Action.RECRUITMENT_ENTRY_STATUS_CHANGED,
                 metadata__entry_code=self.level1_position.job_code,
                 metadata__new_status=PositionPosting.EntryStatus.SUSPENDED,
             ).exists()
         )
+
+    def test_a_draft_whose_position_reference_was_retired_cannot_be_published(self):
+        PositionPosting.objects.filter(pk=self.cos_position.pk).update(
+            status=PositionPosting.EntryStatus.DRAFT
+        )
+        self.project_assistant_position.is_active = False
+        self.project_assistant_position.save(update_fields=["is_active", "updated_at"])
+
+        client = Client()
+        self.force_login_with_mfa(client, self.hrm_chief)
+        response = client.post(
+            reverse(
+                "recruitment-entry-status",
+                kwargs={"pk": self.cos_position.pk, "status": PositionPosting.EntryStatus.ACTIVE},
+            ),
+            follow=True,
+        )
+
+        self.assertContains(response, "has been retired")
+        self.cos_position.refresh_from_db()
+        self.assertEqual(self.cos_position.status, PositionPosting.EntryStatus.DRAFT)
 
     def _record_exam_schedule_for_extension_policy(self):
         application = self.make_application(self.level1_position)

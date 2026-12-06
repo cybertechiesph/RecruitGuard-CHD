@@ -33,6 +33,16 @@ Inputs:
             {{ interview_absence_form.notes }}
             <div class="form-text">{{ interview_absence_form.notes.help_text }}</div>
         </div>
+        {% if interview_absence_form.saved_ratings %}
+        <div class="rg-field form-check">
+            {{ interview_absence_form.remove_ratings }}
+            <label class="form-check-label" for="{{ interview_absence_form.remove_ratings.id_for_label }}">
+                {{ interview_absence_form.remove_ratings.label }}
+                ({{ interview_absence_form.saved_ratings }})
+            </label>
+            <div class="form-text">{{ interview_absence_form.remove_ratings.help_text }}</div>
+        </div>
+        {% endif %}
         <button type="submit" class="btn btn-outline-danger btn-sm">
             Record the absence
         </button>

@@ -111,5 +111,8 @@ def build(context, request, application):
             and user_can_manage_interview_session(user, application)
         ):
             # SL-06: recording a no-show must be as available as recording a score.
-            section["interview_absence_form"] = InterviewAbsenceForm()
+            section["interview_absence_form"] = InterviewAbsenceForm(
+                saved_ratings=interview_session.ratings.count()
+                + interview_session.fallback_ratings.count()
+            )
     return section

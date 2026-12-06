@@ -42,7 +42,9 @@ from .services import (
     account_permission_changes,
     account_permission_rows,
     accounts_with_permission_changes,
+    account_leaving_notes,
     active_colleague_count,
+    interviews_with_unfinished_ratings,
     clear_permission_changes_for_new_role,
     save_account_permissions,
     user_can_manage_account_permissions,
@@ -407,6 +409,14 @@ class InternalUserDetailView(LoginRequiredMixin, SystemAdministratorRequiredMixi
         context["permission_changes"] = account_permission_changes(account)
         context["has_changeable_permissions"] = bool(action_permissions.actions_for_role(account.role))
         context["can_change_permissions"] = user_can_manage_account_permissions(self.request.user, account)
+        # Error-proofing (December 2026): the dialog says what stops before the button is pressed.
+        context["deactivate_body"] = " ".join(
+            [
+                "They are signed out at once and cannot sign in until the account is "
+                "reactivated. Their records and history stay.",
+                *account_leaving_notes(account),
+            ]
+        )
         return context
 
 
@@ -587,6 +597,22 @@ class InternalUserUpdateView(LoginRequiredMixin, SystemAdministratorRequiredMixi
 
         previous_role = target_snapshot.role
         previous_is_active = target_snapshot.is_active
+        role_changes = form.cleaned_data["role"] != previous_role
+        leaves_the_role = previous_is_active and (role_changes or not form.cleaned_data["is_active"])
+        if (
+            role_changes
+            and previous_role == RecruitmentUser.Role.HRMPSB_MEMBER
+            and interviews_with_unfinished_ratings(target_snapshot)
+        ):
+            # Their ratings count toward interviews still open; a rater who is no longer a
+            # panel member would leave those interviews with ratings from nobody on the panel.
+            form.add_error(
+                "role",
+                "This member has saved ratings for an interview that is not finalized yet. "
+                "Finalize that interview first, then change the role.",
+            )
+            return self.form_invalid(form)
+        leaving_notes = account_leaving_notes(target_snapshot) if leaves_the_role else []
         requested_email = form.cleaned_data["email"].strip().lower()
         email_changed = target_snapshot.email.lower() != requested_email
         if email_changed:
@@ -662,6 +688,8 @@ class InternalUserUpdateView(LoginRequiredMixin, SystemAdministratorRequiredMixi
                 },
             )
         messages.success(self.request, "Account updated.")
+        if leaving_notes:
+            messages.warning(self.request, " ".join(leaving_notes))
         return response
 
     def get_success_url(self):
@@ -680,6 +708,7 @@ class InternalUserToggleActiveView(LoginRequiredMixin, SystemAdministratorRequir
             if back_to_detail:
                 return redirect("internal-user-detail", pk=user.pk)
             return redirect("internal-user-list")
+        leaving_notes = account_leaving_notes(user)  # empty when this is a reactivation
         user.is_active = not user.is_active
         user.save(update_fields=["is_active"])
         action = (
@@ -703,6 +732,8 @@ class InternalUserToggleActiveView(LoginRequiredMixin, SystemAdministratorRequir
             request,
             f"{name} can sign in again." if user.is_active else f"{name} can no longer sign in.",
         )
+        if leaving_notes:
+            messages.warning(request, " ".join(leaving_notes))
         if back_to_detail:
             return redirect("internal-user-detail", pk=user.pk)
         return redirect("internal-user-list")
