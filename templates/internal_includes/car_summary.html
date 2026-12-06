@@ -1,7 +1,9 @@
 {% load recruitment_ui %}
 {% comment %}
 C2: the finalized CAR at a glance on the completion page, so the office tracking the
-appointment (the HRM Chief for Level 2) sees how the selection was ranked.
+appointment (the HRM Chief for Level 2) sees how the selection was ranked. "Selected" marks
+the applicant the Appointing Authority chose (latest_final_selection), not the case on screen:
+a closed case that was not chosen shows the same table with the tag on the chosen row.
 {% endcomment %}
 <details class="rg-icard mb-3" data-car-summary>
     <summary class="rg-icard__title" style="cursor:pointer;">
@@ -17,7 +19,7 @@ appointment (the HRM Chief for Level 2) sees how the selection was ranked.
                 <td>#{{ item.rank_order|default:"—" }}</td>
                 <td>{{ item.application|identity_for:request.user }}</td>
                 <td class="text-end">{{ item.assessment_score|default:"—" }}</td>
-                <td>{% if item.application.pk == application.pk %}<span class="rg-pill rg-pill--success rg-pill--sm">Selected</span>{% endif %}</td>
+                <td>{% if latest_final_selection and item.application.pk == latest_final_selection.selected_application_id %}<span class="rg-pill rg-pill--success rg-pill--sm">Selected</span>{% endif %}</td>
             </tr>
             {% endfor %}
         </tbody>

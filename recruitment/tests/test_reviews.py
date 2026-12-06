@@ -2,6 +2,7 @@
 Round B, Round C from the HRMPSB Member walkthrough and Round D from the Appointing
 Authority walkthrough)."""
 
+import re
 from decimal import Decimal
 from datetime import datetime, time, timedelta, timezone as dt_timezone
 from types import SimpleNamespace
@@ -49,6 +50,7 @@ from ..services import (
     get_interview_session,
     hand_off_vacancy_batch,
     process_workflow_action,
+    record_final_selection,
     record_no_appointment,
     rescind_final_selection,
     save_interview_rating,
@@ -881,6 +883,48 @@ class RoundBTests(BatchExamHelpers, BaseRecruitmentTestCase):
         page = self._staff_client(self.hrm_chief).get(reverse("application-detail", args=[application.pk]))
         self.assertContains(page, "data-car-summary")
         self.assertContains(page, application.applicant_display_name)
+
+    def test_the_car_summary_tags_the_chosen_applicant_on_every_case(self):
+        """Found during the December 2026 clean-up check: a closed case that was NOT chosen
+        showed its own CAR row as "Selected". The tag follows the Appointing Authority's
+        choice, whichever case is on screen."""
+        applications, report = self.prepare_ranked_level1_car(3)
+        # The board ranked three; the Appointing Authority chose the second.
+        chosen = applications[1]
+        with self.captureOnCommitCallbacks(execute=True):
+            record_final_selection(
+                application=chosen,
+                actor=self.appointing,
+                cleaned_data={
+                    "selected_item": report.items.get(recruitment_case=chosen.case),
+                    "decision_notes": "Chose the second-ranked applicant.",
+                    "deep_selection_justification": "Closer fit to the unit's records work.",
+                },
+            )
+        self.send_results_for(self.level1_position)
+        secretariat = self._staff_client(self.secretariat)
+
+        def tagged_names(application):
+            page = secretariat.get(reverse("application-detail", args=[application.pk]))
+            self.assertContains(page, "data-car-summary")
+            html = page.content.decode()
+            summary = html[html.index("data-car-summary"):]
+            summary = summary[: summary.index("</details>")]
+            rows = re.findall(r"<tr>(.*?)</tr>", summary, re.S)
+            names = [other.applicant_display_name for other in applications]
+            return {
+                name
+                for row in rows
+                if "Selected" in row
+                for name in names
+                if name in row
+            }
+
+        for application in applications:
+            application.refresh_from_db()
+            self.assertEqual(
+                tagged_names(application), {chosen.applicant_display_name}, application.reference_number
+            )
 
     def test_level_two_interview_finalize_message_names_the_secretariat(self):
         from recruitment.views import _interview_finalize_next_step
