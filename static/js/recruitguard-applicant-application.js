@@ -122,21 +122,8 @@
         dark: t("photo_dark", "This photo looks dark."),
         blurry: t("photo_blurry", "This photo looks blurry.")
     };
-    function cardWarning(card, name, message) {
-        var box = card.querySelector("[data-doc-warning]");
-        if (!box || !message) return;
-        var line = document.createElement("p");
-        line.className = "rg-doc-card__error-line";
-        line.setAttribute("data-warning-file", name);
-        var strong = document.createElement("strong");
-        strong.textContent = name;
-        line.appendChild(strong);
-        line.appendChild(document.createTextNode(" — " + message));
-        box.appendChild(line);
-        box.hidden = false;
-    }
     function dropWarnings(card, name) {
-        // A removed file takes its warnings (old PDS, dark photo...) with it.
+        // A removed file takes its warnings (dark photo, small photo...) with it.
         var box = card.querySelector("[data-doc-warning]");
         if (!box) return;
         box.querySelectorAll("[data-warning-file]").forEach(function (line) {
@@ -203,9 +190,18 @@
         var legacy = card.querySelector("[data-legacy-document]");
         if (legacy && state.parts.length) legacy.remove();
         card.classList.toggle("is-ready", !!state.is_ready);
+        /* The form check's answer for the PDS / Work Experience Sheet (null: nothing to say). */
+        var check = state.check || null;
+        var checkLine = card.querySelector("[data-doc-check]");
+        if (checkLine) {
+            checkLine.textContent = (check && check.message) || "";
+            checkLine.classList.toggle("is-ok", !!(check && check.ok));
+            checkLine.hidden = !(check && check.message);
+        }
         var status = card.querySelector("[data-doc-status]");
         if (status) {
             status.textContent = state.is_ready ? "✓ " + t("ready", "Ready")
+                : (check && !check.ok) ? t("not_ready", "Not ready yet")
                 : (card.getAttribute("data-required") === "true" ? t("required", "Required") : t("if_applicable", "If applicable"));
         }
         var addLabel = card.querySelector(".rg-doc-card__add");
@@ -239,13 +235,21 @@
                 xhr.upload.addEventListener("progress", function (e) {
                     if (e.lengthComputable) bar.value = Math.round((e.loaded / e.total) * 100);
                 });
+                xhr.upload.addEventListener("load", function () {
+                    /* Sent. The PDS and the Work Experience Sheet are now read by the server,
+                       which takes a few seconds for a photo. */
+                    if (!card.hasAttribute("data-form-check") || row.querySelector(".rg-doc-part__checking")) return;
+                    var note = document.createElement("span");
+                    note.className = "rg-doc-part__checking";
+                    note.textContent = t("checking", "Checking that this is the right form…");
+                    row.appendChild(note);
+                });
                 xhr.addEventListener("load", function () {
                     row.remove();
                     var body = null;
                     try { body = JSON.parse(xhr.responseText); } catch (x) {}
                     if (xhr.status === 200 && body) {
                         applySlotState(card, body);
-                        if (body.warning) cardWarning(card, file.name, body.warning);
                         checkPhotoQuality(prepared).then(function (issues) { qualityWarning(card, file.name, issues); });
                         resolve();
                         return;

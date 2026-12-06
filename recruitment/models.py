@@ -5265,6 +5265,10 @@ class ApplicantDocumentPart(TimestampedModel):
     sha256_digest = models.CharField(max_length=64)
     nonce = models.BinaryField()
     ciphertext = models.BinaryField()
+    # What the form check found in this file, for the PDS and the Work Experience Sheet
+    # (recruitment/form_gate.py): {"pages": [...], "page_count": n}. Empty for other
+    # documents and for files added before the check existed. Never the words read.
+    form_check = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ["document_key", "sort_order", "created_at", "pk"]
@@ -5272,6 +5276,39 @@ class ApplicantDocumentPart(TimestampedModel):
 
     def __str__(self):
         return f"{self.document_key} part {self.sort_order} ({self.original_filename})"
+
+
+class DocumentFormCheck(TimestampedModel):
+    """What the form check found for one applicant document that has an official template
+    (the Personal Data Sheet or the Work Experience Sheet), kept when the application or a
+    corrected document is sent. The reviewer sees it at screening, and a document reused in
+    a later application keeps it. Only the answer is stored, never the words read."""
+
+    class Answer(models.TextChoices):
+        RECOGNISED = "recognised", "Recognised"
+        YEAR_NOT_CONFIRMED = "year_not_confirmed", "Recognised, version not confirmed"
+        NOT_CHECKED = "not_checked", "Accepted without a check"
+
+    evidence = models.OneToOneField(
+        "EvidenceVaultItem",
+        on_delete=models.CASCADE,
+        related_name="form_check",
+    )
+    form = models.CharField(max_length=100)
+    answer = models.CharField(max_length=30, choices=Answer.choices)
+    revision_year = models.CharField(max_length=4, blank=True)
+    pages_seen = models.JSONField(default=list, blank=True)
+    page_count = models.PositiveIntegerField(default=0)
+    read_from = models.CharField(max_length=30, blank=True)
+    # Page-by-page findings (title seen, form number seen, year, page number), so a reused
+    # document does not have to be read again.
+    pages = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.form}: {self.get_answer_display()}"
 
 
 class ApplicantEmailCode(TimestampedModel):

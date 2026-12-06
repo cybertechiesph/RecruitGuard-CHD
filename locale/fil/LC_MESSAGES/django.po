@@ -2269,6 +2269,10 @@ msgstr "Hindi mo na-check lahat ng qualifications. Hindi isinasama sa shortlist 
 msgid "Ready"
 msgstr "Ready na"
 
+#: recruitment/templates/recruitment/includes/applicant_document_card.html recruitment/portal_views.py
+msgid "Not ready yet"
+msgstr "Hindi pa ready"
+
 #: recruitment/templates/recruitment/includes/applicant_document_card.html recruitment/portal_views.py recruitment/requirements.py
 msgid "Required"
 msgstr "Required"
@@ -2278,8 +2282,8 @@ msgid "If applicable"
 msgstr "Kung meron"
 
 #: recruitment/templates/recruitment/includes/applicant_document_card.html
-msgid "Use the <strong>Revised 2026</strong> PDS. The old 2017 form may be returned to you."
-msgstr "Gamitin ang <strong>Revised 2026</strong> na PDS. Puwedeng ibalik sa iyo ang lumang 2017 form."
+msgid "Use the <strong>Revised 2026</strong> PDS, all four pages. The old 2017 form is not accepted."
+msgstr "Gamitin ang <strong>Revised 2026</strong> na PDS, lahat ng apat na page. Hindi tinatanggap ang lumang 2017 form."
 
 #: recruitment/templates/recruitment/includes/applicant_document_card.html
 msgid "Saved earlier: <strong>%(name)s</strong>. Add new files below only if you want to replace it."
@@ -2681,6 +2685,78 @@ msgstr "Tel: %(phone)s  |  Email: %(email)s"
 msgid "Portal: %(url)s"
 msgstr "Portal: %(url)s"
 
+#: recruitment/form_gate.py
+msgid "Personal Data Sheet"
+msgstr "Personal Data Sheet"
+
+#: recruitment/form_gate.py
+msgid "Work Experience Sheet"
+msgstr "Work Experience Sheet"
+
+#: recruitment/form_gate.py
+msgid "We can't read this. Take a clearer photo: flat, in good light, with the whole page showing. Or upload the form as a PDF."
+msgstr "Hindi namin ito mabasa. Kumuha ng mas malinaw na picture: nakalapat, maliwanag, at kita ang buong page. O i-upload ang form bilang PDF."
+
+#: recruitment/form_gate.py
+msgid "We can't read this well enough to tell which form it is. Remove it and add a clearer photo, or upload the form as a PDF."
+msgstr "Hindi namin ito mabasa nang maayos para malaman kung anong form ito. Tanggalin ito at mag-upload ng mas malinaw na picture, o i-upload ang form bilang PDF."
+
+#: recruitment/form_gate.py
+msgid "This looks like the {other}, not the {form}. Add it to the {other} card instead."
+msgstr "Mukhang {other} ito, hindi {form}. I-upload ito sa card ng {other}."
+
+#: recruitment/form_gate.py
+msgid "This is the {year} Personal Data Sheet. The office accepts the Revised {current} form only. Download it from this card, fill it in, and upload it instead."
+msgstr "Ito ay ang {year} na Personal Data Sheet. Ang Revised {current} form lang ang tinatanggap ng office. I-download ito sa card na ito, sagutan, at iyon ang i-upload."
+
+#: recruitment/form_gate.py
+msgid "This does not look like a page of the {form}. If it is, take a clearer photo that shows the whole page. If it is another document, add it to its own card."
+msgstr "Mukhang hindi ito page ng {form}. Kung page ito ng form, kumuha ng mas malinaw na picture na kita ang buong page. Kung ibang document ito, i-upload ito sa sarili nitong card."
+
+#: recruitment/form_gate.py
+msgid "This file is not the {form}. Use the form you can download from this card."
+msgstr "Hindi {form} ang file na ito. Gamitin ang form na mada-download sa card na ito."
+
+#: recruitment/form_gate.py
+msgid "The Personal Data Sheet has {total} pages. {count} of {total} added so far. Add the rest before you submit."
+msgstr "May {total} page ang Personal Data Sheet. {count} sa {total} pa lang ang na-upload. I-upload ang iba pa bago ka mag-submit."
+
+#: recruitment/form_gate.py
+msgid "The Personal Data Sheet has {total} pages. Not found: page {pages}. Add the missing page before you submit."
+msgstr "May {total} page ang Personal Data Sheet. Hindi nakita: page {pages}. I-upload ang kulang na page bago ka mag-submit."
+
+#: recruitment/form_gate.py
+msgid "This is not the {form}. Remove it and add the right file."
+msgstr "Hindi ito ang {form}. Tanggalin ito at i-upload ang tamang file."
+
+#: recruitment/form_gate.py
+msgid "The Personal Data Sheet has {total} pages. Not added yet: page {pages}. Add the rest before you submit."
+msgstr "May {total} page ang Personal Data Sheet. Hindi pa na-upload: page {pages}. I-upload ang iba pa bago ka mag-submit."
+
+#: recruitment/form_gate.py
+msgid "We could read the title, but not the form number printed on the page. Remove the unclear photo and take a clearer one: flat, in good light, with the whole page showing."
+msgstr "Nabasa namin ang title, pero hindi ang form number na naka-print sa page. Tanggalin ang malabong picture at kumuha ng mas malinaw: nakalapat, maliwanag, at kita ang buong page."
+
+#: recruitment/form_gate.py
+msgid "Recognised: Work Experience Sheet."
+msgstr "Nakilala: Work Experience Sheet."
+
+#: recruitment/form_gate.py
+msgid "The first page of the Work Experience Sheet (the page with the title) has not been found yet. Add it before you submit. If you already added it, remove it and take a clearer photo."
+msgstr "Hindi pa nakikita ang unang page ng Work Experience Sheet (ang page na may title). I-upload ito bago ka mag-submit. Kung na-upload mo na, tanggalin ito at kumuha ng mas malinaw na picture."
+
+#: recruitment/form_gate.py
+msgid "Recognised: Personal Data Sheet (Revised {year})."
+msgstr "Nakilala: Personal Data Sheet (Revised {year})."
+
+#: recruitment/form_gate.py
+msgid "Recognised: Personal Data Sheet. We could not read the year printed on it. Please make sure it is the Revised {current} form."
+msgstr "Nakilala: Personal Data Sheet. Hindi namin nabasa ang taon na naka-print dito. Siguraduhing Revised {current} form ito."
+
+#: recruitment/form_gate.py
+msgid "Page 1 of the Personal Data Sheet (the page with the title) has not been found yet. Add it before you submit. If you already added it, remove it and take a clearer photo."
+msgstr "Hindi pa nakikita ang page 1 ng Personal Data Sheet (ang page na may title). I-upload ito bago ka mag-submit. Kung na-upload mo na, tanggalin ito at kumuha ng mas malinaw na picture."
+
 #: recruitment/forms.py
 msgid "Please enter your name using letters only."
 msgstr "Letters lang ang gamitin sa pangalan mo."
@@ -3058,6 +3134,10 @@ msgid "It was saved. Tap View to check you can read it, and take it again if not
 msgstr "Na-save na ito. I-tap ang Tingnan para ma-check kung nababasa, at picturan ulit kung hindi."
 
 #: recruitment/portal_views.py
+msgid "Checking that this is the right form…"
+msgstr "Tine-check kung tama ang form…"
+
+#: recruitment/portal_views.py
 msgid "This file is larger than {mb} MB. If it has several pages, add the pages one at a time, or take a photo of each page instead."
 msgstr "Mas malaki sa {mb} MB ang file na ito. Kung maraming pages, i-upload ang pages isa-isa, o picturan ang bawat page."
 
@@ -3156,10 +3236,6 @@ msgstr "{used} / {limit} characters"
 #: recruitment/portal_views.py
 msgid "Remove {name}"
 msgstr "Tanggalin ang {name}"
-
-#: recruitment/portal_views.py
-msgid "This looks like the old PDS (Revised 2017). The office needs the Revised 2026 form, so this may be returned to you. Download the 2026 form from this card, fill it in, and upload it instead."
-msgstr "Mukhang lumang PDS ito (Revised 2017). Ang kailangan ng office ay ang Revised 2026 form, kaya baka ibalik ito sa iyo. I-download ang 2026 form sa card na ito, sagutan, at i-upload ito."
 
 #: recruitment/portal_views.py
 msgid "Verify your email to see your receipt."

@@ -5111,6 +5111,10 @@ a.rg-sched-event__title { color: var(--rg-brand-green); }
 
 .rg-pub-english-only { margin: 0 0 1rem; padding: 0.55rem 0.8rem; border-radius: 8px; background: #f1f5f9; border: 1px solid #cfd6dd; color: #374151; font-size: 0.875rem; }
 .rg-doc-card__note { margin: 0.35rem 0 0; font-size: 0.875rem; color: #7c2d12; background: #fffbeb; border-left: 3px solid #fb923c; padding: 0.3rem 0.55rem; border-radius: 4px; }
+/* What the form check found for the PDS / Work Experience Sheet files (form_gate.py). */
+.rg-doc-card__check { margin: 0.5rem 0 0; font-size: 0.875rem; color: #78350f; background: #fef3c7; border-radius: 6px; padding: 0.45rem 0.6rem; }
+.rg-doc-card__check.is-ok { color: var(--rg-brand-success-ink); background: var(--rg-brand-success-soft); }
+.rg-doc-part__checking { font-size: 0.8125rem; color: #4b5563; }
 
 /* My Applications */
 .rg-hub-list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.75rem; }

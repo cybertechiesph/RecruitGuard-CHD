@@ -29,6 +29,7 @@ from ..form_check import (
     PageReading,
     check_form,
 )
+from .form_samples import FILLER, WARNING_LINE, pds_footer, typed_certificate, typed_pdf, typed_pds, typed_wes
 from ..requirements import (
     DIPLOMA,
     PDS_CURRENT_REVISION,
@@ -38,65 +39,6 @@ from ..requirements import (
 
 PDF = "application/pdf"
 JPEG = "image/jpeg"
-
-WARNING_LINE = (
-    "WARNING: Any misrepresentation made in the Personal Data Sheet and the Work Experience "
-    "Sheet shall cause the filing of administrative/criminal cases against the person concerned."
-)
-FILLER = "I. PERSONAL INFORMATION  SURNAME  FIRST NAME  MIDDLE NAME  DATE OF BIRTH  PLACE OF BIRTH"
-
-
-def typed_pdf(pages):
-    """A typed PDF: `pages` is a list of pages, each a list of text lines."""
-    buffer = io.BytesIO()
-    pdf = canvas.Canvas(buffer, pagesize=A4)
-    for lines in pages:
-        y = 800
-        for line in lines:
-            pdf.setFont("Helvetica", 9)
-            pdf.drawString(40, y, line)
-            y -= 16
-        pdf.showPage()
-    pdf.save()
-    return buffer.getvalue()
-
-
-def pds_footer(page, year=PDS_CURRENT_REVISION):
-    return f"CS FORM 212 (Revised {year}), Page {page} of 4"
-
-
-def typed_pds(year=PDS_CURRENT_REVISION, pages=(1, 2, 3, 4)):
-    built = []
-    for page in pages:
-        if page == 1:
-            built.append(
-                ["CS Form No. 212", f"Revised {year}", "PERSONAL DATA SHEET", WARNING_LINE, FILLER, pds_footer(1, year)]
-            )
-        else:
-            built.append([FILLER, "VI. VOLUNTARY WORK OR INVOLVEMENT IN CIVIC ORGANIZATIONS", pds_footer(page, year)])
-    return typed_pdf(built)
-
-
-def typed_wes():
-    return typed_pdf(
-        [[
-            "WORK EXPERIENCE SHEET",
-            "Instructions: 1. Include only the work experiences relevant to the position being applied to.",
-            "Duration: 11 February 2011 - present   Position: Nurse II   Name of Office: Rural Health Unit",
-            "(Attachment to CS Form No. 212)",
-        ]]
-    )
-
-
-def typed_certificate():
-    return typed_pdf(
-        [[
-            "CERTIFICATE OF EMPLOYMENT",
-            "This is to certify that Liza Mercado has been employed in this office as Nurse I",
-            "from 3 January 2020 up to the present with a satisfactory performance rating.",
-        ]]
-    )
-
 
 def photo(shade=255):
     buffer = io.BytesIO()
@@ -207,6 +149,23 @@ class TypedFormCheckTests(SimpleTestCase):
         pds_in_wes_slot = check_form(WORK_EXPERIENCE_SHEET, [(typed_pds(), PDF)])
         self.assertEqual(pds_in_wes_slot.answer, NOT_THE_FORM)
         self.assertEqual(pds_in_wes_slot.looks_like, PERSONAL_DATA_SHEET)
+
+    def test_a_nearly_empty_typed_page_is_not_the_form(self):
+        # No picture on the page, so there is nothing for a text reader to do: it is a typed
+        # page that says next to nothing.
+        nearly_empty = typed_pdf([["Test document"]])
+        self.assertEqual(check_form(PERSONAL_DATA_SHEET, [(nearly_empty, PDF)]).answer, NOT_THE_FORM)
+
+    def test_a_file_can_be_read_once_and_decided_later(self):
+        pages, page_count = form_check.read_file(typed_pds(), PDF)
+        kept = json.loads(json.dumps([page.as_dict() for page in pages]))
+        result = form_check.decide(
+            PERSONAL_DATA_SHEET, [PageReading.from_dict(page) for page in kept], page_count
+        )
+        self.assertEqual(result.answer, RECOGNISED)
+        self.assertEqual(result.pages_seen, (1, 2, 3, 4))
+        self.assertEqual(result.page_count, 4)
+        self.assertIsNone(form_check.decide(DIPLOMA, pages, page_count))
 
     def test_a_document_without_an_official_template_is_not_checked(self):
         self.assertIsNone(check_form(DIPLOMA, [(typed_certificate(), PDF)]))

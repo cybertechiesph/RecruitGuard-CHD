@@ -21,7 +21,6 @@ application is submitted.
 
 import hashlib
 import io
-import re
 from dataclasses import dataclass
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -36,6 +35,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
+from . import form_gate
 from .models import ApplicantDocumentPart, AuditLog, EvidenceVaultItem, RecruitmentCase
 from .requirements import SIGNED_COVER_LETTER, get_applicant_document_requirements
 from .services import (
@@ -126,23 +126,6 @@ def _check_pdf(raw_bytes):
             raise ValueError(ERROR_PDF_UNREADABLE)
     except (PdfReadError, OSError, KeyError, TypeError) as exc:
         raise ValueError(ERROR_PDF_UNREADABLE) from exc
-
-
-OLD_PDS_PATTERN = re.compile(r"revised\s*2017", re.IGNORECASE)
-CURRENT_PDS_PATTERN = re.compile(r"revised\s*2026", re.IGNORECASE)
-
-
-def looks_like_old_pds(part):
-    """True when an uploaded PDS is a typed PDF of the superseded 2017 form (its footer reads
-    "CS FORM 212 (Revised 2017)"). Scans and photos have no text, so they are not judged."""
-    if part.content_type != "application/pdf":
-        return False
-    try:
-        reader = PdfReader(io.BytesIO(read_applicant_document_part(part)))
-        text = " ".join((page.extract_text() or "") for page in reader.pages[:2])
-    except Exception:  # unreadable text layer: say nothing rather than guess
-        return False
-    return bool(OLD_PDS_PATTERN.search(text)) and not CURRENT_PDS_PATTERN.search(text)
 
 
 def prepare_part_upload(uploaded_file):
@@ -237,18 +220,20 @@ def _ensure_editable(application):
 
 
 @transaction.atomic
-def add_applicant_document_part(application, document_key, uploaded_file):
+def add_applicant_document_part(application, document_key, uploaded_file, *, known_form_check=None):
     """Validate, clean and store one file for a requirement, then rebuild that document."""
     _ensure_editable(application)
     requirement = _requirement_or_error(application, document_key)
-    part = _store_part(application, document_key, uploaded_file)
+    part = _store_part(application, document_key, uploaded_file, known_form_check=known_form_check)
     rebuild_applicant_document(application, requirement)
     return part
 
 
-def _store_part(application, document_key, uploaded_file):
+def _store_part(application, document_key, uploaded_file, *, known_form_check=None):
     """Validate, clean and encrypt one file as a part of ``document_key`` (shared by drafts
-    and by returned-document resubmissions)."""
+    and by returned-document resubmissions). A file for the PDS or the Work Experience Sheet
+    slot must pass the form check (form_gate.FormCheckRefused, a ValueError, when it does
+    not); nothing of a refused file is kept."""
     prepared = prepare_part_upload(uploaded_file)
     digest = hashlib.sha256(prepared.raw_bytes).hexdigest()
 
@@ -263,6 +248,9 @@ def _store_part(application, document_key, uploaded_file):
         raise ValueError(ERROR_SAME_FILE_ELSEWHERE)
     if sum(part.size_bytes for part in existing) + len(prepared.raw_bytes) > MAX_COMBINED_DOCUMENT_BYTES:
         raise ValueError(ERROR_COMBINED_TOO_LARGE)
+    form_check_record = form_gate.check_new_file(
+        document_key, prepared, existing, known_record=known_form_check
+    )
 
     nonce, ciphertext = encrypt_evidence_bytes(prepared.raw_bytes)
     part = ApplicantDocumentPart.objects.create(
@@ -275,6 +263,7 @@ def _store_part(application, document_key, uploaded_file):
         sha256_digest=digest,
         nonce=nonce,
         ciphertext=ciphertext,
+        form_check=form_check_record,
     )
     return part
 
@@ -400,7 +389,11 @@ def reuse_applicant_document(application, document_key, evidence_id):
         _decrypt_evidence_bytes(item),
         content_type=item.content_type or "application/octet-stream",
     )
-    part = add_applicant_document_part(application, document_key, upload)
+    # A form that was checked when it was first sent keeps what was found then; one sent
+    # before the check existed is read now, like a new file.
+    part = add_applicant_document_part(
+        application, document_key, upload, known_form_check=form_gate.kept_record(item)
+    )
     record_audit_event(
         application=application,
         actor=application.applicant,
@@ -433,6 +426,7 @@ def build_document_slot_states(application, requirements=None, *, performance_ra
         )
         parts = parts_by_key.get(requirement.code, [])
         evidence = current_documents.get(requirement.code)
+        check = form_gate.slot_check_for_parts(requirement.code, parts)
         slots.append(
             {
                 "requirement": requirement,
@@ -442,16 +436,21 @@ def build_document_slot_states(application, requirements=None, *, performance_ra
                 "parts": parts,
                 # Drafts saved by the earlier one-file form have a document but no parts.
                 "legacy_document": evidence if (evidence is not None and not parts) else None,
-                "is_ready": bool(parts) or evidence is not None,
+                # The form check (PDS, Work Experience Sheet): None when it has nothing to say.
+                "checked_form": form_gate.is_checked_form(requirement.code),
+                "check": check,
+                "is_ready": (bool(parts) or evidence is not None) and (check is None or check.ok),
             }
         )
     return slots
 
 
 def slot_state_payload(slot):
+    check = slot.get("check")
     return {
         "code": slot["code"],
         "is_ready": slot["is_ready"],
+        "check": {"ok": check.ok, "state": check.state, "message": check.message} if check else None,
         "parts": [
             {
                 "id": part.pk,
@@ -490,18 +489,24 @@ def resubmission_slot_states(application, requirements):
     parts_by_key = {}
     for part in get_document_parts(application):
         parts_by_key.setdefault(part.document_key, []).append(part)
-    return [
-        {
-            "requirement": requirement,
-            "code": requirement.code,
-            "applies": True,
-            "required_now": True,
-            "parts": parts_by_key.get(requirement.code, []),
-            "legacy_document": None,
-            "is_ready": bool(parts_by_key.get(requirement.code)),
-        }
-        for requirement in requirements
-    ]
+    slots = []
+    for requirement in requirements:
+        parts = parts_by_key.get(requirement.code, [])
+        check = form_gate.slot_check_for_parts(requirement.code, parts)
+        slots.append(
+            {
+                "requirement": requirement,
+                "code": requirement.code,
+                "applies": True,
+                "required_now": True,
+                "parts": parts,
+                "legacy_document": None,
+                "checked_form": form_gate.is_checked_form(requirement.code),
+                "check": check,
+                "is_ready": bool(parts) and (check is None or check.ok),
+            }
+        )
+    return slots
 
 
 def staged_resubmission_uploads(application, codes):

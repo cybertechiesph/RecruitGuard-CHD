@@ -75,8 +75,17 @@ class BaseRecruitmentTestCase(TestCase):
     # away, standing in for "the office records them afterwards". The rule that results wait
     # for the sitting has its own tests (SecretariatEssentialsTests), which set this to True.
     enforce_event_held = False
+    # The form check reads photos with Tesseract OCR, which is not on every machine. Tests
+    # run as on a server without it (photos are accepted "not checked", typed PDFs are
+    # checked), so they give the same result everywhere. Tests of the reader itself are in
+    # test_form_check.RealReaderTests.
+    use_text_reader = False
 
     def setUp(self):
+        if not self.use_text_reader:
+            no_reader = patch("recruitment.form_check.reader_command", return_value=None)
+            no_reader.start()
+            self.addCleanup(no_reader.stop)
         if not self.enforce_event_held:
             for target, value in (
                 ("recruitment.services.clock.event_not_held_yet", False),
@@ -365,13 +374,28 @@ class BaseRecruitmentTestCase(TestCase):
             {**self.portal_answers(application.position, **overrides), "action": "autosave"},
         )
 
+    def form_pdf_upload(self, code, label, filename=None):
+        """A file the form check accepts for this document: a typed Personal Data Sheet or
+        Work Experience Sheet for those two, any small PDF for the rest."""
+        from recruitment.requirements import PERSONAL_DATA_SHEET, WORK_EXPERIENCE_SHEET
+
+        from .form_samples import typed_pds, typed_wes
+
+        if code == PERSONAL_DATA_SHEET:
+            raw_bytes = typed_pds(label=label)
+        elif code == WORK_EXPERIENCE_SHEET:
+            raw_bytes = typed_wes(label=label)
+        else:
+            return self.real_pdf_upload(label, filename)
+        return SimpleUploadedFile(filename or f"{label}.pdf", raw_bytes, content_type="application/pdf")
+
     def upload_portal_document(self, client, application, code, uploaded_file=None):
         return client.post(
             reverse(
                 "applicant-document-part-upload",
                 kwargs={"token": application.public_token, "code": code},
             ),
-            {"file": uploaded_file or self.real_pdf_upload(f"{application.pk}-{code}")},
+            {"file": uploaded_file or self.form_pdf_upload(code, f"{application.pk}-{code}")},
         )
 
     def upload_required_portal_documents(self, client, application, skip=()):

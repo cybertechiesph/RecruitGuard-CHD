@@ -55,7 +55,7 @@
             {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
         </div>
     {% endif %}
-    {% if submit_errors or form.errors or missing_documents %}
+    {% if submit_errors or form.errors or missing_documents or form_problems %}
         <div class="alert alert-danger" role="alert" tabindex="-1" data-error-summary>
             {% comment %}A failed Submit lists every problem at once (answers and missing
               documents); a failed "Save and finish later" only says what could not be saved.{% endcomment %}
@@ -65,7 +65,7 @@
             <strong>{% translate "Some answers could not be saved. Everything else was saved." %}</strong>
             {% endif %}
             {% for error in submit_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
-            {% if form.errors or missing_documents %}
+            {% if form.errors or missing_documents or form_problems %}
                 <p class="mb-1">{% translate "Please fix these:" %}</p>
                 <ul class="mb-0 rg-apply-error-links">
                     {% for field in form %}{% if field.errors %}
@@ -74,6 +74,9 @@
                     {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
                     {% for slot in missing_documents %}
                     <li><a href="#doc-{{ slot.code }}">{% blocktranslate trimmed with title=slot.requirement.title %}Missing document: {{ title }}{% endblocktranslate %}</a></li>
+                    {% endfor %}
+                    {% for problem in form_problems %}
+                    <li><a href="#doc-{{ problem.code }}">{{ problem.title }}: {{ problem.message }}</a></li>
                     {% endfor %}
                 </ul>
             {% endif %}
@@ -187,6 +190,6 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/recruitguard-applicant-application.js' %}?v=20261102-resub1"></script>
+<script src="{% static 'js/recruitguard-applicant-application.js' %}?v=20261206-formcheck1"></script>
 <script src="{% static 'js/recruitguard-deadline.js' %}?v=20261101-dl2"></script>
 {% endblock %}

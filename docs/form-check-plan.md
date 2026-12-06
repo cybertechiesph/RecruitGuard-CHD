@@ -1,6 +1,6 @@
 # Form check for the PDS and the Work Experience Sheet — plan
 
-*DOH–CHD CALABARZON Recruitment Portal · 6 December 2026 · Round 9A (the checker) is built; the portal does not use it yet*
+*DOH–CHD CALABARZON Recruitment Portal · 6 December 2026 · Rounds 9A (the checker) and 9B (the applicant side) are built; the office side (9C) is next*
 
 ## What the IT department asked for
 
@@ -15,13 +15,13 @@ certificates, licence, cover letter) look different from every school and
 agency, so there is nothing fixed to check them against. This plan covers the
 PDS and the WES only.
 
-## What the portal checks today
+## What the portal checked before this work
 
 - The file is a real PDF, JPG or PNG, under 5 MB, not password-protected.
 - The same file is not used twice (in one document or in two documents).
-- A typed PDF of the old 2017 PDS gets a warning. Nothing is refused for it.
+- A typed PDF of the old 2017 PDS got a warning. Nothing was refused for it.
 
-It never looks at what the file says, so any PDF is accepted in any slot.
+It never looked at what the file says, so any PDF was accepted in any slot.
 
 ## The idea
 
@@ -139,8 +139,8 @@ The test scripts and results are kept in
 
 ## Round 9A — what was built, and how it scored
 
-Built on 6 December 2026. The portal does not call the checker yet; that is
-Round 9B.
+Built on 6 December 2026. The portal started using the checker in Round 9B
+(below).
 
 - `recruitment/form_check.py` — the checker. `check_form(document, files)` gives
   one of the answers above for the PDS or the WES, and nothing for any other
@@ -151,8 +151,8 @@ Round 9B.
 - Setting `FORM_CHECK_TESSERACT_CMD` (in `.env`) — where the Tesseract program
   is; `off` switches picture reading off.
 - A sixth answer, **Not checked**: the file is a picture and no text reader is
-  installed. Typed PDFs are still checked. Round 9B decides what the applicant
-  sees; the plan is to treat it like "Can't read".
+  installed. Typed PDFs are still checked. Round 9B accepts such a picture and
+  marks it "not checked" (see below).
 - 54 automated tests. Most stand in for the reader, so they run anywhere; eight
   use the real reader and are skipped where it is not installed.
 
@@ -195,6 +195,85 @@ each tried in both slots):
 These are still computer-made pictures. The real pictures from the team
 (below) decide the final tuning in Round 9D.
 
+## Round 9B — the applicant side: what was built
+
+Built on 6 December 2026. The office side (the policy choice, the note at
+screening, the audit entries) is Round 9C.
+
+What the applicant now meets on the PDS card and the WES card:
+
+- **Each file is read as soon as it is added.** While this happens the card
+  says "Checking that this is the right form…". A wrong file is refused and
+  **not kept**, and the card says why:
+  - another form: "This looks like the Work Experience Sheet, not the Personal
+    Data Sheet. Add it to the Work Experience Sheet card instead."
+  - the old form: "This is the 2017 Personal Data Sheet. The office accepts the
+    Revised 2026 form only…"
+  - another document: "This does not look like a page of the Personal Data
+    Sheet…"
+  - an unreadable picture: "We can't read this. Take a clearer photo: flat, in
+    good light, with the whole page showing. Or upload the form as a PDF."
+- **Photos are added page by page.** One page of the form is kept as a piece,
+  and the card counts: "The Personal Data Sheet has 4 pages. 2 of 4 added so
+  far." Until the form is whole the card says **Not ready yet**, and the bar at
+  the bottom does not count it as ready.
+- **When the form is whole** the card says "Recognised: Personal Data Sheet
+  (Revised 2026)." or "Recognised: Work Experience Sheet."
+- **Submit is refused** while either card is not recognised. The list of
+  problems at the top of the page names the card and the reason.
+- **Four pages.** A PDS with fewer than four pages cannot be submitted. For a
+  typed file the message names the missing page ("Not found: page 3"). For
+  photos the pages are only counted: a page number read from a photo is not
+  trusted enough to name the missing one.
+- **Corrected documents** sent after a return go through the same check, with
+  or without JavaScript.
+- **A document reused from an earlier application** brings its answer with it.
+  One stored before this round is read again, once.
+- The old warning about the 2017 form is gone; that form is now refused.
+- Every new message is in English and in Filipino.
+
+For the team:
+
+- `recruitment/form_gate.py` holds the gate. It is called where the applicant's
+  files come in: the upload, Submit, and the resubmission page.
+- The answer is kept with the stored document (`DocumentFormCheck`, migration
+  `0109`): which form, the answer, the year, the pages seen, and whether it was
+  read as text or as a picture. Round 9C shows it to the reviewer. The words
+  the reader saw are not kept.
+- `python manage.py check --deploy` warns (`recruitment.W001`) when the text
+  reader is not installed.
+- 27 new tests for the gate and 2 more for the checker. Other tests run with
+  the reader switched off, so they do not depend on Tesseract.
+
+Decided while building:
+
+- **A picture on a server with no text reader is accepted and marked "not
+  checked".** The Round 9A note said it would be treated like "Can't read", but
+  then a server without Tesseract would refuse every photo. Typed PDFs are
+  still checked there, and the deploy check warns that the reader is missing.
+- **"Can't read" is always refused for now.** The office's choice to accept
+  such a file and mark it comes in Round 9C.
+- **Files that do not come from an applicant are not checked**: the demo seeder
+  and the office's own tools work as before.
+- A typed PDF with almost no words on it is "not the form". It is not treated
+  as a picture.
+
+Checked in the browser (a throwaway database, synthetic files, the real text
+reader): the four refusals above, the page count from 1 of 4 to recognised,
+removing a page (back to "Not ready yet"), a typed PDF in place of the photos,
+the same file twice, Submit refused at 3 of 4 pages and accepted when whole,
+the Filipino wording, and a phone-width screen. A photo page took about 2 to 3
+seconds. The resubmission page was not walked in the browser; the automated
+tests cover it.
+
+Limits found:
+
+- A scanned PDF whose pictures cannot be taken out of the file is "can't
+  read". The applicant is told to upload the form as photos or as a typed PDF.
+- An extra sheet the applicant made (a continuation page without the form's
+  printed words) is refused when it is added as a file of its own. Inside one
+  PDF together with the form's pages it is accepted.
+
 ## What is needed from the team before the last round
 
 About 20 real pictures, with **no personal data** (print the blank forms):
@@ -214,7 +293,7 @@ No round is started until the team says go.
 | Round | What is built |
 |---|---|
 | **9A — The checker** (built 6 December 2026) | A service that takes a file and returns one of the answers above. Typed PDFs first, then pictures through Tesseract (straighten, read the top and bottom strips, vote on the year). A setting for the Tesseract command; when the program is missing, typed PDFs are still checked and pictures get the answer "not checked". Tests run without Tesseract by standing in for the reader; a few real-reader tests run only where it is installed. `AGENTS.md` and README: Tesseract added to the stack. |
-| **9B — The applicant side** | The answer on each slot at upload, the refusal messages in English and Filipino, the gate at Submit, the four-page check, the same check on resubmission and on reused documents. The old-form warning becomes the "Old form" refusal. |
+| **9B — The applicant side** (built 6 December 2026) | The answer on each slot at upload, the refusal messages in English and Filipino, the gate at Submit, the four-page check, the same check on resubmission and on reused documents. The old-form warning becomes the "Old form" refusal. |
 | **9C — The office side** | The Office Policy choice, the note on the document at screening, the audit entries for refused uploads and for policy changes, the admin view. |
 | **9D — Proving and tuning** | Run the real pictures from the team, tune the reader, record the final numbers here. Demo-server set-up script installs Tesseract. Guides: applicant steps, screening, installation (the extra program), operations. |
 

@@ -2195,7 +2195,7 @@ class StepByStepApplicantIntakeTests(BaseRecruitmentTestCase):
     # -- documents --------------------------------------------------------
     def test_a_single_pdf_is_kept_byte_for_byte(self):
         client, application = self.verified_client("single@example.com")
-        upload = self.pdf_upload("signed-pds", pages=4)
+        upload = self.form_pdf_upload("personal_data_sheet", "signed-pds")
         original = upload.read()
         upload.seek(0)
         response = self.upload(client, application, "personal_data_sheet", upload)
@@ -2320,7 +2320,9 @@ class StepByStepApplicantIntakeTests(BaseRecruitmentTestCase):
         client, application = self.verified_client("complete@example.com")
         for requirement in get_required_applicant_document_requirements(application):
             self.assertEqual(
-                self.upload(client, application, requirement.code, self.pdf_upload(requirement.code)).status_code,
+                self.upload(
+                    client, application, requirement.code, self.form_pdf_upload(requirement.code, requirement.code)
+                ).status_code,
                 200,
             )
         response = client.post(
@@ -2479,7 +2481,7 @@ class StepByStepApplicantIntakeTests(BaseRecruitmentTestCase):
         client, application = self.verified_client("receipt.journey@example.com")
         for slot in build_document_slot_states(application, performance_rating_applicable=False):
             if slot["required_now"]:
-                self.upload(client, application, slot["code"], self.pdf_upload(slot["code"]))
+                self.upload(client, application, slot["code"], self.form_pdf_upload(slot["code"], slot["code"]))
         with self.captureOnCommitCallbacks(execute=True):
             client.post(
                 reverse("applicant-application", kwargs={"token": application.public_token}),
@@ -2884,23 +2886,19 @@ class MyApplicationsAndLanguageEmailTests(BaseRecruitmentTestCase):
             queue_selection_under_review_notification(application, actor=self.secretariat)
         self.assertIn("Update on your application for", mail.outbox[-1].subject)
 
-    def test_old_2017_pds_gets_a_warning(self):
-        from reportlab.pdfgen import canvas as rl_canvas
+    def test_old_2017_pds_is_refused(self):
+        # Until the form check (December 2026) this was only a warning.
+        from recruitment.applicant_documents import get_document_parts
 
-        buffer = io.BytesIO()
-        pdf = rl_canvas.Canvas(buffer)
-        pdf.drawString(72, 720, "PERSONAL DATA SHEET")
-        pdf.drawString(72, 60, "CS FORM 212 (Revised 2017), Page 1 of 4")
-        pdf.showPage()
-        pdf.save()
-        old_pds = SimpleUploadedFile("pds-2017.pdf", buffer.getvalue(), content_type="application/pdf")
+        from .form_samples import typed_pds
 
+        old_pds = SimpleUploadedFile("pds-2017.pdf", typed_pds(year="2017"), content_type="application/pdf")
         client, application = self.open_portal_draft("old.pds@example.com")
         response = self.upload_portal_document(client, application, "personal_data_sheet", old_pds)
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("Revised 2017", response.json()["warning"])
-        fresh = self.upload_portal_document(client, application, "diploma")
-        self.assertNotIn("warning", fresh.json())
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("2017", response.json()["error"])
+        self.assertIn("Revised 2026", response.json()["error"])
+        self.assertFalse(get_document_parts(application).exists())
 
     def test_help_page_is_translated(self):
         client = Client()

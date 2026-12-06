@@ -10,12 +10,13 @@
      data-title="{{ slot.requirement.title }}"
      data-required="{% if slot.required_now %}true{% else %}false{% endif %}"
      data-upload-url="{% url upload_url_name application.public_token slot.code %}"
+     {% if slot.checked_form %}data-form-check{% endif %}
      {% if slot.requirement.conditional_on_performance_rating %}data-conditional-performance-rating{% endif %}
      {% if not slot.applies %}hidden{% endif %}>
     <div class="rg-doc-card__head">
         <h3 class="rg-doc-card__title">{{ slot.requirement.title }}</h3>
         <span class="rg-doc-card__status" data-doc-status>
-            {% if slot.is_ready %}&#10003; {% translate "Ready" %}{% elif slot.required_now %}{% translate "Required" %}{% else %}{% translate "If applicable" %}{% endif %}
+            {% if slot.is_ready %}&#10003; {% translate "Ready" %}{% elif slot.check and not slot.check.ok %}{% translate "Not ready yet" %}{% elif slot.required_now %}{% translate "Required" %}{% else %}{% translate "If applicable" %}{% endif %}
         </span>
     </div>
     {% if returned %}
@@ -26,7 +27,7 @@
     {% endif %}
     <p class="rg-doc-card__hint">{{ slot.requirement.help_text }}</p>
     {% if slot.code == "personal_data_sheet" %}
-    <p class="rg-doc-card__note" data-pds-version-note>{% translate "Use the <strong>Revised 2026</strong> PDS. The old 2017 form may be returned to you." %}</p>
+    <p class="rg-doc-card__note" data-pds-version-note>{% translate "Use the <strong>Revised 2026</strong> PDS, all four pages. The old 2017 form is not accepted." %}</p>
     {% endif %}
     {% include "recruitment/includes/requirement_downloads.html" with downloads=slot.requirement.downloads compact=True %}
 
@@ -55,6 +56,10 @@
     <ul class="rg-doc-parts" data-part-list>
         {% for part in slot.parts %}{% include "recruitment/includes/applicant_document_part.html" %}{% endfor %}
     </ul>
+    {% if slot.checked_form %}
+    {# What the form check found for the files above (recruitment/form_gate.py). #}
+    <p class="rg-doc-card__check{% if slot.check.ok %} is-ok{% endif %}" data-doc-check role="status"{% if not slot.check.message %} hidden{% endif %}>{{ slot.check.message }}</p>
+    {% endif %}
     <div class="rg-doc-card__error" data-doc-error role="alert" hidden></div>
     <div class="rg-doc-card__warning" data-doc-warning role="status" hidden></div>
 

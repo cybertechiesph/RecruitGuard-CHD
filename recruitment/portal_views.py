@@ -12,13 +12,13 @@ from django.views import View
 from django.utils import timezone
 from django.views.generic import FormView, TemplateView
 
+from . import form_gate
 from .applicant_documents import (
     add_applicant_document_part,
     build_document_slot_states,
     clear_applicant_document_parts,
     get_document_parts,
     get_reusable_documents,
-    looks_like_old_pds,
     purge_applicant_document_parts,
     read_applicant_document_part,
     add_resubmission_part,
@@ -54,7 +54,6 @@ from .requirements import (
     PDS_FORM_DOWNLOAD,
     PDS_OFFICIAL_GUIDE_DOWNLOAD,
     PERFORMANCE_RATING,
-    PERSONAL_DATA_SHEET,
     WES_FORM_DOWNLOAD,
     get_applicant_document_requirements,
 )
@@ -775,6 +774,8 @@ def application_script_strings():
         "photo_blurry": _("This photo looks blurry."),
         "photo_saved_check": _("It was saved. Tap View to check you can read it, and take it again if not."),
         "ready": _("Ready"),
+        "not_ready": _("Not ready yet"),
+        "checking": _("Checking that this is the right form…"),
         "required": _("Required"),
         "if_applicable": _("If applicable"),
         "add_another": _("Add another file"),
@@ -829,7 +830,13 @@ class ApplicantApplicationView(ApplicantDraftAccessMixin, TemplateView):
         }
 
     def get_context_data(
-        self, form=None, submit_errors=None, attempted_submit=False, missing_documents=None, **kwargs
+        self,
+        form=None,
+        submit_errors=None,
+        attempted_submit=False,
+        missing_documents=None,
+        form_problems=None,
+        **kwargs,
     ):
         context = super().get_context_data(**kwargs)
         application = self.application
@@ -858,6 +865,11 @@ class ApplicantApplicationView(ApplicantDraftAccessMixin, TemplateView):
                 "submit_errors": submit_errors or [],
                 "attempted_submit": attempted_submit,
                 "missing_documents": missing_documents or [],
+                # PDS / Work Experience Sheet slots the form check does not let through.
+                "form_problems": [
+                    {"code": check.code, "title": form_gate.FORM_NAMES[check.code], "message": check.message}
+                    for check in form_problems or []
+                ],
                 "deadline_soon": bool(
                     application.position.intake_closes_at
                     and application.position.intake_closes_at - timezone.now() <= timedelta(days=3)
@@ -890,7 +902,13 @@ class ApplicantApplicationView(ApplicantDraftAccessMixin, TemplateView):
         slots = build_document_slot_states(
             self.application, performance_rating_applicable=self.performance_rating_applicable()
         )
-        return [slot for slot in slots if slot["required_now"] and not slot["is_ready"]]
+        # A slot that holds files the form check does not accept is not "missing": it is
+        # reported with its own reason (form_gate.submit_problems).
+        return [
+            slot
+            for slot in slots
+            if slot["required_now"] and not slot["parts"] and slot["legacy_document"] is None
+        ]
 
     def post(self, request, *args, **kwargs):
         action = request.POST.get("action", "save")
@@ -916,14 +934,23 @@ class ApplicantApplicationView(ApplicantDraftAccessMixin, TemplateView):
             messages.success(request, _("Your answers were saved. Files are saved as soon as you add them."))
             return redirect("applicant-application", token=self.application.public_token)
 
-        # One round of errors: missing documents are listed together with any form errors.
+        # One round of errors: missing documents and forms that are not the right file are
+        # listed together with any form errors.
         missing = self._missing_required_documents()
-        if not is_valid or missing:
+        form_problems = form_gate.submit_problems(self.application)
+        if not is_valid or missing or form_problems:
             return self.render_to_response(
-                self.get_context_data(form=form, attempted_submit=True, missing_documents=missing)
+                self.get_context_data(
+                    form=form,
+                    attempted_submit=True,
+                    missing_documents=missing,
+                    form_problems=form_problems,
+                )
             )
 
         application = self.application
+        # Kept with each stored document, for the reviewer and for reuse in a later application.
+        form_gate.keep_answers(application)
         application.checklist_privacy_consent = True
         if application.privacy_consent_at is None:
             # A draft started before the privacy page existed: the certification ticked at
@@ -964,12 +991,10 @@ class ApplicantDocumentPartUploadView(ApplicantDraftAccessMixin, View):
             return JsonResponse({"error": _("Choose a file to upload.")}, status=400)
         document_key = kwargs["code"]
         try:
-            part = add_applicant_document_part(self.application, document_key, uploaded_file)
+            add_applicant_document_part(self.application, document_key, uploaded_file)
         except ValueError as exc:
             return JsonResponse({"error": str(exc)}, status=400)
-        payload = self._slot_payload(document_key)
-        _add_old_pds_warning(payload, document_key, part)
-        return JsonResponse(payload)
+        return JsonResponse(self._slot_payload(document_key))
 
     def _slot_payload(self, document_key):
         for slot in build_document_slot_states(
@@ -978,15 +1003,6 @@ class ApplicantDocumentPartUploadView(ApplicantDraftAccessMixin, View):
             if slot["code"] == document_key:
                 return slot_state_payload(slot)
         return {"code": document_key, "is_ready": False, "parts": []}
-
-
-def _add_old_pds_warning(payload, document_key, part):
-    if document_key == PERSONAL_DATA_SHEET and looks_like_old_pds(part):
-        payload["warning"] = _(
-            "This looks like the old PDS (Revised 2017). The office needs the Revised 2026 form, "
-            "so this may be returned to you. Download the 2026 form from this card, fill it in, "
-            "and upload it instead."
-        )
 
 
 class ApplicantDocumentReuseView(ApplicantDocumentPartUploadView):
@@ -1077,12 +1093,10 @@ class ApplicantResubmitPartUploadView(ApplicantResubmissionAccessMixin, View):
         document_key = kwargs["code"]
         allowed = {requirement.code for requirement in self.requirements}
         try:
-            part = add_resubmission_part(self.application, document_key, uploaded_file, allowed)
+            add_resubmission_part(self.application, document_key, uploaded_file, allowed)
         except ValueError as exc:
             return JsonResponse({"error": str(exc)}, status=400)
-        payload = self._slot_payload(document_key)
-        _add_old_pds_warning(payload, document_key, part)
-        return JsonResponse(payload)
+        return JsonResponse(self._slot_payload(document_key))
 
 
 class ApplicantResubmitPartDeleteView(ApplicantResubmissionAccessMixin, View):
@@ -1772,6 +1786,11 @@ class ApplicantResubmissionView(TemplateView):
             codes = {requirement.code for requirement in requirements}
             staged = staged_resubmission_uploads(application, codes)
             if staged:
+                problems = form_gate.submit_problems(application, codes, staged_only=True)
+                if problems:
+                    for check in problems:
+                        messages.error(request, f"{form_gate.FORM_NAMES[check.code]}: {check.message}")
+                    return self.render_to_response(self.get_context_data(application=application))
                 # The upload cards already staged each file; send them all in one go.
                 try:
                     submit_document_resubmission(
@@ -1780,6 +1799,7 @@ class ApplicantResubmissionView(TemplateView):
                 except ValueError as exc:
                     messages.error(request, str(exc))
                     return self.render_to_response(self.get_context_data(application=application))
+                form_gate.keep_answers(application, codes, staged_only=True)
                 purge_applicant_document_parts(application)
                 messages.success(request, _("Your documents have been resubmitted for review."))
                 return redirect("applicant-status-link", token=application.public_token)
@@ -1793,11 +1813,21 @@ class ApplicantResubmissionView(TemplateView):
                 request.POST, request.FILES, requirements=requirements, remarks_by_code=remarks_by_code
             )
             if resubmission_form.is_valid():
+                uploads = resubmission_form.get_uploads()
+                checks, problems = form_gate.check_plain_uploads(uploads)
+                if problems:
+                    for problem in problems:
+                        messages.error(request, problem)
+                    return self.render_to_response(
+                        self.get_context_data(
+                            application=application, resubmission_form=resubmission_form
+                        )
+                    )
                 try:
                     submit_document_resubmission(
                         application,
                         application.applicant,
-                        resubmission_form.get_uploads(),
+                        uploads,
                         email_verified_in_session=True,
                     )
                 except ValueError as exc:
@@ -1807,6 +1837,7 @@ class ApplicantResubmissionView(TemplateView):
                             application=application, resubmission_form=resubmission_form
                         )
                     )
+                form_gate.keep_plain_upload_answers(application, checks)
                 messages.success(request, _("Your documents have been resubmitted for review."))
                 return redirect("applicant-status-link", token=application.public_token)
             return self.render_to_response(

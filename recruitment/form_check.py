@@ -124,6 +124,24 @@ class PageReading:
     def shows_the_pds(self):
         return self.pds_title or self.form_number
 
+    def as_dict(self):
+        """For storing beside the file. Only what was found is kept, never the words read."""
+        data = asdict(self)
+        data["years"] = list(self.years)
+        return data
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(
+            source=str(data.get("source") or "unread"),
+            readable=bool(data.get("readable")),
+            pds_title=bool(data.get("pds_title")),
+            wes_title=bool(data.get("wes_title")),
+            form_number=bool(data.get("form_number")),
+            years=tuple(str(year) for year in data.get("years") or ()),
+            page_number=int(data.get("page_number") or 0),
+        )
+
 
 @dataclass(frozen=True)
 class FormCheckResult:
@@ -403,10 +421,13 @@ def read_picture(image, first_turn=0, deadline=None):
 
 
 def _picture_on(pdf_page):
-    """The scan inside a PDF page: its largest picture, turned the way the page shows it."""
-    best = None
+    """The scan inside a PDF page: (its largest picture, turned the way the page shows it;
+    whether the page holds any picture at all). A page with pictures that cannot be used
+    stays unread; a page with none is a typed page, however little it says."""
+    best, has_pictures = None, False
     try:
         for embedded in pdf_page.images:
+            has_pictures = True
             picture = embedded.image
             if picture is None or min(picture.size) < SMALLEST_PICTURE_EDGE_PX:
                 continue
@@ -415,8 +436,8 @@ def _picture_on(pdf_page):
         if best is not None and pdf_page.rotation:
             best = best.rotate(-pdf_page.rotation, expand=True)
     except Exception:  # an image format pypdf cannot unpack: the page stays unread
-        return None
-    return best
+        return None, True
+    return best, has_pictures
 
 
 class _Reader:
@@ -453,11 +474,14 @@ class _Reader:
             if len(re.findall(r"[A-Za-z]", text)) >= TYPED_PAGE_MIN_LETTERS:
                 self.readings.append(read_typed_page(text))
                 continue
-            picture = _picture_on(page)
-            if picture is None:
+            picture, has_pictures = _picture_on(page)
+            if picture is not None:
+                self._add_picture(picture)
+            elif has_pictures:
                 self.readings.append(PageReading(source="unread"))
             else:
-                self._add_picture(picture)
+                # Nearly empty, and not a scan: a typed page that is not the form.
+                self.readings.append(read_typed_page(text))
 
     def add_picture_file(self, raw_bytes):
         self.page_count += 1
@@ -556,6 +580,28 @@ def is_checked_form(requirement_code):
     return requirement_code in CHECKED_FORMS
 
 
+def read_file(raw_bytes, content_type):
+    """What one file shows, page by page: (pages read, pages in the file). The portal keeps
+    this beside each file an applicant adds, so a document made of several files is read
+    once per file and not again every time another page is added."""
+    reader = _Reader()
+    if content_type == "application/pdf":
+        reader.add_pdf(raw_bytes)
+    else:
+        reader.add_picture_file(raw_bytes)
+    return tuple(reader.readings), reader.page_count
+
+
+def decide(requirement_code, readings, page_count):
+    """The answer for one document slot from the pages already read (see read_file)."""
+    if not is_checked_form(requirement_code):
+        return None
+    readings = list(readings)
+    if requirement_code == PERSONAL_DATA_SHEET:
+        return _decide_pds(readings, page_count)
+    return _decide_wes(readings, page_count)
+
+
 def check_form(requirement_code, files):
     """Check the files of one document slot, in order.
 
@@ -570,6 +616,4 @@ def check_form(requirement_code, files):
             reader.add_pdf(raw_bytes)
         else:
             reader.add_picture_file(raw_bytes)
-    if requirement_code == PERSONAL_DATA_SHEET:
-        return _decide_pds(reader.readings, reader.page_count)
-    return _decide_wes(reader.readings, reader.page_count)
+    return decide(requirement_code, reader.readings, reader.page_count)
