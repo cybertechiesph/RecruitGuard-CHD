@@ -1,0 +1,20 @@
+{% extends "internal_base.html" %}
+
+{% block internal_title %}You applied for this vacancy{% endblock %}
+
+{% block breadcrumb %}
+<span class="rg-breadcrumb-sep">›</span>
+<span class="rg-breadcrumb-current">You applied for this vacancy</span>
+{% endblock %}
+
+{% block content %}
+<div class="rg-forbidden-shell">
+    <h1 class="rg-forbidden-title">You applied for this vacancy</h1>
+    <p class="rg-forbidden-copy">{{ own_application_message }}</p>
+    <p class="rg-forbidden-copy">
+        You can still follow your application from the applicant portal, like any other
+        applicant. If this is a mistake, tell your System Administrator.
+    </p>
+    <a href="{% url 'dashboard' %}" class="btn btn-rg-primary">Back to the portal</a>
+</div>
+{% endblock %}

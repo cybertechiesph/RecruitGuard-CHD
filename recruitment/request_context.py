@@ -26,6 +26,11 @@ class AuditRequestContextMiddleware:
             _current_request.reset(token)
 
 
+def current_request():
+    """The request being answered, or None outside one (a command, a test calling a service)."""
+    return _current_request.get()
+
+
 def current_session_tag():
     """Hashed tag of the active browser session, or "" outside a request.
 

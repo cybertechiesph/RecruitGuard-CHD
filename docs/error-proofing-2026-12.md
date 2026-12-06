@@ -102,7 +102,8 @@ These were chosen as the smallest safe rule. The office may want a different one
 3. A position reference can be saved as Salary Grade 28 and First Level. Should the level
    follow the salary grade?
 4. A staff account can use an email address that an applicant also uses. Should that be
-   refused?
+   refused? (It is still allowed, but see "A staff member's own application" below: the
+   account is kept out of the vacancies that person applied for.)
 
 ## Not covered by the hunt
 
@@ -122,7 +123,45 @@ These were chosen as the smallest safe rule. The office may want a different one
   vacancy's interview page (the tick box beside "Mark absent"), the application page while
   the CAR is waiting, and the "Deactivate account" confirmation.
 
+## Follow-up: a staff member's own application
+
+Question 4 above led to a check: could a staff member process their own application? They
+could. Access was decided by role only, and an applicant is always a separate account, so
+in a trial a Secretariat marked their own application Qualified and gave it an exam score
+of 100, a panel member rated their own interview, and an Appointing Authority selected
+themselves. Nothing warned at any step.
+
+**The rule now:** a staff account takes no part in a vacancy for which an application was
+sent in with that account's own email address.
+
+- It covers the whole vacancy: its applications (their own and the other candidates'), its
+  exam, interview, CAR and results pages, and editing the vacancy itself. One application
+  alone would not be enough: the CAR and the selection can be reached from another
+  candidate's page, and marking a competitor "not qualified" is the same conflict.
+- The person sees a page that says why ("You applied for this vacancy"), and each refused
+  attempt is written to the audit log as "Own Application Access Refused".
+- The vacancy no longer appears in that person's queue, batches or past records.
+- The System Administrator's page for the account names the vacancies it is kept out of.
+- Other vacancies, and the other staff of the office, are not affected. The person still
+  follows their own application from the applicant portal like any other applicant.
+- An application's email is proven by an emailed code before the application can be sent,
+  so nobody can lock a staff member out by typing that person's address.
+
+**What it cannot do:**
+
+- It compares email addresses only. A staff member who applies with a different, personal
+  address is not seen. Matching names would be wrong: two people can share a name.
+- Nobody takes over by itself. If the office has only one account in a role and that
+  person applied, the office needs a second account in that role for that vacancy.
+- The vacancy's title still shows in the Vacancies list, and an older notice in the bell
+  may still name it. Opening either leads to the page that says why.
+
+The code is in `recruitment/services/access.py` (the rule) and
+`recruitment/own_application_guard.py` (applies it to every internal page that opens an
+application or a vacancy). Tests: `recruitment/tests/test_own_application.py`.
+
 ## For whoever updates a server
 
-This round adds one migration, `0113_error_proofing_audit_action` (it only adds the audit
-log label "Interview Ratings Removed"). Run `python manage.py migrate` after updating.
+This work adds two migrations, `0113_error_proofing_audit_action` and
+`0114_own_application_audit_action`. Each only adds an audit log label ("Interview Ratings
+Removed", "Own Application Access Refused"). Run `python manage.py migrate` after updating.

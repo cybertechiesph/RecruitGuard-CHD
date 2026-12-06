@@ -85,6 +85,16 @@ This document summarizes the key cybersecurity rules and protection logic of Rec
 - Access may be limited further by the current workflow stage.
 - Stage-restricted actions must not be exposed or permitted prematurely.
 
+### A Staff Member's Own Application
+- A staff account takes no part in a vacancy for which an application was sent in with that
+  account's own email address: it cannot open or act on any application of that vacancy, or
+  on the vacancy itself. This holds for every staff role.
+- The whole vacancy is closed to the account, not only its own application, because the
+  candidates of a vacancy are ranked and selected against one another.
+- The person is told why, and every refused attempt is written to the audit log.
+- The check compares email addresses only. It does not see a staff member who applies with
+  a different, personal address.
+
 ---
 
 ## 5. Routing Security Rules
@@ -185,6 +195,7 @@ The following categories must be logged where applicable:
 - export generation
 - sensitive access events
 - denied evidence download and export attempts where applicable
+- refused attempts by a staff member to open a vacancy they applied for themselves
 - audit-log viewing where applicable
 
 ---

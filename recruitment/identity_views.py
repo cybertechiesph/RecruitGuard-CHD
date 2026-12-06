@@ -29,7 +29,7 @@ from .forms import (
     InternalUserCreateForm,
     InternalUserUpdateForm,
 )
-from .models import AccountPermission, AuditLog, RecruitmentUser
+from .models import AccountPermission, AuditLog, PositionPosting, RecruitmentUser
 from .permissions import (
     INTERNAL_MFA_USER_SESSION_KEY,
     INTERNAL_MFA_VERIFIED_SESSION_KEY,
@@ -43,6 +43,7 @@ from .services import (
     account_permission_rows,
     accounts_with_permission_changes,
     account_leaving_notes,
+    own_application_vacancy_ids,
     active_colleague_count,
     interviews_with_unfinished_ratings,
     clear_permission_changes_for_new_role,
@@ -416,6 +417,13 @@ class InternalUserDetailView(LoginRequiredMixin, SystemAdministratorRequiredMixi
                 "reactivated. Their records and history stay.",
                 *account_leaving_notes(account),
             ]
+        )
+        # A staff member takes no part in a vacancy they applied for themselves: the
+        # administrator sees which vacancies that is, to know why the account is refused there.
+        context["own_application_vacancies"] = list(
+            PositionPosting.objects.filter(pk__in=own_application_vacancy_ids(account)).order_by(
+                "job_code"
+            )
         )
         return context
 

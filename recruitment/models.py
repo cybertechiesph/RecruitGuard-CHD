@@ -5532,6 +5532,10 @@ class AuditLog(TimestampedModel):
         EVIDENCE_ARCHIVED = "evidence_archived", "Evidence Archived"
         EVIDENCE_RESTORED = "evidence_restored", "Evidence Restored"
         EVIDENCE_ACCESS_DENIED = "evidence_access_denied", "Evidence Access Denied"
+        OWN_APPLICATION_ACCESS_REFUSED = (
+            "own_application_access_refused",
+            "Own Application Access Refused",
+        )
         PROTECTED_RECORD_VIEWED = "protected_record_viewed", "Protected Record Viewed"
         EVIDENCE_VAULT_VIEWED = "evidence_vault_viewed", "Evidence Vault Viewed"
         AUDIT_LOG_VIEWED = "audit_log_viewed", "Audit Log Viewed"
@@ -5552,6 +5556,7 @@ class AuditLog(TimestampedModel):
         Action.EXPORT_DENIED,
         Action.EVIDENCE_DOWNLOADED,
         Action.EVIDENCE_ACCESS_DENIED,
+        Action.OWN_APPLICATION_ACCESS_REFUSED,
         Action.APPLICATION_OTP_FAILED,
         Action.APPLICATION_OTP_LOCKED,
         Action.INTERNAL_EMAIL_CHANGE_FAILED,
@@ -5779,6 +5784,7 @@ AUDIT_ACTION_CATEGORIES = {
             AuditLog.Action.PROTECTED_RECORD_VIEWED,
             AuditLog.Action.EVIDENCE_VAULT_VIEWED,
             AuditLog.Action.EVIDENCE_ACCESS_DENIED,
+            AuditLog.Action.OWN_APPLICATION_ACCESS_REFUSED,
             AuditLog.Action.AUDIT_LOG_VIEWED,
         ],
     },

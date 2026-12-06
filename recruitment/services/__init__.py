@@ -80,6 +80,9 @@ from .access import (
     user_is_on_vacancy_panel,
     _panel_position_q,
     user_can_view_application,
+    own_application_message,
+    own_application_vacancy_ids,
+    user_applied_to_vacancy,
     get_effective_role_for_action,
     user_can_process_application,
 )

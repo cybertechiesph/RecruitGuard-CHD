@@ -47,6 +47,15 @@
                     <dt>Last sign-in</dt><dd>{% if account.last_login %}{{ account.last_login|date:"M j, Y, g:i A" }}{% else %}Never{% endif %}</dd>
                     <dt>Password</dt><dd>{% if has_password %}Set{% else %}Not set yet &mdash; waiting for them to use their invitation link{% endif %}</dd>
                 </dl>
+                {% if own_application_vacancies %}
+                    <p class="rg-adm-muted" data-own-application-note style="margin-top:0.75rem;">
+                        An application was sent in with this account&rsquo;s email address for
+                        {% for vacancy in own_application_vacancies %}{{ vacancy.title }} ({{ vacancy.job_code }}){% if not forloop.last %}, {% endif %}{% endfor %}.
+                        This account takes no part in {{ own_application_vacancies|length|pluralize:"that vacancy,those vacancies" }}:
+                        it cannot open {{ own_application_vacancies|length|pluralize:"its,their" }} applications. Another member of the office handles
+                        {{ own_application_vacancies|length|pluralize:"it,them" }}.
+                    </p>
+                {% endif %}
             </section>
         </div>
 

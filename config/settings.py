@@ -77,6 +77,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "config.middleware.WorkflowConflictMiddleware",
+    # A staff member takes no part in a vacancy they applied for themselves.
+    "recruitment.own_application_guard.OwnApplicationGuardMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"

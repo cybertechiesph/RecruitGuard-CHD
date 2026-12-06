@@ -11,8 +11,67 @@ from ..models import (
     RecruitmentCase,
     RecruitmentUser,
 )
+from .. import request_context
 from ..permissions import WORKFLOW_PROCESSOR_ROLES
 from . import car, common, entries, interview, routing, workflow_map
+
+
+# ---------------------------------------------------------------------------
+# A staff member's own application (December 2026)
+#
+# Access is by role, and an applicant is always a separate account, so nothing used to stop a
+# staff member from screening, scoring, rating or selecting themselves. The rule: a staff
+# account takes no part in a vacancy for which an application was sent in with that account's
+# own email address. The whole vacancy, not only that one application: the CAR ranks every
+# candidate together and the selection is made among them, so acting on a competitor is the
+# same conflict. An application's email is proven by the emailed code before it can be sent,
+# so nobody else can lock a staff member out by typing their address.
+#
+# What it cannot see: a staff member who applies with a different, personal address.
+# ---------------------------------------------------------------------------
+
+
+def _staff_email(user):
+    if not getattr(user, "is_authenticated", False):
+        return ""
+    if user.role == RecruitmentUser.Role.APPLICANT:
+        return ""
+    return (user.email or "").strip().lower()
+
+
+def own_application_vacancy_ids(user):
+    """The vacancies this staff account takes no part in: those with an application that was
+    sent in with the account's own email address, whatever happened to it since."""
+    email = _staff_email(user)
+    if not email:
+        return frozenset()
+    request = request_context.current_request()
+    cache = None
+    if request is not None:
+        # One look-up per page, however many applications the page lists.
+        cache = request.__dict__.setdefault("_own_application_vacancies", {})
+        if (user.pk, email) in cache:
+            return cache[(user.pk, email)]
+    found = frozenset(
+        RecruitmentApplication.objects.filter(submitted_at__isnull=False)
+        .filter(Q(applicant_email__iexact=email) | Q(applicant__email__iexact=email))
+        .values_list("position_id", flat=True)
+    )
+    if cache is not None:
+        cache[(user.pk, email)] = found
+    return found
+
+
+def user_applied_to_vacancy(user, posting):
+    """True when this staff account must stay out of the vacancy (a posting or its id)."""
+    return getattr(posting, "pk", posting) in own_application_vacancy_ids(user)
+
+
+def own_application_message(posting):
+    return (
+        f"An application for {posting.title} was sent in with your own email address, so this "
+        "account takes no part in that vacancy. Another member of the office handles it."
+    )
 
 
 def get_visible_positions_for_user(user):
@@ -82,6 +141,9 @@ def get_queue_for_user(user):
     queryset = (assigned_queryset | support_queryset).distinct()
     if user.role == RecruitmentUser.Role.HRMPSB_MEMBER:
         queryset = queryset.filter(_panel_position_q(user)).distinct()
+    own_vacancies = own_application_vacancy_ids(user)
+    if own_vacancies:
+        queryset = queryset.exclude(position_id__in=own_vacancies)
     # Urgency ordering: oldest stage-entry first, so the most overdue cases (the
     # longest in their current stage) lead the queue instead of being buried in
     # insertion order. pk breaks ties deterministically.
@@ -124,6 +186,9 @@ def get_closed_cases_for_user(user):
         queryset = queryset.filter(case__current_stage=RecruitmentCase.Stage.CLOSED)
     else:  # is_exporter only — no role currently, kept for completeness
         queryset = queryset.exclude(case__current_stage=RecruitmentCase.Stage.CLOSED)
+    own_vacancies = own_application_vacancy_ids(user)
+    if own_vacancies:
+        queryset = queryset.exclude(position_id__in=own_vacancies)
     return queryset.order_by("-closed_at", "-updated_at", "pk").distinct()
 
 
@@ -190,6 +255,7 @@ def get_followed_applications(user):
             case__case_status=RecruitmentCase.CaseStatus.ACTIVE,
             case__current_stage__in=LEVEL_TWO_FOLLOW_STAGES,
         )
+        .exclude(position_id__in=own_application_vacancy_ids(user))
         .select_related("position", "case")
         .order_by("reference_number")
     )
@@ -233,6 +299,8 @@ def _panel_position_q(user):
 def user_can_view_application(user, application):
     if user.role == RecruitmentUser.Role.APPLICANT:
         return application.applicant_id == user.id
+    if user_applied_to_vacancy(user, application.position_id):
+        return False
     if not user_is_on_vacancy_panel(user, application.position):
         # 4a: an end-user member sees only the vacancies they sit on.
         return False
@@ -275,6 +343,8 @@ def user_can_process_application(user, application):
     case = getattr(application, "case", None)
     effective_role = get_effective_role_for_action(user, application)
     if not effective_role:
+        return False
+    if user_applied_to_vacancy(user, application.position_id):
         return False
     expected_role = case.current_handler_role if case else application.current_handler_role
     if effective_role != expected_role:
