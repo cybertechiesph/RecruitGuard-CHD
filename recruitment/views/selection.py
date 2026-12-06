@@ -14,7 +14,7 @@ from ..forms import (
     CosVacancyDeliberationRescindForm,
     FinalSelectionRescindForm,
 )
-from ..models import RecruitmentApplication
+from ..models import RecruitmentApplication, RecruitmentUser
 from ..permissions import WorkflowProcessorRequiredMixin
 from ..services import (
     get_cos_pick_for_case,
@@ -26,12 +26,18 @@ from ..services import (
     get_latest_finalized_comparative_assessment_report,
     record_final_selection,
     record_no_appointment,
+    results_sender_role,
     user_can_record_final_selection,
     user_can_record_no_appointment,
     user_can_view_application,
 )
 from .common import _add_validation_errors_to_form, _format_form_errors, logger
 from .case import _render_application_detail_with_overrides
+
+
+def _results_sender_label(application):
+    """Client fix (December 2026): who sends the vacancy's results once the memo is posted."""
+    return RecruitmentUser.Role(results_sender_role(application.position)).label
 
 
 class FinalSelectionRescindView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View):
@@ -146,7 +152,9 @@ class FinalSelectionView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, Vie
             else:
                 messages.success(
                     request,
-                    "Final selection recorded from the CAR. Applicant cases were updated.",
+                    "Final selection recorded from the CAR. The applicants are not told yet: "
+                    f"the {_results_sender_label(application)} sends the results after the "
+                    "memo is posted.",
                 )
                 return redirect("application-detail", pk=selection.selected_application_id)
         else:
@@ -191,7 +199,9 @@ class NoAppointmentView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View
             )
         messages.success(
             request,
-            "No appointment recorded. The remaining candidates were closed as not selected.",
+            "No appointment recorded. The remaining candidates were closed as not selected. "
+            f"They are told when the {_results_sender_label(application)} sends the "
+            "results, after the memo is posted.",
         )
         first_item = report.items.order_by("rank_order", "id").first()
         return redirect(

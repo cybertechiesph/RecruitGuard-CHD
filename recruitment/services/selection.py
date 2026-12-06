@@ -20,11 +20,6 @@ from ..models import (
     RecruitmentUser,
     RoutingHistory,
 )
-from ..notification_services import (
-    queue_non_selected_applicant_notification,
-    queue_selection_under_review_notification,
-    queue_selected_applicant_notification,
-)
 from . import (
     access,
     audit,
@@ -36,6 +31,7 @@ from . import (
     entries,
     intake,
     interview,
+    results,
     routing,
     workflow_map,
 )
@@ -910,7 +906,8 @@ def _close_car_item_as_non_selected(
         description=description,
         metadata=metadata,
     )
-    queue_non_selected_applicant_notification(target_application, actor=actor)
+    # Client fix (December 2026): the result waits for the memo (services/results.py).
+    results.hold_result(target_application)
     return target_application
 
 
@@ -962,6 +959,7 @@ def record_no_appointment(application, actor, reason):
         },
     )
     case_notices.emit_vacancy_decided_panel_notifications(report.recruitment_entry)
+    results.notify_results_ready(report.recruitment_entry)
     return report
 
 
@@ -1150,13 +1148,18 @@ def record_final_selection(application, actor, cleaned_data):
                 actor,
                 next_role,
                 title=f"{target_application.reference_label} is now in your queue for completion",
-                body="The applicant was selected and is ready for completion tracking.",
+                body=(
+                    "The applicant was selected and is ready for completion tracking. The "
+                    "applicants are told once the results are sent, after the memo is posted."
+                ),
                 tab="completion",
             )
-            queue_selected_applicant_notification(target_application, actor=actor)
+            # Client fix (December 2026): the result waits for the memo (services/results.py).
+            results.hold_result(target_application)
     case_notices.emit_vacancy_decided_panel_notifications(
         report.recruitment_entry, selected_application=selection.selected_application
     )
+    results.notify_results_ready(report.recruitment_entry)
     return selection
 
 
@@ -1299,7 +1302,8 @@ def rescind_final_selection(selection, actor, reason, *, reference=""):
         exclude_user_ids={actor.id},
     )
     for application in restored:
-        queue_selection_under_review_notification(application, actor=actor)
+        # Only applicants who were already told their result hear that it is no longer final.
+        results.tell_applicant_result_taken_back(application, actor)
     return selection, restored
 
 
@@ -1450,10 +1454,13 @@ def record_final_decision(application, actor, cleaned_data):
             actor,
             next_role,
             title=f"{application.reference_label} is now in your queue for completion",
-            body="The applicant was selected and is ready for completion tracking.",
+            body=(
+                "The applicant was selected and is ready for completion tracking. The "
+                "applicants are told once the results are sent, after the memo is posted."
+            ),
             tab="completion",
         )
-        queue_selected_applicant_notification(application, actor=actor)
-    else:
-        queue_non_selected_applicant_notification(application, actor=actor)
+    # Client fix (December 2026): the result waits for the memo (services/results.py).
+    results.hold_result(application)
+    results.notify_results_ready(application.position)
     return decision

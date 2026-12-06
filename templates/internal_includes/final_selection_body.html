@@ -241,7 +241,7 @@ Standards applied:
 <details class="rg-icard rg-fs-fold"{% if no_appointment_form.errors %} open{% endif %}>
     <summary class="rg-fs-fold__summary">No appointment (failure of search)</summary>
     <p class="rg-icard__subtitle rg-fs-fold__copy">
-        Every remaining candidate is told they were not selected. The vacancy can then be published again as a new vacancy.
+        Every remaining candidate is closed as not selected. They are told when the results are sent, after the memo is posted. The vacancy can then be published again as a new vacancy.
     </p>
     <form method="post" action="{% url 'no-appointment-record' application.pk %}" novalidate>
         {% csrf_token %}
@@ -350,7 +350,7 @@ Standards applied:
                     &mdash; you are selecting <strong id="fs-modal-deviation-selected">&mdash;</strong>.
                 </p>
                 <p class="mb-0" style="font-size:0.78rem; color:#5f6c78;">
-                    This records the official Plantilla final selection and moves the selected applicant to completion tracking.
+                    This records the official Plantilla final selection and moves the selected applicant to completion tracking. Nobody is told until the results are sent, after the memo is posted.
                 </p>
             </div>
             <div class="modal-footer" style="border-top:1px solid #e5e7eb; padding:0.75rem 1.25rem; display:flex; justify-content:flex-end; gap:0.5rem;">

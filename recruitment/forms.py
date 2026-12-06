@@ -1364,6 +1364,39 @@ class ReminderNotificationForm(BootstrapFormMixin, forms.Form):
         return deadline
 
 
+class ResultReleaseForm(BootstrapFormMixin, forms.Form):
+    """Send a vacancy's held results (client fix, December 2026: "They have to post the memo
+    first before announcing anything")."""
+
+    memo_posted = forms.BooleanField(
+        label="The memo announcing the result has been posted.",
+        error_messages={"required": "Post the memo first, then tick this box."},
+    )
+    memo_posted_on = forms.DateField(
+        label="Date the memo was posted",
+        widget=forms.DateInput(attrs={"type": "date"}),
+        error_messages={"required": "Enter the date the memo was posted."},
+    )
+    memo_reference = forms.CharField(
+        label="Memo number or reference",
+        required=False,
+        max_length=255,
+        help_text="Optional. Kept with the record of who was told and when.",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["memo_posted_on"].initial = timezone.localdate()
+        self.fields["memo_posted_on"].widget.attrs["max"] = timezone.localdate().isoformat()
+        self._apply_bootstrap()
+
+    def clean_memo_posted_on(self):
+        posted_on = self.cleaned_data["memo_posted_on"]
+        if posted_on and posted_on > timezone.localdate():
+            raise forms.ValidationError("The memo date can't be later than today. Post the memo first.")
+        return posted_on
+
+
 class CompletionTrackingForm(BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = CompletionRecord
@@ -1413,21 +1446,36 @@ class CompletionTrackingForm(BootstrapFormMixin, forms.ModelForm):
         # reminders read, so the client-confirmed two-week default lives here
         # (it used to sit on the email dialog, letting the two dates diverge).
         if not self.instance.pk or not self.instance.deadline:
-            # Two weeks from the day the case reached Completion (the selection), so the
-            # suggested date stays put instead of moving forward each time the page opens.
+            # Two weeks from the day the applicant was told the result (client fix, December
+            # 2026: results wait for the memo), so the suggested date stays put instead of
+            # moving forward each time the page opens. Older cases, told the moment they were
+            # selected, count from the day the case reached Completion.
             case = getattr(application, "case", None)
-            start = (
-                timezone.localdate(case.stage_entered_at)
-                if case is not None
-                and case.current_stage == RecruitmentCase.Stage.COMPLETION
-                and case.stage_entered_at
-                else timezone.localdate()
-            )
+            if application is not None and application.result_is_held:
+                start = timezone.localdate()
+                self.fields["deadline"].help_text = (
+                    "The applicant has not been told the result yet. The two weeks should count "
+                    "from the day the results are sent; adjust this date then if needed."
+                )
+            else:
+                if application is not None and application.result_sent_at:
+                    start = timezone.localdate(application.result_sent_at)
+                    reason = "when the applicant was told the result"
+                elif (
+                    case is not None
+                    and case.current_stage == RecruitmentCase.Stage.COMPLETION
+                    and case.stage_entered_at
+                ):
+                    start = timezone.localdate(case.stage_entered_at)
+                    reason = "when the case reached Completion"
+                else:
+                    start = timezone.localdate()
+                    reason = "today"
+                self.fields["deadline"].help_text = (
+                    f"Suggested: two weeks from {start:%B} {start.day}, {start:%Y}, {reason}. "
+                    "Change it if the office set a different window."
+                )
             self.fields["deadline"].initial = start + timedelta(days=14)
-            self.fields["deadline"].help_text = (
-                f"Suggested: two weeks from {start:%B} {start.day}, {start:%Y}, when the case "
-                "reached Completion. Change it if the office set a different window."
-            )
         self.fields["remarks"].required = False
         # SL-13: moving a deadline is a deliberate act, so it asks for a reason. Required
         # only when the submitted date actually differs from the stored one — resubmitting

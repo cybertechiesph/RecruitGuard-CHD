@@ -18,11 +18,7 @@ from ..models import (
     RecruitmentUser,
     RoutingHistory,
 )
-from ..notification_services import (
-    queue_non_selected_applicant_notification,
-    queue_selection_under_review_notification,
-)
-from . import audit, case_notices, common, entries, exam, interview, routing, selection
+from . import audit, case_notices, common, entries, exam, interview, results, routing, selection
 
 
 def vacancy_uses_cos_selection_rounds(posting):
@@ -853,7 +849,8 @@ def rescind_cos_vacancy_deliberation(pick, actor, reason, *, reference=""):
         exclude_user_ids={actor.id},
     )
     for application in restored:
-        queue_selection_under_review_notification(application, actor=actor)
+        # Only applicants who were already told their result hear that it is no longer final.
+        results.tell_applicant_result_taken_back(application, actor)
     return pick, restored
 
 
@@ -937,6 +934,9 @@ def _close_cos_round_unpicked(selection_round, actor, *, notes=""):
                 "case_locked": sibling.case.is_stage_locked,
             },
         )
-        queue_non_selected_applicant_notification(sibling, actor=actor)
+        # Client fix (December 2026): the result waits for the memo (services/results.py).
+        results.hold_result(sibling)
         closed.append(sibling)
+    if closed:
+        results.notify_results_ready(posting)
     return closed

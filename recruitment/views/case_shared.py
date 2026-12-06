@@ -81,7 +81,10 @@ from ..services import (
     get_screening_record,
     get_screening_records,
     get_queue_for_user,
+    FINAL_RESULT_STATUSES,
+    results_sender_role,
     user_can_export_application,
+    user_can_send_results,
     user_can_process_application,
     user_can_reopen_case,
 )
@@ -395,5 +398,38 @@ def build(application, user):
         context["notification_log_has_failure"] = any(
             entry.delivery_status == "failed" for entry in context["notification_log_entries"]
         )
+    context["result_hold"] = _result_hold(application, user)
     context["can_export"] = user_can_export_application(user, application)
     return context
+
+
+def _result_hold(application, user):
+    """Client fix (December 2026): the final results wait until the memo is posted.
+
+    Tells the office, on whatever step the case stands at, that this applicant has not been
+    told the result yet and who sends it, or when the result went out. The panel does not
+    send results, so the card is left off its pages.
+    """
+    if user.role == RecruitmentUser.Role.HRMPSB_MEMBER:
+        return None
+    entry = application.position
+    if application.result_is_held:
+        return {
+            "held": True,
+            "selected": application.status == application.Status.APPROVED,
+            "held_at": application.result_held_at,
+            "sender_label": RecruitmentUser.Role(results_sender_role(entry)).label,
+            "send_url": (
+                reverse("vacancy-results", kwargs={"pk": entry.pk})
+                if user_can_send_results(user, entry)
+                else ""
+            ),
+        }
+    # A decision taken back after the send leaves the old send on record; say nothing then.
+    if application.result_sent_at and application.status in FINAL_RESULT_STATUSES:
+        return {
+            "held": False,
+            "sent_at": application.result_sent_at,
+            "release": application.result_release,
+        }
+    return None

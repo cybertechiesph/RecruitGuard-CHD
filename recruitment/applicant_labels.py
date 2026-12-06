@@ -90,9 +90,18 @@ APPLICANT_STATUS_LABELS = {
 }
 
 
+def applicant_visible_status(application):
+    """The status the applicant may see. A final result still held for the memo (client fix,
+    December 2026: results are announced only after the memo is posted) shows as the final
+    decision in progress, whichever way it went."""
+    if getattr(application, "result_is_held", False):
+        return RecruitmentApplication.Status.APPOINTING_AUTHORITY_REVIEW
+    return application.status
+
+
 def applicant_status_label(application):
     """Plain-language status shown to applicants (e.g. "Under Review")."""
-    info = APPLICANT_STATUS_LABELS.get(application.status)
+    info = APPLICANT_STATUS_LABELS.get(applicant_visible_status(application))
     return str(info[0] if info else _("Received"))
 
 

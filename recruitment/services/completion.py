@@ -54,6 +54,8 @@ def user_can_close_case(user, application):
     return bool(
         completion_record
         and not completion_record.is_voided
+        # Client fix (December 2026): the applicant is told the result before the case closes.
+        and not application.result_is_held
         and user_can_manage_completion(user, application)
         and completion_record.ready_for_closure
     )
@@ -217,6 +219,11 @@ def close_recruitment_case(application, actor, closure_notes):
     case = application.case
     if case.current_stage != RecruitmentCase.Stage.COMPLETION:
         raise ValueError("Case closure is available only from the completion step.")
+    if application.result_is_held:
+        raise ValueError(
+            "The applicant has not been told the result yet. Post the memo and send the "
+            "vacancy's results before closing the case."
+        )
 
     completion_record = get_completion_record(application)
     if not completion_record:

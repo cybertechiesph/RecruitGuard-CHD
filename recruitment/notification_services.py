@@ -114,6 +114,11 @@ NOTIFICATION_MANAGER_ROLES = {
     RecruitmentUser.Role.SECRETARIAT,
     RecruitmentUser.Role.HRM_CHIEF,
 }
+# Client fix (December 2026): the final results wait for the memo (services/results.py).
+RESULT_HELD_MESSAGE = (
+    "The applicant has not been told the result yet. Post the memo and send the vacancy's "
+    "results first."
+)
 IN_APP_NOTIFICATION_RETENTION_DAYS = 90
 # RD-8: the checklist email reads the completion record's deadline (one source);
 # the client-confirmed two-week default lives on the completion tracking form.
@@ -217,6 +222,8 @@ def user_can_send_requirement_checklist_notification(user, application):
         and getattr(user, "is_active", False)
         and user.role in NOTIFICATION_MANAGER_ROLES
         and application.status == RecruitmentApplication.Status.APPROVED
+        # Client fix (December 2026): nothing goes to the applicant before the results.
+        and not application.result_is_held
         and case
         and case.current_stage == RecruitmentCase.Stage.COMPLETION
         and not case.is_stage_locked
@@ -236,6 +243,8 @@ def user_can_send_reminder_notification(user, application):
             RecruitmentApplication.Status.REJECTED,
             RecruitmentApplication.Status.WITHDRAWN,
         }
+        # Client fix (December 2026): a reminder must not give a held result away.
+        and not application.result_is_held
         and (
             (case and not case.is_stage_locked and case.current_handler_role == user.role)
             or application.current_handler_role == user.role
@@ -1540,6 +1549,8 @@ def send_requirement_checklist_notification(
         raise ValueError("Only Secretariat or HRM Chief may send the requirement checklist.")
     if application.status != RecruitmentApplication.Status.APPROVED:
         raise ValueError("Requirement checklists can only be sent for approved applications.")
+    if application.result_is_held:
+        raise ValueError(RESULT_HELD_MESSAGE)
     if (
         not case
         or case.current_stage != RecruitmentCase.Stage.COMPLETION
@@ -1620,6 +1631,8 @@ def send_reminder_notification(
         RecruitmentApplication.Status.WITHDRAWN,
     }:
         raise ValueError("Reminders are not available for closed or non-selected applications.")
+    if application.result_is_held:
+        raise ValueError(RESULT_HELD_MESSAGE)
     if case and (case.is_stage_locked or case.current_handler_role != actor.role):
         raise ValueError("Only the assigned office may send reminders for this application.")
 

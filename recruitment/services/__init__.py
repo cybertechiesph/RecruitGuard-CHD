@@ -471,6 +471,19 @@ from .reopen import (
     stage_record_for_correction,
     reopen_recruitment_case,
 )
+from .results import (
+    FINAL_RESULT_STATUSES,
+    results_sender_role,
+    user_can_send_results,
+    hold_result,
+    drop_held_result,
+    tell_applicant_result_taken_back,
+    held_results_for_entry,
+    vacancies_with_held_results,
+    results_page_url,
+    notify_results_ready,
+    send_vacancy_results,
+)
 from .completion import (
     COMPLETION_REVIEW_ROLES,
     COMPLETION_STAGES,

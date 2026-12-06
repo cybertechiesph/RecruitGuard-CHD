@@ -22,6 +22,58 @@
 </div>
 
 {% comment %}
+  Client fix (December 2026): the final results wait until the memo is posted. The office that
+  sends them sees every vacancy with results waiting, first thing.
+{% endcomment %}
+{% if results_waiting %}
+<section class="rg-icard mb-3" aria-labelledby="results-waiting-title" data-results-waiting-list>
+    <div class="rg-icard__header">
+        <div>
+            <h2 class="rg-icard__title" id="results-waiting-title">Results waiting to be sent</h2>
+            <p class="rg-icard__subtitle">
+                The final decision is recorded, but the applicants have not been told. Post the memo,
+                then send the results.
+            </p>
+        </div>
+    </div>
+    <div class="rg-itbl">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Vacancy</th>
+                        <th>Waiting</th>
+                        <th>Decided</th>
+                        <th class="col-actions"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for waiting in results_waiting %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ waiting.entry.title }}</div>
+                                <div class="rg-imeta mt-1">{{ waiting.entry.job_code }} &middot; {{ waiting.entry.get_branch_display }}</div>
+                            </td>
+                            <td>
+                                {{ waiting.total }} applicant{{ waiting.total|pluralize }}
+                                <div class="rg-imeta">{{ waiting.selected }} selected, {{ waiting.not_selected }} not selected</div>
+                            </td>
+                            <td><span class="rg-imeta">{{ waiting.held_since|date:"M j, Y" }}</span></td>
+                            <td class="col-actions">
+                                <div class="rg-itbl-actions">
+                                    <a href="{% url 'vacancy-results' waiting.entry.pk %}" class="btn btn-rg-primary btn-sm">Send the results</a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% comment %}
   TI-5: the next seven days from the Schedule page, so nobody has to open each case to find
   out what is happening this week.
 {% endcomment %}
@@ -45,9 +97,13 @@
 {% endif %}
 
 {% if not vacancies %}
+    {% if results_waiting %}
+        <p class="rg-imeta">No other cases need your action right now.</p>
+    {% else %}
     <div class="rg-icard">
         {% include "internal_includes/state_empty.html" with title="You're all caught up" copy="No vacancy batches need your action right now. New assignments will appear here grouped by vacancy." %}
     </div>
+    {% endif %}
 {% else %}
     <p class="rg-queue-count" aria-live="polite">
         <strong>{{ vacancies|length }}</strong> vacanc{{ vacancies|length|pluralize:"y,ies" }}

@@ -55,6 +55,7 @@ from ..services import (
     get_screening_record,
     get_closed_cases_for_user,
     get_queue_for_user,
+    vacancies_with_held_results,
     vacancy_uses_batch_exam,
     get_published_competency_rating_template,
     user_can_manage_interview_session,
@@ -118,6 +119,8 @@ class VacancyBatchConsoleView(LoginRequiredMixin, WorkflowProcessorRequiredMixin
             followed.values(), key=lambda g: (g["entry"].title or "").lower()
         )
         context["total_applications"] = sum(group["awaiting"] for group in vacancies)
+        # Client fix (December 2026): results waiting for the memo, for the office that sends them.
+        context["results_waiting"] = vacancies_with_held_results(self.request.user)
         # TI-5: the next seven days from the schedule calendar, on the landing page.
         # Round G (G2): not for the Appointing Authority, whose calendar is not theirs.
         context["show_coming_up"] = self.request.user.role != RecruitmentUser.Role.APPOINTING_AUTHORITY
@@ -1011,14 +1014,16 @@ class VacancyBatchCosDeliberationView(LoginRequiredMixin, WorkflowProcessorRequi
                     request,
                     "COS deliberation pick finalized. The chosen applicant is recorded as "
                     "selected and routed to completion; the candidates this round did not "
-                    "pick stay in the pool for the next round.",
+                    "pick stay in the pool for the next round. The chosen applicant is told "
+                    "when the results are sent, after the memo is posted.",
                 )
             else:
                 messages.success(
                     request,
                     "COS deliberation pick finalized. The chosen applicant is recorded as "
                     "selected and routed to completion; the rest of the deliberated pool "
-                    "is closed as not selected and notified.",
+                    "is closed as not selected. Nobody is told until the results are sent, "
+                    "after the memo is posted.",
                 )
             return redirect("vacancy-batches")
         messages.success(request, "COS deliberation pick saved.")

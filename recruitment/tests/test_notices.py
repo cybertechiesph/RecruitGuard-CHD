@@ -515,12 +515,26 @@ class NotificationManagementTests(BaseRecruitmentTestCase):
         self.finalize_exam_for_current_stage(application, self.hrm_chief)
         self.finalize_interview_for_current_stage(application, self.hrm_chief)
 
-        # SL-01: the selection (and its applicant notice) happens when the vacancy
-        # deliberation pick is finalized.
+        # SL-01: the selection happens when the vacancy deliberation pick is finalized.
         with self.captureOnCommitCallbacks(execute=True):
             self.finalize_deliberation_for_current_stage(application, self.hrm_chief)
 
+        # Client fix (December 2026): the result waits until the memo is posted and the
+        # office sends the vacancy's results.
         application.refresh_from_db()
+        self.assertTrue(application.result_is_held)
+        self.assertFalse(
+            NotificationLog.objects.filter(
+                application=application,
+                notification_type=NotificationLog.NotificationType.SELECTED_APPLICANT,
+            ).exists()
+        )
+        self.assertEqual(len(mail.outbox), 0)
+
+        self.send_results_for(application.position)
+
+        application.refresh_from_db()
+        self.assertFalse(application.result_is_held)
         notification = NotificationLog.objects.get(
             application=application,
             notification_type=NotificationLog.NotificationType.SELECTED_APPLICANT,

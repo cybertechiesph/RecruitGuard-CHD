@@ -48,7 +48,7 @@ from .models import (
 from .applicant_hub import applications_for_email, issue_hub_code, verify_hub_code
 from .applicant_contact import display_philippine_mobile_number
 from .applicant_labels import APPLICANT_STATUS_LABELS as _APPLICANT_STATUS_LABELS
-from .applicant_labels import applicant_status_label
+from .applicant_labels import applicant_status_label, applicant_visible_status
 from .requirements import (
     ALL_FORM_DOWNLOADS,
     PDS_FORM_DOWNLOAD,
@@ -156,8 +156,9 @@ def _build_applicant_timeline(application, status_label):
     """The applicant's progress, step by step: Submitted -> Document check -> Examination ->
     Interview -> Decision. Only what the applicant has already been told is shown: an exam or
     interview appears once its schedule was emailed to them (never from internal drafts), and
-    no scores or rankings. Each step is "done", "current", "upcoming" or "ended"."""
-    status = application.status
+    no scores or rankings. Each step is "done", "current", "upcoming" or "ended". A final
+    result still held for the memo shows as the final decision in progress."""
+    status = applicant_visible_status(application)
     ended = status in _ENDED_STATUSES
     if status in _SCREENING_STATUSES:
         phase = 1
@@ -248,7 +249,7 @@ def _build_applicant_completion_checklist(application):
     """Approved applicants: the hard-copy requirements and deadline the office already
     emailed them (shown only once that checklist email exists), with each item's current
     state."""
-    if application.status != RecruitmentApplication.Status.APPROVED:
+    if applicant_visible_status(application) != RecruitmentApplication.Status.APPROVED:
         return None
     record = getattr(application, "completion_record", None)
     if record is None or record.is_voided:
@@ -282,7 +283,10 @@ def _build_applicant_completion_checklist(application):
 
 
 def _build_applicant_status_context(application):
-    status_info = _APPLICANT_STATUS_LABELS.get(application.status)
+    # Client fix (December 2026): a final result waits for the memo before the applicant
+    # sees it (services/results.py).
+    visible_status = applicant_visible_status(application)
+    status_info = _APPLICANT_STATUS_LABELS.get(visible_status)
     status_label = status_info[0] if status_info else _("Received")
     status_variant = status_info[1] if status_info else "review"
     status_description = status_info[2] if status_info else _("Your application has been received.")
@@ -304,7 +308,7 @@ def _build_applicant_status_context(application):
         if screening_record:
             resubmission_deadline = screening_record.resubmission_deadline
     upcoming_schedules = _build_applicant_upcoming_schedules(application)
-    if upcoming_schedules and application.status in _SCHEDULE_CHIP_STATUSES and not awaiting_resubmission:
+    if upcoming_schedules and visible_status in _SCHEDULE_CHIP_STATUSES and not awaiting_resubmission:
         # Round E, P2-2: an announced exam or interview ahead is what the applicant needs to
         # know, whatever the case's internal status says.
         next_event = upcoming_schedules[0]
@@ -334,8 +338,8 @@ def _build_applicant_status_context(application):
         # Round E, P3-1: the "Withdrawal requested" card only while the office has not acted.
         "withdrawal_request_pending": bool(
             application.withdrawal_requested_at
-            and application.status not in _ENDED_STATUSES
-            and application.status != RecruitmentApplication.Status.APPROVED
+            and visible_status not in _ENDED_STATUSES
+            and visible_status != RecruitmentApplication.Status.APPROVED
         ),
         "completion_checklist": _build_applicant_completion_checklist(application),
     }

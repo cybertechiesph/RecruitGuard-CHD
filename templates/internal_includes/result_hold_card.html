@@ -1,0 +1,39 @@
+{% comment %}
+Client fix (December 2026): the final results wait until the memo is posted ("They have to
+post the memo first before announcing anything"). Shown on whatever step the case stands at:
+while the result is waiting, it says the applicant has not been told and who sends it; once it
+is sent, one line says when.
+
+Inputs:
+  result_hold : dict | None (views/case_shared.py _result_hold)
+{% endcomment %}
+{% if result_hold %}
+{% if result_hold.held %}
+<div class="rg-icard mb-3" id="result-hold-card" data-result-hold="held">
+    <div class="rg-icard__header">
+        <div>
+            <h3 class="rg-icard__title">The applicant has not been told the result yet</h3>
+            <p class="rg-icard__subtitle">
+                Recorded as <strong>{% if result_hold.selected %}selected{% else %}not selected{% endif %}</strong>
+                on {{ result_hold.held_at|date:"M j, Y g:i A" }}. The results go out after the memo
+                is posted, to everyone in this vacancy at the same time.
+                {% if not result_hold.send_url %}The {{ result_hold.sender_label }} sends them.{% endif %}
+                Until then, the applicant's status page says the application is with the office
+                for the final decision{% if result_hold.selected %}, and the checklist and reminders
+                can't be sent{% endif %}.
+            </p>
+        </div>
+        <span class="rg-pill rg-pill--warning rg-pill--sm text-nowrap flex-shrink-0">Not sent yet</span>
+    </div>
+    {% if result_hold.send_url %}
+    <a href="{{ result_hold.send_url }}" class="btn btn-rg-primary btn-sm">Send this vacancy's results</a>
+    {% endif %}
+</div>
+{% else %}
+<p class="rg-imeta mb-3" data-result-hold="sent">
+    Result sent to the applicant on {{ result_hold.sent_at|date:"M j, Y g:i A" }}{% if result_hold.release %},
+    after the memo was posted on {{ result_hold.release.memo_posted_on|date:"M j, Y" }}{% if result_hold.release.memo_reference %}
+    ({{ result_hold.release.memo_reference }}){% endif %}{% endif %}.
+</p>
+{% endif %}
+{% endif %}

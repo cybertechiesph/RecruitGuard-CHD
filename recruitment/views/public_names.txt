@@ -88,3 +88,4 @@ _safe_next_url
 _should_record_audit_review
 _workflow_list_object_list
 logger
+VacancyResultsView

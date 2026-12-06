@@ -26,6 +26,7 @@ from .models import (
     RecruitmentApplication,
     RecruitmentCase,
     RecruitmentUser,
+    ResultRelease,
     RoutingHistory,
     ScreeningDocumentReview,
     ScreeningRecord,
@@ -714,6 +715,33 @@ class AuditLogAdmin(admin.ModelAdmin):
     )
     list_filter = ("action", "actor_role", "workflow_stage", "is_sensitive_access")
     search_fields = ("case_reference", "description", "actor__username", "workflow_stage")
+
+    def get_readonly_fields(self, request, obj=None):
+        return tuple(field.name for field in self.model._meta.fields)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(ResultRelease)
+class ResultReleaseAdmin(admin.ModelAdmin):
+    """Client fix (December 2026): each send of a vacancy's results, after the memo was posted.
+    A record of who told the applicants and when, so it is read-only like the audit log."""
+
+    list_display = (
+        "recruitment_entry",
+        "memo_posted_on",
+        "memo_reference",
+        "selected_count",
+        "not_selected_count",
+        "sent_by",
+        "created_at",
+    )
+    list_filter = ("sent_by_role",)
+    search_fields = ("recruitment_entry__job_code", "recruitment_entry__title", "memo_reference")
 
     def get_readonly_fields(self, request, obj=None):
         return tuple(field.name for field in self.model._meta.fields)

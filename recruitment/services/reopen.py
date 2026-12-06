@@ -16,7 +16,7 @@ from ..models import (
     RoutingHistory,
     StageRecordVersion,
 )
-from . import audit, case_notices, exam, interview, routing, screening, selection
+from . import audit, case_notices, exam, interview, results, routing, screening, selection
 
 
 CASE_REOPEN_ROLES = {
@@ -378,6 +378,10 @@ def reopen_recruitment_case(application, actor, reason):
         description=f"Case reopened and assigned to {RecruitmentUser.Role(reopened_role).label}.",
         notes=reason,
     )
+    # Client fix (December 2026): a result still waiting for the memo no longer stands once
+    # the decision is reopened; nobody was told, so nothing is sent.
+    if reopened_status not in results.FINAL_RESULT_STATUSES:
+        results.drop_held_result(application)
     case.reopened_at = timezone.now()
     case.save(update_fields=["reopened_at", "updated_at"])
 

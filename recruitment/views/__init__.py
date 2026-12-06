@@ -110,4 +110,5 @@ from .selection import (
     NoAppointmentView,
 )
 from .completion import CompletionTrackingView, CaseClosureView
+from .results import VacancyResultsView
 from .policy import VacancyAssessmentWeightsView, OfficePolicyView

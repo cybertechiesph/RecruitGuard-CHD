@@ -1019,6 +1019,20 @@ class RecruitmentApplication(TimestampedModel):
     submission_hash = models.CharField(max_length=64, blank=True)
     submitted_at = models.DateTimeField(blank=True, null=True)
     closed_at = models.DateTimeField(blank=True, null=True)
+    # Results wait for the memo (client decision, December 2026: "They have to post the memo
+    # first before announcing anything"). When the final decision settles this applicant's
+    # result, it is held: no result email and no result on the status page until the office
+    # sends the vacancy's results (services/results.py). Blank on older records, which were
+    # emailed at once.
+    result_held_at = models.DateTimeField(blank=True, null=True)
+    result_sent_at = models.DateTimeField(blank=True, null=True)
+    result_release = models.ForeignKey(
+        "ResultRelease",
+        on_delete=models.SET_NULL,
+        related_name="applications",
+        blank=True,
+        null=True,
+    )
 
     class Meta:
         ordering = ["-updated_at"]
@@ -1045,6 +1059,14 @@ class RecruitmentApplication(TimestampedModel):
     @property
     def is_editable_by_applicant(self):
         return self.status in {self.Status.DRAFT, self.Status.RETURNED_TO_APPLICANT}
+
+    @property
+    def result_is_held(self):
+        """The final result is recorded but the applicant has not been told yet."""
+        return bool(self.result_held_at) and self.status in {
+            self.Status.APPROVED,
+            self.Status.REJECTED,
+        }
 
     @property
     def applicant_display_name(self):
@@ -4568,6 +4590,9 @@ class Notification(TimestampedModel):
         CAR_FINALIZED = "car_finalized", "CAR finalized"
         # AA review P2-4: the board is told the outcome of the vacancy it ranked.
         VACANCY_DECIDED = "vacancy_decided", "Vacancy decided"
+        # Client fix, December 2026: the final results wait for the memo; the office that
+        # sends them is told they are waiting.
+        RESULTS_READY = "results_ready", "Results ready to send"
         DEADLINE_APPROACHING = "deadline_approaching", "Deadline approaching"
         # RD-9: an applicant email failed to send — the handler must know, or the
         # office believes the applicant was told when they never were.
@@ -4602,6 +4627,37 @@ class Notification(TimestampedModel):
 
     def __str__(self):
         return f"{self.get_kind_display()} for {self.recipient}"
+
+
+class ResultRelease(TimestampedModel):
+    """The office sent a vacancy's held results to the applicants, after posting the memo
+    (client decision, December 2026). One row per send; the applications it told point to it."""
+
+    recruitment_entry = models.ForeignKey(
+        PositionPosting,
+        on_delete=models.PROTECT,
+        related_name="result_releases",
+    )
+    sent_by = models.ForeignKey(
+        RecruitmentUser,
+        on_delete=models.PROTECT,
+        related_name="result_releases",
+    )
+    sent_by_role = models.CharField(max_length=40, blank=True)
+    memo_posted_on = models.DateField()
+    memo_reference = models.CharField(max_length=255, blank=True)
+    selected_count = models.PositiveSmallIntegerField(default=0)
+    not_selected_count = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        self.sent_by_role = self.sent_by.role
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Results sent for {self.recruitment_entry.job_code} on {self.created_at:%Y-%m-%d}"
 
 
 class CompletionRecord(TimestampedModel):
@@ -5264,6 +5320,7 @@ class AuditLog(TimestampedModel):
         RECRUITMENT_ENTRY_CANCELLED = "recruitment_entry_cancelled", "Vacancy Cancelled"
         COMPLETION_DEADLINE_CHANGED = "completion_deadline_changed", "Completion Deadline Changed"
         FINAL_SELECTION_RESCINDED = "final_selection_rescinded", "Selection Taken Back"
+        RESULTS_SENT = "results_sent", "Results Sent to Applicants"
         COMPLETION_RECORDED = "completion_recorded", "Completion Recorded"
         CASE_CLOSED = "case_closed", "Case Closed"
         NOTIFICATION_SENT = "notification_sent", "Notification Sent"
@@ -5452,6 +5509,7 @@ AUDIT_ACTION_DISPLAY_LABELS = {
     AuditLog.Action.CAR_FINALIZED: "Comparative Assessment Report Finalized",
     AuditLog.Action.DECISION_RECORDED: "Decision Saved",
     AuditLog.Action.NO_APPOINTMENT_RECORDED: "No Appointment Recorded",
+    AuditLog.Action.RESULTS_SENT: "Results Sent to Applicants",
     AuditLog.Action.COMPLETION_RECORDED: "Completion Saved",
     AuditLog.Action.CASE_CLOSED: "Case Closed",
     AuditLog.Action.NOTIFICATION_SENT: "Notification Sent",
@@ -5555,6 +5613,7 @@ AUDIT_ACTION_CATEGORIES = {
             AuditLog.Action.COMPLETION_RECORDED,
             AuditLog.Action.COMPLETION_DEADLINE_CHANGED,
             AuditLog.Action.FINAL_SELECTION_RESCINDED,
+            AuditLog.Action.RESULTS_SENT,
             AuditLog.Action.CASE_CLOSED,
         ],
     },

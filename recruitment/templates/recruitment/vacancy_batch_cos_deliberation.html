@@ -77,7 +77,8 @@ is being considered right now and how many positions it fills.
                 {% if uses_selection_rounds %}
                     unpicked members stay in the pool.
                 {% else %}
-                    unpicked members are told they were not selected.
+                    unpicked members are closed as not selected. They are told when the
+                    results are sent, after the memo is posted.
                 {% endif %}
             </p>
             <div class="rg-field mb-2">
@@ -132,7 +133,8 @@ is being considered right now and how many positions it fills.
         {% if uses_selection_rounds %}
             Candidates this round does not pick stay in the pool.
         {% else %}
-            The rest of the deliberated pool is closed as not selected and notified.
+            The rest of the deliberated pool is closed as not selected. Nobody is told until
+            the results are sent, after the memo is posted.
         {% endif %}
     </p>
 
@@ -240,7 +242,7 @@ is being considered right now and how many positions it fills.
                             {% else %}
                                 The other {{ candidate_count|add:"-1" }}
                                 candidate{{ candidate_count|add:"-1"|pluralize }} in this round are closed as not
-                                selected and notified.
+                                selected. Nobody is told until the results are sent, after the memo is posted.
                             {% endif %}
                             It can't be changed without an authorized reopen.
                         </p>

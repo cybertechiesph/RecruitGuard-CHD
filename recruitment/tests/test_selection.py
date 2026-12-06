@@ -408,6 +408,9 @@ class DeliberationDecisionSupportTests(BaseRecruitmentTestCase):
                 self.secretariat,
                 "Applicant withdrew before the COS pick was reconsidered.",
             )
+        # Client fix (December 2026): the results were sent (the memo was posted), so the
+        # applicants already know and are told the result is no longer final.
+        self.send_results_for(self.cos_position)
 
         with self.captureOnCommitCallbacks(execute=True):
             rescinded, restored = rescind_cos_vacancy_deliberation(
@@ -1210,6 +1213,18 @@ class DeliberationDecisionSupportTests(BaseRecruitmentTestCase):
             self.assertEqual(
                 application.case.case_status, RecruitmentCase.CaseStatus.REJECTED
             )
+            # Client fix (December 2026): held until the memo is posted.
+            self.assertTrue(application.result_is_held)
+            self.assertFalse(
+                NotificationLog.objects.filter(
+                    application=application,
+                    notification_type=(
+                        NotificationLog.NotificationType.NON_SELECTED_APPLICANT
+                    ),
+                ).exists()
+            )
+        self.send_results_for(self.cos_position)
+        for application in (second, third):
             self.assertTrue(
                 NotificationLog.objects.filter(
                     application=application,
@@ -2666,80 +2681,6 @@ class DeliberationDecisionSupportTests(BaseRecruitmentTestCase):
 
 
 class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
-    def prepare_ranked_level1_car(self, candidate_count):
-        applications = [self.make_application(self.level1_position)]
-        for index in range(2, candidate_count + 1):
-            applicant = User.objects.create_user(
-                username=f"ranked-car-applicant-{index}",
-                password="testpass123",
-                role=RecruitmentUser.Role.APPLICANT,
-            )
-            application = RecruitmentApplication.objects.create(
-                applicant=applicant,
-                position=self.level1_position,
-                applicant_first_name=f"Candidate{index}",
-                applicant_last_name="Ranked",
-                applicant_email=f"ranked.car.{index}@example.com",
-                applicant_phone=f"09179990{index:03d}",
-                checklist_privacy_consent=True,
-                checklist_documents_complete=True,
-                checklist_information_certified=True,
-                qualification_summary="Additional applicant for ranked CAR testing.",
-                cover_letter="Applying for the same vacancy.",
-                performance_rating_applicability=(
-                    RecruitmentApplication.PerformanceRatingApplicability.APPLICABLE
-                ),
-            )
-            self.upload_required_applicant_documents(
-                application,
-                applicant,
-                content_prefix=f"ranked-car-{index}",
-            )
-            applications.append(application)
-
-        for index, application in enumerate(applications, start=1):
-            self.verify_application_for_submission(application)
-            with self.captureOnCommitCallbacks(execute=True):
-                submit_application(application, application.applicant)
-            application.refresh_from_db()
-            score = f"{96 - index}.00"
-            self.finalize_screening_for_current_stage(
-                application,
-                self.secretariat,
-                education_score=score,
-                training_score=score,
-                experience_score=score,
-            )
-            self.finalize_exam_for_current_stage(
-                application,
-                self.secretariat,
-                exam_score=score,
-                technical_score=score,
-                general_score=score,
-            )
-            application.refresh_from_db()
-
-        for index, application in enumerate(applications, start=1):
-            self.finalize_interview_for_current_stage(
-                application,
-                self.hrmpsb,
-                rating_score=f"{96 - index}.00",
-            )
-        for index, application in enumerate(applications, start=1):
-            self.finalize_deliberation_for_current_stage(
-                application,
-                self.hrmpsb,
-                ranking_position=index,
-                decision_support_summary=f"HRMPSB support summary for rank {index}.",
-                ranking_notes=f"HRMPSB ranking notes for rank {index}.",
-            )
-
-        report = self.finalize_car_for_current_stage(applications[0], self.hrmpsb)
-        for application in applications:
-            application.refresh_from_db()
-            application.case.refresh_from_db()
-        return applications, report
-
     def test_final_selection_routes_selected_plantilla_case_to_completion_and_preserves_car(self):
         application = self.make_application(self.level1_position)
         self.move_application_to_appointing_review(application)
@@ -2760,6 +2701,15 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
         self.assertEqual(selection.decided_by, self.appointing)
         self.assertTrue(selection.car_snapshot["comparative_assessment_report"]["items"])
         self.assertFalse(FinalDecision.objects.filter(application=application).exists())
+        # Client fix (December 2026): the result waits until the memo is posted.
+        self.assertTrue(application.result_is_held)
+        self.assertFalse(
+            NotificationLog.objects.filter(
+                application=application,
+                notification_type=NotificationLog.NotificationType.SELECTED_APPLICANT,
+            ).exists()
+        )
+        self.send_results_for(self.level1_position)
         self.assertTrue(
             NotificationLog.objects.filter(
                 application=application,
@@ -2839,6 +2789,19 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
         self.assertEqual(primary_application.case.current_stage, RecruitmentCase.Stage.CLOSED)
         self.assertTrue(primary_application.case.is_stage_locked)
         self.assertFalse(FinalDecision.objects.filter(application__position=self.level1_position).exists())
+        # Client fix (December 2026): nobody is told until the results are sent.
+        self.assertTrue(secondary_application.result_is_held)
+        self.assertTrue(primary_application.result_is_held)
+        self.assertFalse(
+            NotificationLog.objects.filter(
+                application__in=[primary_application, secondary_application],
+                notification_type__in=[
+                    NotificationLog.NotificationType.SELECTED_APPLICANT,
+                    NotificationLog.NotificationType.NON_SELECTED_APPLICANT,
+                ],
+            ).exists()
+        )
+        self.send_results_for(self.level1_position)
         self.assertTrue(
             NotificationLog.objects.filter(
                 application=secondary_application,
@@ -2863,8 +2826,9 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
         self.assertContains(detail, "No appointment (failure of search)")
         self.assertContains(
             detail,
-            "Every remaining candidate is told they were not selected. "
-            "The vacancy can then be published again as a new vacancy.",
+            "Every remaining candidate is closed as not selected. They are told when the "
+            "results are sent, after the memo is posted. The vacancy can then be published "
+            "again as a new vacancy.",
         )
         self.assertContains(
             detail,
@@ -2915,7 +2879,9 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
                 decision_audit.metadata["decision_outcome"],
                 FinalDecision.Outcome.NOT_SELECTED,
             )
-            self.assertTrue(
+            # Client fix (December 2026): a failure of search waits for the memo too.
+            self.assertTrue(application.result_is_held)
+            self.assertFalse(
                 NotificationLog.objects.filter(
                     application=application,
                     notification_type=NotificationLog.NotificationType.NON_SELECTED_APPLICANT,
@@ -2948,6 +2914,17 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
             reopened.application.status,
             RecruitmentApplication.Status.APPOINTING_AUTHORITY_REVIEW,
         )
+        # The reopened case's result no longer waits; the other two are sent with the memo.
+        self.assertIsNone(reopened.application.result_held_at)
+        self.send_results_for(self.level1_position)
+        for application in applications:
+            self.assertEqual(
+                NotificationLog.objects.filter(
+                    application=application,
+                    notification_type=NotificationLog.NotificationType.NON_SELECTED_APPLICANT,
+                ).exists(),
+                application.pk != applications[0].pk,
+            )
 
     def test_no_appointment_refuses_an_unready_car_or_an_existing_selection(self):
         applications, report = self.prepare_ranked_level1_car(2)
@@ -3229,6 +3206,14 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
                 for item in report.items.all()
             },
             original_ranks,
+        )
+
+        # Client fix (December 2026): the results go out once the memo is posted. The
+        # withdrawn applicant is not part of them.
+        self.send_results_for(self.level1_position)
+        self.assertEqual(
+            NotificationLog.objects.filter(application=withdrawn).count(),
+            notification_count,
         )
 
         with self.captureOnCommitCallbacks(execute=True):

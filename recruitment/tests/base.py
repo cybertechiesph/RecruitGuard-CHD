@@ -44,7 +44,9 @@ from ..services import (
     process_workflow_action,
     record_final_decision,
     record_final_selection,
+    results_sender_role,
     save_cos_vacancy_deliberation,
+    send_vacancy_results,
     get_latest_final_decision,
     save_exam_record,
     save_exam_schedule,
@@ -941,10 +943,106 @@ class BaseRecruitmentTestCase(TestCase):
             },
         )
 
+    def prepare_ranked_level1_car(self, candidate_count):
+        """A finalized Level 1 CAR with ``candidate_count`` ranked applicants, all waiting for
+        the Appointing Authority (rank 1 is the first application). Returns
+        ``(applications, report)``."""
+        applications = [self.make_application(self.level1_position)]
+        for index in range(2, candidate_count + 1):
+            applicant = User.objects.create_user(
+                username=f"ranked-car-applicant-{index}",
+                password="testpass123",
+                role=RecruitmentUser.Role.APPLICANT,
+            )
+            application = RecruitmentApplication.objects.create(
+                applicant=applicant,
+                position=self.level1_position,
+                applicant_first_name=f"Candidate{index}",
+                applicant_last_name="Ranked",
+                applicant_email=f"ranked.car.{index}@example.com",
+                applicant_phone=f"09179990{index:03d}",
+                checklist_privacy_consent=True,
+                checklist_documents_complete=True,
+                checklist_information_certified=True,
+                qualification_summary="Additional applicant for ranked CAR testing.",
+                cover_letter="Applying for the same vacancy.",
+                performance_rating_applicability=(
+                    RecruitmentApplication.PerformanceRatingApplicability.APPLICABLE
+                ),
+            )
+            self.upload_required_applicant_documents(
+                application,
+                applicant,
+                content_prefix=f"ranked-car-{index}",
+            )
+            applications.append(application)
+
+        for index, application in enumerate(applications, start=1):
+            self.verify_application_for_submission(application)
+            with self.captureOnCommitCallbacks(execute=True):
+                submit_application(application, application.applicant)
+            application.refresh_from_db()
+            score = f"{96 - index}.00"
+            self.finalize_screening_for_current_stage(
+                application,
+                self.secretariat,
+                education_score=score,
+                training_score=score,
+                experience_score=score,
+            )
+            self.finalize_exam_for_current_stage(
+                application,
+                self.secretariat,
+                exam_score=score,
+                technical_score=score,
+                general_score=score,
+            )
+            application.refresh_from_db()
+
+        for index, application in enumerate(applications, start=1):
+            self.finalize_interview_for_current_stage(
+                application,
+                self.hrmpsb,
+                rating_score=f"{96 - index}.00",
+            )
+        for index, application in enumerate(applications, start=1):
+            self.finalize_deliberation_for_current_stage(
+                application,
+                self.hrmpsb,
+                ranking_position=index,
+                decision_support_summary=f"HRMPSB support summary for rank {index}.",
+                ranking_notes=f"HRMPSB ranking notes for rank {index}.",
+            )
+
+        report = self.finalize_car_for_current_stage(applications[0], self.hrmpsb)
+        for application in applications:
+            application.refresh_from_db()
+            application.case.refresh_from_db()
+        return applications, report
+
     def extract_otp_from_last_email(self):
         return re.search(r"\b(\d{6})\b", mail.outbox[-1].body).group(1)
 
-    def make_selected_application(self, position):
+    def send_results_for(self, position, *, memo_posted_on=None, memo_reference="Memo No. 2026-001"):
+        """Client fix (December 2026): the final results wait for the memo. Send the vacancy's
+        held results the way the office does, as the office that owns the vacancy's level."""
+        sender = (
+            self.secretariat
+            if results_sender_role(position) == RecruitmentUser.Role.SECRETARIAT
+            else self.hrm_chief
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            return send_vacancy_results(
+                position,
+                sender,
+                memo_posted_on=memo_posted_on or timezone.localdate(),
+                memo_reference=memo_reference,
+            )
+
+    def make_selected_application(self, position, *, send_results=True):
+        """A selected applicant in completion. By default the vacancy's results are sent too
+        (the memo is posted), so the checklist, reminders and closing are open; pass
+        ``send_results=False`` to keep the result waiting."""
         application = self.make_application(position)
         self.move_application_to_appointing_review(application)
         decision_actor = (
@@ -959,6 +1057,8 @@ class BaseRecruitmentTestCase(TestCase):
                 decision_outcome=FinalDecision.Outcome.SELECTED,
                 decision_notes="Approved for completion tracking.",
             )
+        if send_results:
+            self.send_results_for(application.position)
         application.refresh_from_db()
         return application
 

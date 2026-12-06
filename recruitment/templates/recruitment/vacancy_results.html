@@ -1,0 +1,141 @@
+{% extends "internal_base.html" %}
+{% load recruitment_ui %}
+
+{% block internal_title %}{{ entry.title }} &mdash; Results{% endblock %}
+
+{% block breadcrumb %}
+<span class="rg-breadcrumb-sep">&rsaquo;</span>
+<a class="rg-breadcrumb-link" href="{% url 'vacancy-batches' %}">Vacancy Batches</a>
+<span class="rg-breadcrumb-sep">&rsaquo;</span>
+<span class="rg-breadcrumb-current">{{ entry.job_code }} &middot; Results</span>
+{% endblock %}
+
+{% block content %}
+<div class="rg-page-header">
+    <div>
+        <h1 class="rg-page-title">Send the results: {{ entry.title }}</h1>
+        <div class="rg-imeta mt-1">
+            {{ entry.job_code }}
+            {% if entry.item_number %}
+                <span class="rg-imeta__sep"></span>
+                Item {{ entry.item_number }}
+            {% endif %}
+        </div>
+        <div class="d-flex flex-wrap gap-1 mt-2">
+            <span class="rg-pill rg-pill--{{ entry.branch|branch_theme }} rg-pill--sm">{{ entry.get_branch_display }}</span>
+            <span class="rg-pill rg-pill--{{ entry.level|level_theme }} rg-pill--sm">{{ entry.get_level_display }}</span>
+        </div>
+    </div>
+    <div class="rg-page-actions">
+        <a href="{% url 'vacancy-batches' %}" class="btn btn-outline-secondary btn-sm">Back to batches</a>
+    </div>
+</div>
+
+{% if held %}
+<div class="rg-icard mb-3" data-results-waiting>
+    <div class="rg-icard__header">
+        <div>
+            <h2 class="rg-icard__title">Results waiting to be sent</h2>
+            <p class="rg-icard__subtitle">
+                The final decision is recorded, but these applicants have not been told yet. Post the
+                memo first. Then send the results here: everyone below gets their result by email at
+                the same time, and their status page shows it.
+            </p>
+        </div>
+    </div>
+    <div class="rg-itbl">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Applicant</th>
+                        <th>Result to send</th>
+                        <th>Decision recorded</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for application in held %}
+                        <tr data-held-result="{{ application.status }}">
+                            <td>
+                                {% with name=application|applicant_name_for:request.user %}
+                                    {% if name %}<div class="fw-semibold">{{ name }}</div>{% endif %}
+                                {% endwith %}
+                                <div class="rg-imeta">Case No. {{ application.case_number_short|default:application.reference_label }}</div>
+                            </td>
+                            <td>
+                                {% if application.status == "approved" %}
+                                    <span class="rg-pill rg-pill--success rg-pill--sm">Selected</span>
+                                {% else %}
+                                    <span class="rg-pill rg-pill--neutral rg-pill--sm">Not selected</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="rg-imeta">{{ application.result_held_at|date:"M j, Y g:i A" }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="rg-icard mb-3">
+    <div class="rg-icard__header">
+        <div>
+            <h2 class="rg-icard__title">Confirm the memo, then send</h2>
+            <p class="rg-icard__subtitle">
+                {{ held|length }} applicant{{ held|length|pluralize }} will be emailed:
+                {{ selected_count }} selected, {{ not_selected_count }} not selected.
+                Emails can't be taken back once they are sent.
+            </p>
+        </div>
+    </div>
+    <form method="post" novalidate data-send-results-form>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>
+        {% endif %}
+        <div class="rg-form-grid">
+            {% include "recruitment/includes/form_field.html" with field=form.memo_posted %}
+            {% include "recruitment/includes/form_field.html" with field=form.memo_posted_on %}
+            {% include "recruitment/includes/form_field.html" with field=form.memo_reference %}
+        </div>
+        <div class="rg-form-actions">
+            <button type="submit" class="btn btn-rg-primary">
+                Send the results to {{ held|length }} applicant{{ held|length|pluralize }}
+            </button>
+        </div>
+    </form>
+</div>
+{% else %}
+<div class="rg-icard mb-3">
+    {% include "internal_includes/state_empty.html" with title="No results are waiting" copy="Every result recorded for this vacancy has been sent. New results appear here when a final decision is recorded." %}
+</div>
+{% endif %}
+
+{% if releases %}
+<div class="rg-icard" data-results-history>
+    <div class="rg-icard__header">
+        <div>
+            <h2 class="rg-icard__title">Sent before</h2>
+            <p class="rg-icard__subtitle">Each send is also in the audit log.</p>
+        </div>
+    </div>
+    <ul class="list-unstyled mb-0">
+        {% for release in releases %}
+            <li class="py-2{% if not forloop.last %} border-bottom{% endif %}">
+                <div class="fw-semibold">
+                    {{ release.created_at|date:"M j, Y g:i A" }} &middot;
+                    {{ release.selected_count|add:release.not_selected_count }} applicant{{ release.selected_count|add:release.not_selected_count|pluralize }}
+                    ({{ release.selected_count }} selected, {{ release.not_selected_count }} not selected)
+                </div>
+                <div class="rg-imeta">
+                    Sent by {{ release.sent_by }}{% if release.sent_by_role %} ({{ release.sent_by.get_role_display }}){% endif %}
+                    <span class="rg-imeta__sep"></span>
+                    Memo posted {{ release.memo_posted_on|date:"M j, Y" }}{% if release.memo_reference %} &middot; {{ release.memo_reference }}{% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+{% endblock %}
