@@ -1455,6 +1455,228 @@ body.applicant-portal-body {
 .rg-fs-return-card { border-color: #fbbf24; }
 
 /* ==========================================================================
+   FINAL SELECTION ON THE CAR (December 2026)
+   The Appointing Authority decides on the vacancy's Comparative Assessment
+   sheet (templates/internal_includes/final_selection_body.html).
+   ========================================================================== */
+.rg-fs-intro__side {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+.rg-fs-rule,
+.rg-fs-reason-note {
+    padding: 0.45rem 0.65rem;
+    background: var(--rg-brand-green-soft);
+    border: 1px solid var(--rg-border-strong);
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    color: var(--rg-brand-green-strong);
+    line-height: 1.5;
+}
+.rg-fs-reason-note {
+    margin-bottom: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+.rg-fs-picked {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.6rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--rg-border-strong);
+}
+.rg-fs-picked__label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--rg-muted);
+}
+.rg-fs-picked__value {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--rg-ink);
+}
+
+/* The sheet is the office's own form: white paper and black ink in BOTH themes.
+   Every colour inside .rg-carsheet is a literal (the theme tokens flip in dark
+   mode), and only this section's own class names are used inside it, so the dark
+   layer has nothing to reach. The rules below .rg-carsheet repeat the printable
+   copy's own styles (recruitment/templates/recruitment/car_sheet.html) under
+   this prefix; a change to the sheet's look belongs in both places. */
+.rg-carsheet-scroll {
+    overflow-x: auto;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    background: var(--rg-surface);
+    border: 1px solid var(--rg-border-strong);
+    border-radius: 6px;
+}
+.rg-carsheet {
+    /* About the printable copy's width plus the "Select" column; the frame scrolls
+       sideways in a narrower window instead of squeezing the figures. */
+    min-width: 1290px;
+    padding: 22px 26px 16px 12px;
+    background: #fff;
+    border: 1px solid #d7dde3;
+    color: #000;
+    color-scheme: light;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12px;
+    line-height: 1.3;
+}
+/* 7.5% is the "Select" column (SELECT_COLUMN_PERCENT in views/case_decision.py):
+   everything but the table starts where the office's own columns start. */
+.rg-carsheet .car-title,
+.rg-carsheet .car-subtitle {
+    margin: 0 0 0 7.5%;
+    text-align: center;
+    font-weight: 700;
+    font-size: 20px;
+    color: #000;
+}
+.rg-carsheet .car-subtitle { font-style: italic; margin-bottom: 14px; }
+
+.rg-carsheet table.head {
+    width: 92.5%;
+    margin-left: 7.5%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-weight: 700;
+    font-size: 14px;
+}
+.rg-carsheet table.head td { padding: 3px 4px; vertical-align: bottom; border: 0; color: #000; }
+.rg-carsheet table.head td.fill { border-bottom: 1px solid #000; }
+.rg-carsheet table.head td.qs-text { font-weight: 400; font-size: 13px; vertical-align: top; }
+.rg-carsheet table.head td.qs-label { vertical-align: top; }
+
+.rg-carsheet table.car { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 12px; }
+.rg-carsheet table.car th,
+.rg-carsheet table.car td {
+    border: 1px solid #000;
+    padding: 3px;
+    text-align: center;
+    vertical-align: middle;
+    color: #000;
+    background: transparent;
+}
+.rg-carsheet table.car th { font-weight: 700; font-size: 11px; }
+.rg-carsheet table.car thead tr.h1 th { border-top: 3px double #000; font-size: 12px; }
+.rg-carsheet table.car thead tr.h1 th.overall { font-size: 10px; padding: 3px 2px; white-space: nowrap; }
+.rg-carsheet table.car thead tr.h1 th.name-head { font-size: 13px; border-bottom: 0; }
+.rg-carsheet table.car thead tr.h2 th.name-sub { border-top: 0; }
+.rg-carsheet table.car .first { border-left: 3px double #000; }
+.rg-carsheet table.car .last { border-right: 3px double #000; }
+.rg-carsheet table.car .rankcol { border: 0; font-size: 9px; font-weight: 400; text-align: left; }
+/* Figures never break across lines; names and remarks wrap. */
+.rg-carsheet table.car tbody td { height: 44px; font-size: 13px; white-space: nowrap; }
+.rg-carsheet table.car tbody td.name,
+.rg-carsheet table.car tbody td.remarks { white-space: normal; overflow-wrap: anywhere; }
+.rg-carsheet table.car tbody td.name { text-align: left; }
+.rg-carsheet table.car tbody td.b { font-weight: 700; }
+.rg-carsheet table.car tbody td.remarks { text-align: left; font-weight: 700; font-size: 10px; }
+.rg-carsheet table.car tbody tr.others-heading td {
+    height: auto;
+    text-align: left;
+    font-weight: 700;
+    font-style: italic;
+    font-size: 12px;
+    padding: 5px 6px;
+}
+.rg-carsheet .notes { margin: 8px 0 0 7.5%; font-size: 11px; font-style: italic; color: #000; }
+.rg-carsheet .notes p { margin: 2px 0; color: #000; }
+.rg-carsheet .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    margin: 10px 0 0 7.5%;
+    padding-top: 6px;
+    border-top: 1px solid #d7dde3;
+    font-size: 11px;
+    color: #000;
+}
+
+/* The one column the office's sheet does not have: "Select", in the margin to the
+   left of the frame, like a mark made beside the paper form. */
+.rg-carsheet table.car thead tr.h1 th.pickcol,
+.rg-carsheet table.car tbody td.pickcol,
+.rg-carsheet table.car tbody tr.others-heading td.pickcol {
+    border: 0;
+    padding: 3px 8px 3px 0;
+    text-align: center;
+    white-space: normal;
+}
+.rg-carsheet table.car thead tr.h1 th.pickcol {
+    vertical-align: bottom;
+    padding-bottom: 6px;
+    font-size: 12px;
+    color: #144219;
+}
+.rg-carsheet .pick {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    margin: 0;
+    padding: 4px 0;
+    cursor: pointer;
+}
+.internal-portal-body .rg-carsheet input[type="radio"].pick__radio {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: #1e5c2d;
+}
+.internal-portal-body .rg-carsheet .pick__radio:focus-visible,
+.internal-portal-body .rg-carsheet td.name a:focus-visible {
+    outline: 2px solid #1e5c2d;
+    outline-offset: 2px;
+}
+.rg-carsheet .pick__flag {
+    display: inline-block;
+    padding: 1px 4px;
+    background: #e6f0dc;
+    border: 1px solid #9dbf86;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #144219;
+}
+.rg-carsheet .pick__blocked {
+    display: block;
+    font-size: 10px;
+    font-style: italic;
+    line-height: 1.25;
+    color: #4b5563;
+}
+.rg-carsheet .pick__blocked + .pick__flag { margin-top: 3px; }
+/* The row being selected is highlighted; the margin cells stay paper-white. */
+.rg-carsheet table.car tbody tr.is-selectable { cursor: pointer; }
+.rg-carsheet table.car tbody tr.is-selectable:hover td:not(.pickcol):not(.rankcol) { background: #f3f7ee; }
+.rg-carsheet table.car tbody tr.is-picked td:not(.pickcol):not(.rankcol),
+.rg-carsheet table.car tbody tr.is-picked:hover td:not(.pickcol):not(.rankcol) { background: #e6f0dc; }
+.rg-carsheet table.car tbody tr.is-picked td.first { box-shadow: inset 4px 0 0 #1e5c2d; }
+/* An applicant who can no longer be selected stays on the sheet, in grey. */
+.rg-carsheet table.car tbody tr.pick-row:not(.is-selectable) td:not(.pickcol) { color: #4b5563; }
+.rg-carsheet table.car tbody td.name a {
+    color: #144219;
+    font-weight: 700;
+    text-decoration: underline;
+}
+.rg-carsheet table.car tbody td.name a:hover { color: #0e2f14; }
+.rg-carsheet table.car tbody td.name .ref {
+    display: block;
+    margin-top: 1px;
+    font-size: 10px;
+    font-weight: 400;
+    color: #4b5563;
+}
+
+/* ==========================================================================
    COMPLETION WIZARD — helpers for the checklist + blockers + disabled rail
    ========================================================================== */
 .rg-scr-steprail__item.is-disabled {

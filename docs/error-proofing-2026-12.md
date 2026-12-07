@@ -36,7 +36,7 @@ number.
 | --- | --- | --- |
 | F8 | Once any rating was saved for a candidate, the office could no longer record that the candidate did not attend: the "Mark absent" button disappeared, and the message said to remove the ratings, which no page could do. | On the vacancy's interview page, "Mark absent" stays, with a tick box "Remove the saved ratings" when ratings exist. Without the tick the absence is refused and the ratings stay. With it, the absence is recorded and the ratings are removed. The audit log keeps who rated and what each rating was. For COS, choosing "Absent" and emptying the score box does the same for a score saved earlier; before, that left a batch that could never be finalized. |
 | F9 | The "first deliberation held on" date and "members present" were not checked. A date in 2099 went into the history. | The date must be a real date, not in the future and not before the last interview of the vacancy. Members present must be from 3 to 5. |
-| F12 | "Deep selection" could be ticked for a candidate ranked in the top five. | Refused on the page and again on the server: deep selection is only for a candidate ranked outside the top five. |
+| F12 | "Deep selection" could be ticked for a candidate ranked in the top five. | Refused on the page and again on the server: deep selection is only for a candidate ranked outside the top five. *Note, 7 December 2026 (Round 17): this rule was replaced. There is no deep selection any more. The current rule is in `docs/workflow-rules.md`, "Appointing Authority Selection Rules".* |
 | F13 | The memo "posted on" date could be years before the decision it announces. | The memo cannot be dated before the day the decision was recorded. |
 | F11 | Returning a CAR without a reason said "Field: This field is required." | It says "Reason: Add a short reason before you continue." |
 
@@ -241,3 +241,10 @@ This work adds three migrations: `0113_error_proofing_audit_action`,
 a label (the audit log entries "Interview Ratings Removed" and "Own Application Access
 Refused", and the email type "Application opened again"). Run `python manage.py migrate`
 after updating.
+
+Added 7 December 2026: Round 17 (the Director's selection rule, `docs/workflow-rules.md`)
+adds one more migration, `0116_final_selection_any_applicant`. Unlike the three above it
+changes the selection record itself: a selection can be saved for an applicant who is not
+ranked on the CAR, and a new column keeps where that application stood. Run
+`python manage.py migrate` after updating.
+The User Manual pictures of the Director's page need retaking.

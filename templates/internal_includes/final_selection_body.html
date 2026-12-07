@@ -1,221 +1,116 @@
 {% load recruitment_ui %}
 {% comment %}
-Final Selection — lean polish (no wizard chrome; single page, inline submit).
+The Appointing Authority's decision, on the vacancy's Comparative Assessment Report
+(December 2026, decided with the HRMU). Included by recruitment/vacancy_decision.html;
+"application" is the application the forms post through (any one of the vacancy's
+applications at the Appointing Authority step).
+
+The rule: the Appointing Authority may select anyone who applied for the vacancy. A written
+reason is needed when the pick is not the board's recommendation, and always for an applicant
+who is not ranked on the CAR. The server enforces it (forms.FinalSelectionForm,
+services.record_final_selection); the script here only says so early.
 
 Standards applied:
   - Plain English everywhere.
-  - Inline validation with role="alert" + focus management; no
-    disabled buttons.
-  - Auto-check "deep selection" when the chosen rank > 5, with manual
-    override allowed afterwards.
-  - Confirm modal on "Record this final selection" (lighter wording —
-    a Final Decision step still follows).
-  - Confirm modal on "Return CAR for correction" (destructive of the
-    current CAR state — short, names the recipient, requires remarks).
+  - The CAR is drawn as the office's own sheet (recruitment/car_sheet_table.html), white
+    paper in both themes, with one extra first column, "Select".
+  - Inline validation with role="alert" + focus management; no disabled buttons.
+  - Confirm modal on "Record this final selection" and on "Return CAR for correction".
 {% endcomment %}
 
-{# ─── Card 1: CAR overview ──────────────────────────────────── #}
+{# ─── What to do ─────────────────────────────────────────── #}
 <div class="rg-icard">
     <div class="rg-icard__header">
         <div>
-            <h3 class="rg-icard__title">Pick the appointee</h3>
+            <h2 class="rg-icard__title">Choose the appointee on the CAR</h2>
             <p class="rg-icard__subtitle">
-                Review the finalized Comparative Assessment Report, then pick one appointee from the ranked list.
+                This is the finalized Comparative Assessment Report for this vacancy, with everyone who applied.
+                Mark one applicant in the <strong>Select</strong> column, then record the selection below the sheet.
             </p>
         </div>
-        {% if final_selection_report %}
+        <div class="rg-fs-intro__side">
             <span class="rg-pill rg-pill--success rg-pill--sm">CAR v{{ final_selection_report.official_version }}</span>
-        {% endif %}
-    </div>
-
-    {% if final_selection_report %}
-        <div class="rg-pkt-overview">
-            <div class="rg-pkt-row">
-                <span class="rg-pkt-row__label">Vacancy</span>
-                <span class="rg-pkt-row__value"><strong>{{ final_selection_report.recruitment_entry.title }}</strong></span>
-            </div>
-            <div class="rg-pkt-row">
-                <span class="rg-pkt-row__label">Vacancy No.</span>
-                <span class="rg-pkt-row__value">{{ final_selection_report.recruitment_entry.vacancy_number }}</span>
-            </div>
-            <div class="rg-pkt-row">
-                <span class="rg-pkt-row__label">Candidates ranked</span>
-                <span class="rg-pkt-row__value">{{ final_selection_items|length }}</span>
-            </div>
-            <div class="rg-pkt-row">
-                <span class="rg-pkt-row__label">Finalized</span>
-                <span class="rg-pkt-row__value">{{ final_selection_report.finalized_at|date:"N j, Y, g:i a" }}</span>
-            </div>
+            <a href="{% url 'comparative-assessment-print' application.pk %}"
+               class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener">Print CAR</a>
         </div>
-    {% endif %}
+    </div>
+    <p class="rg-fs-rule mb-0">
+        You may select any applicant of this vacancy. A written reason is needed when your pick is not
+        the board's recommendation, and always for an applicant who is not ranked on the CAR.
+    </p>
 </div>
 
-{# ─── Card 2 + 3: Ranked candidates + notes (one form) ─────── #}
+{# ─── The CAR, the reason and the notes (one form) ─────────── #}
 <form method="post"
       action="{% url 'final-selection-record' application.pk %}"
       id="fs-form"
       novalidate>
     {% csrf_token %}
+    <input type="hidden" name="from_vacancy" value="1">
 
-    <div class="rg-icard">
-        <div class="rg-icard__header">
+    {% if final_selection_form.selected_case.errors or final_selection_form.selected_item.errors or final_selection_form.non_field_errors %}
+        <div class="rg-fs-actions__msg" role="alert">
             <div>
-                <h3 class="rg-icard__title">Ranked candidates</h3>
-                <p class="rg-icard__subtitle">
-                    Pick the appointee. Top-five candidates are preferred — picking outside the top five needs a written reason (deep selection).
-                </p>
+                {% for error in final_selection_form.selected_case.errors %}<div>{{ error }}</div>{% endfor %}
+                {% for error in final_selection_form.selected_item.errors %}<div>{{ error }}</div>{% endfor %}
+                {% for error in final_selection_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
             </div>
         </div>
+    {% endif %}
 
-        {% if final_selection_form.selected_item.errors %}
-            <div class="invalid-feedback d-block mb-2">
-                {{ final_selection_form.selected_item.errors.0 }}
+    <p class="rg-queue-count mb-2" id="fs-sheet-count">
+        <strong>{{ decision_sheet.applicant_count }}</strong> applicant{{ decision_sheet.applicant_count|pluralize }} on this sheet:
+        <strong>{{ decision_sheet.candidates|length }}</strong> ranked,
+        <strong>{{ decision_sheet.others|length }}</strong> not ranked.
+        A name that is a link opens that applicant's page, with the documents, in a new tab.
+    </p>
+    <div class="rg-carsheet-scroll" role="region" tabindex="0"
+         aria-label="Comparative Assessment Report. This sheet scrolls sideways.">
+        <div class="rg-carsheet">
+            {% include "recruitment/car_sheet_table.html" with sheet=decision_sheet facts=decision_sheet_facts %}
+            <div class="legend">
+                <span><b><i>EPS:</i></b> <i>Equivalent Point Score</i></span>
+                <span><b><i>ETE:</i></b> <i>Education, Training and Experience</i></span>
+                {% if decision_sheet.rater_key_text %}<span><b><i>Raters:</i></b> <i>{{ decision_sheet.rater_key_text }}</i></span>{% endif %}
+                {% if decision_sheet.interview_dates %}<span><i>Date of Interview:</i> {{ decision_sheet.interview_dates }}</span>{% endif %}
+                {% if decision_sheet_facts.deliberated_on %}<span><i>Date of Deliberation:</i> {{ decision_sheet_facts.deliberated_on }}</span>{% endif %}
+                {% if decision_sheet_facts.prepared_by %}<span><i>Prepared by:</i> {{ decision_sheet_facts.prepared_by }}</span>{% endif %}
+                <span>{{ decision_sheet_facts.version_label }}{% if final_selection_report.members_present %}; {{ final_selection_report.members_present }} HRMPSB members present{% endif %}.</span>
             </div>
-        {% endif %}
-
-        <ul class="rg-del-car-list rg-fs-candidate-list" role="radiogroup" aria-label="Choose the appointee from the ranked list">
-            {% for item in final_selection_items %}
-                {% with candidate=item.recruitment_case.application %}
-                <li>
-                    <{% if item.is_out_of_contention %}div{% else %}label{% endif %}
-                           class="rg-del-car-item rg-fs-candidate{% if item.is_out_of_contention %} opacity-50{% endif %}"
-                           {% if not item.is_out_of_contention %}data-rank="{{ item.rank_order }}"
-                           data-recommended="{% if item.is_selection_recommended %}1{% else %}0{% endif %}"{% endif %}>
-                        <div class="rg-del-rank-badge">#{{ item.rank_order }}</div>
-                        <div class="rg-del-car-item__body">
-                            <div class="rg-fs-candidate__header">
-                                <div>
-                                    <div class="rg-del-car-item__name">
-                                        {{ candidate.applicant_display_name }}
-                                        {% if final_selection_report and item.recruitment_case_id == final_selection_report.recommended_case_id %}
-                                            <span class="rg-pill rg-pill--success rg-pill--sm">Board's recommendation</span>
-                                        {% endif %}
-                                        {% if candidate.status == "withdrawn" %}
-                                            <span class="rg-pill rg-pill--withdrawn rg-pill--sm">Withdrawn</span>
-                                        {% elif candidate.status == "vacancy_cancelled" %}
-                                            <span class="rg-pill rg-pill--withdrawn rg-pill--sm">Vacancy cancelled</span>
-                                        {% endif %}
-                                    </div>
-                                    <div class="rg-fs-candidate__ref">
-                                        {{ candidate.reference_label }}
-                                    </div>
-                                    {% if item.rank_order > 5 %}
-                                    <div class="rg-fs-candidate__warn" id="fs-warn-{{ item.pk }}">
-                                        Outside the top five &mdash; deep selection required.
-                                    </div>
-                                    {% endif %}
-                                </div>
-                                {% if not item.is_out_of_contention %}
-                                <input type="radio"
-                                       class="rg-fs-candidate__radio"
-                                       name="{{ final_selection_form.selected_item.html_name }}"
-                                       value="{{ item.pk }}"
-                                       {% if final_selection_form.selected_item.value|stringformat:"s" == item.pk|stringformat:"s" %}checked{% endif %}
-                                       {% if item.rank_order > 5 %}aria-describedby="fs-warn-{{ item.pk }}"{% endif %}>
-                                {% endif %}
-                            </div>
-                            <div class="rg-del-car-item__scores">
-                                {% if item.qualification_outcome %}
-                                    <span class="rg-del-car-item__score-cell">
-                                        <span class="rg-del-car-item__score-label">Document review</span>
-                                        <span class="rg-del-car-item__score-val">
-                                            {% if item.document_review_score is not None %}{{ item.document_review_score }}{% else %}{{ item.qualification_outcome|capfirst }}{% endif %}
-                                        </span>
-                                    </span>
-                                {% endif %}
-                                {% if item.exam_score %}
-                                    <span class="rg-del-car-item__score-cell">
-                                        <span class="rg-del-car-item__score-label">Exam</span>
-                                        <span class="rg-del-car-item__score-val">{{ item.exam_score }}</span>
-                                    </span>
-                                {% endif %}
-                                {% if item.interview_average_score %}
-                                    <span class="rg-del-car-item__score-cell">
-                                        <span class="rg-del-car-item__score-label">Interview avg.</span>
-                                        <span class="rg-del-car-item__score-val">{{ item.interview_average_score }}</span>
-                                    </span>
-                                {% endif %}
-                                {% if item.assessment_score %}
-                                    <span class="rg-del-car-item__score-cell">
-                                        <span class="rg-del-car-item__score-label">Preliminary score</span>
-                                        <span class="rg-del-car-item__score-val">{{ item.assessment_score }}</span>
-                                    </span>
-                                {% endif %}
-                                {% if item.preliminary_rank_order and item.preliminary_rank_order != item.rank_order %}
-                                    <span class="rg-del-car-item__score-cell">
-                                        <span class="rg-del-car-item__score-label">System rank</span>
-                                        <span class="rg-del-car-item__score-val">#{{ item.preliminary_rank_order }}</span>
-                                    </span>
-                                {% endif %}
-                            </div>
-                            {% if item.decision_support_summary %}
-                                <p class="rg-del-car-item__decision">{{ item.decision_support_summary }}</p>
-                            {% endif %}
-                            {% if item.recommendation %}
-                                <p class="rg-del-car-item__decision"><strong>Recommendation:</strong> {{ item.recommendation }}</p>
-                            {% endif %}
-                            {% if item.ranking_notes %}
-                                <p class="rg-del-car-item__decision"><strong>Ranking note:</strong> {{ item.ranking_notes }}</p>
-                            {% endif %}
-                        </div>
-                    </{% if item.is_out_of_contention %}div{% else %}label{% endif %}>
-                </li>
-                {% endwith %}
-            {% endfor %}
-        </ul>
+        </div>
     </div>
 
     <div class="rg-icard">
-        <div class="rg-field">
-            <div class="form-check">
-                <input type="checkbox"
-                       name="{{ final_selection_form.is_deep_selection.html_name }}"
-                       id="{{ final_selection_form.is_deep_selection.id_for_label }}"
-                       class="form-check-input{% if final_selection_form.is_deep_selection.errors %} is-invalid{% endif %}"
-                       {% if final_selection_form.is_deep_selection.value %}checked{% endif %}>
-                <label for="{{ final_selection_form.is_deep_selection.id_for_label }}" class="form-check-label">
-                    {{ final_selection_form.is_deep_selection.label }}
-                </label>
-                {% if final_selection_form.is_deep_selection.help_text %}
-                    <div class="form-text">{{ final_selection_form.is_deep_selection.help_text }}</div>
-                {% endif %}
-                <div class="rg-fs-deep-lock" id="fs-deep-lock" role="status" hidden>
-                    Required when picking a candidate ranked outside the top five &mdash; this can't be unchecked while that candidate is selected.
-                </div>
-                {% for error in final_selection_form.is_deep_selection.errors %}
-                    <div class="invalid-feedback d-block">{{ error }}</div>
-                {% endfor %}
-            </div>
+        <div class="rg-fs-picked" id="fs-picked" aria-live="polite">
+            <span class="rg-fs-picked__label">Your selection</span>
+            <span class="rg-fs-picked__value" id="fs-picked-value">No applicant selected yet.</span>
         </div>
 
-        <div class="rg-field rg-fs-deep-justification" id="fs-justification-group">
-            <div class="rg-fs-deep-lock" id="fs-deviation-note" role="status" hidden>
-                You are selecting someone other than the board's recommended candidate.
-                Record the reason for the official record.
-            </div>
-            <label class="form-label" for="{{ final_selection_form.deep_selection_justification.id_for_label }}">
-                {{ final_selection_form.deep_selection_justification.label }}
-                <span class="text-danger rg-fs-deep-required" aria-hidden="true" hidden>*</span>
+        <div class="rg-field" id="fs-reason-group">
+            <label class="form-label" for="fs-selection-reason">
+                Reason for this selection
+                <span class="text-danger" id="fs-reason-required" aria-hidden="true" hidden>*</span>
             </label>
-            <textarea name="{{ final_selection_form.deep_selection_justification.html_name }}"
-                      id="{{ final_selection_form.deep_selection_justification.id_for_label }}"
-                      class="form-control{% if final_selection_form.deep_selection_justification.errors %} is-invalid{% endif %}"
-                      rows="4">{{ final_selection_form.deep_selection_justification.value|default:"" }}</textarea>
-            {% if final_selection_form.deep_selection_justification.help_text %}
-                <div class="form-text">{{ final_selection_form.deep_selection_justification.help_text }}</div>
-            {% endif %}
-            {% for error in final_selection_form.deep_selection_justification.errors %}
+            <div class="rg-fs-reason-note" id="fs-reason-note" role="status" hidden></div>
+            <textarea name="{{ final_selection_form.selection_reason.html_name|default:'selection_reason' }}"
+                      id="fs-selection-reason"
+                      class="form-control{% if final_selection_form.selection_reason.errors %} is-invalid{% endif %}"
+                      rows="4">{{ final_selection_form.selection_reason.value|default:"" }}</textarea>
+            <div class="form-text">
+                Not needed when you select the board's recommendation. When you write one, it is saved with the final selection.
+            </div>
+            {% for error in final_selection_form.selection_reason.errors %}
                 <div class="invalid-feedback d-block">{{ error }}</div>
             {% endfor %}
         </div>
 
         <div class="rg-field">
-            <label class="form-label" for="{{ final_selection_form.decision_notes.id_for_label }}">
-                {{ final_selection_form.decision_notes.label }}
+            <label class="form-label" for="fs-decision-notes">
+                {{ final_selection_form.decision_notes.label|default:"Decision notes" }}
                 <span class="text-danger" aria-hidden="true">*</span>
             </label>
-            <textarea name="{{ final_selection_form.decision_notes.html_name }}"
-                      id="{{ final_selection_form.decision_notes.id_for_label }}"
+            <textarea name="{{ final_selection_form.decision_notes.html_name|default:'decision_notes' }}"
+                      id="fs-decision-notes"
                       class="form-control{% if final_selection_form.decision_notes.errors %} is-invalid{% endif %}"
                       rows="5">{{ final_selection_form.decision_notes.value|default:"" }}</textarea>
             <div class="form-text">Saved with the final selection.</div>
@@ -236,7 +131,7 @@ Standards applied:
     </div>
 </form>
 
-{# ─── Card 4: No appointment / failure of search ─── #}
+{# ─── No appointment / failure of search ─── #}
 {% if no_appointment_form %}
 <details class="rg-icard rg-fs-fold"{% if no_appointment_form.errors %} open{% endif %}>
     <summary class="rg-fs-fold__summary">No appointment (failure of search)</summary>
@@ -245,6 +140,7 @@ Standards applied:
     </p>
     <form method="post" action="{% url 'no-appointment-record' application.pk %}" novalidate>
         {% csrf_token %}
+        <input type="hidden" name="from_vacancy" value="1">
         <div class="rg-field">
             <label class="form-label" for="{{ no_appointment_form.reason.id_for_label }}">
                 {{ no_appointment_form.reason.label }} <span class="text-danger" aria-hidden="true">*</span>
@@ -267,13 +163,14 @@ Standards applied:
 </details>
 {% endif %}
 
-{# ─── Card 5: Return CAR for correction (when applicable) ─── #}
+{# ─── Return CAR for correction (when applicable) ─── #}
 {% if action_form %}
 <form method="post"
       action="{% url 'workflow-action' application.pk %}"
       id="fs-return-form"
       novalidate>
     {% csrf_token %}
+    <input type="hidden" name="from_vacancy" value="1">
 
     <details class="rg-icard rg-fs-return-card rg-fs-fold"{% if action_form.errors %} open{% endif %}>
         <summary class="rg-fs-fold__summary">Return CAR for correction (ETE / recommendation)</summary>
@@ -341,14 +238,16 @@ Standards applied:
                 <p class="mb-2">You're about to record this final selection:</p>
                 <ul class="rg-dec-confirm-list">
                     <li><strong>Appointee:</strong> <span id="fs-modal-name">—</span></li>
-                    <li><strong>CAR rank:</strong> <span id="fs-modal-rank">—</span></li>
-                    <li><strong>Deep selection:</strong> <span id="fs-modal-deep">No</span></li>
+                    <li id="fs-modal-ranked-line"><strong>CAR rank:</strong> <span id="fs-modal-rank">—</span></li>
+                    <li id="fs-modal-unranked-line" hidden><strong>Not ranked on the CAR</strong><span id="fs-modal-remark"></span></li>
                 </ul>
+                {% if decision_board_recommendation %}
                 <p class="mb-2" id="fs-modal-deviation" hidden style="font-size:0.8rem;color:#8a5a00;">
                     Board's recommendation:
-                    <strong>{% if final_selection_report.recommends_none %}No candidate{% else %}{% for item in final_selection_items %}{% if final_selection_report.recommended_case_id %}{% if item.recruitment_case_id == final_selection_report.recommended_case_id %}{{ item.recruitment_case.application.applicant_display_name }} (rank #{{ item.rank_order }}){% endif %}{% elif item.rank_order == 1 %}{{ item.recruitment_case.application.applicant_display_name }} (rank #{{ item.rank_order }}){% endif %}{% endfor %}{% endif %}</strong>
+                    <strong>{{ decision_board_recommendation }}</strong>
                     &mdash; you are selecting <strong id="fs-modal-deviation-selected">&mdash;</strong>.
                 </p>
+                {% endif %}
                 <p class="mb-0" style="font-size:0.78rem; color:#5f6c78;">
                     This records the official Plantilla final selection and moves the selected applicant to completion tracking. Nobody is told until the results are sent, after the memo is posted.
                 </p>
@@ -404,193 +303,168 @@ Standards applied:
 
     /* ── Selection form ─────────────────────────────────────── */
     var form = document.getElementById("fs-form");
-    if (!form) return;
+    if (form) {
+        var radios = Array.prototype.slice.call(form.querySelectorAll("input.pick__radio"));
+        var reasonField = document.getElementById("fs-selection-reason");
+        var reasonNote = document.getElementById("fs-reason-note");
+        var reasonRequiredMark = document.getElementById("fs-reason-required");
+        var notesField = document.getElementById("fs-decision-notes");
+        var pickedValue = document.getElementById("fs-picked-value");
+        var recordBtn = document.getElementById("fs-record-btn");
+        var errorBox = document.getElementById("fs-error");
 
-    var radios = form.querySelectorAll('input[type="radio"][name="{{ final_selection_form.selected_item.html_name }}"]');
-    var deepCheckbox = document.getElementById("{{ final_selection_form.is_deep_selection.id_for_label }}");
-    var justGroup = document.getElementById("fs-justification-group");
-    var justField = document.getElementById("{{ final_selection_form.deep_selection_justification.id_for_label }}");
-    var justRequiredMark = justGroup ? justGroup.querySelector(".rg-fs-deep-required") : null;
-    var notesField = document.getElementById("{{ final_selection_form.decision_notes.id_for_label }}");
-    var recordBtn = document.getElementById("fs-record-btn");
-    var errorBox = document.getElementById("fs-error");
+        var modalEl = document.getElementById("fsRecordConfirmModal");
+        var confirmBtn = document.getElementById("fs-record-confirm");
+        var modalName = document.getElementById("fs-modal-name");
+        var modalRank = document.getElementById("fs-modal-rank");
+        var modalRankedLine = document.getElementById("fs-modal-ranked-line");
+        var modalUnrankedLine = document.getElementById("fs-modal-unranked-line");
+        var modalRemark = document.getElementById("fs-modal-remark");
+        var deviationLine = document.getElementById("fs-modal-deviation");
+        var deviationSelected = document.getElementById("fs-modal-deviation-selected");
 
-    var modalEl = document.getElementById("fsRecordConfirmModal");
-    var confirmBtn = document.getElementById("fs-record-confirm");
-    var modalName = document.getElementById("fs-modal-name");
-    var modalRank = document.getElementById("fs-modal-rank");
-    var modalDeep = document.getElementById("fs-modal-deep");
+        /* Why the written reason is needed, by the kind the server marked on each radio. */
+        var REASON_NOTES = {
+            not_recommended: "A written reason is needed: your pick is not the board's recommendation.",
+            unranked: "A written reason is needed: this applicant is not ranked on the CAR."
+        };
+        var REASON_PROBLEMS = {
+            not_recommended: "Your pick is not the board's recommendation. Write the reason before recording.",
+            unranked: "This applicant is not ranked on the CAR. Write the reason before recording."
+        };
 
-    function selectedRadio() {
-        for (var i = 0; i < radios.length; i++) if (radios[i].checked) return radios[i];
-        return null;
-    }
-    function selectedRank() {
-        var r = selectedRadio();
-        if (!r) return null;
-        var label = r.closest(".rg-fs-candidate");
-        return label ? parseInt(label.dataset.rank, 10) : null;
-    }
-    function selectedName() {
-        var r = selectedRadio();
-        if (!r) return "";
-        var label = r.closest(".rg-fs-candidate");
-        var nameEl = label ? label.querySelector(".rg-del-car-item__name") : null;
-        return nameEl ? nameEl.textContent.trim() : "";
-    }
-    /* WF-03: whether the pick deviates from the board's recommendation (rank #1 fallback). */
-    function selectionDeviates() {
-        var r = selectedRadio();
-        if (!r) return false;
-        var label = r.closest(".rg-fs-candidate");
-        return !!(label && label.dataset.recommended === "0");
-    }
-
-    function clearError() {
-        if (window.RGWizardErrors) { RGWizardErrors.clearFieldErrors(form); }
-        if (errorBox) { errorBox.hidden = true; errorBox.textContent = ""; }
-    }
-    function revealProblems(probs) {
-        if (!probs.length) return;
-        if (!window.RGWizardErrors) {
-            if (errorBox) { errorBox.textContent = probs[0].msg; errorBox.hidden = false; }
-            var f0 = probs[0].field;
-            if (f0 && f0.focus) { try { f0.focus({ preventScroll: false }); } catch (e) { f0.focus(); } }
-            return;
+        function selectedRadio() {
+            for (var i = 0; i < radios.length; i++) if (radios[i].checked) return radios[i];
+            return null;
         }
-        RGWizardErrors.showErrors(probs, { scope: form, summaryBox: errorBox });
-    }
-
-    /* Visual selected state on the picked label */
-    function syncCardSelectedState() {
-        var picked = selectedRadio();
-        var pickedLabel = picked ? picked.closest(".rg-fs-candidate") : null;
-        form.querySelectorAll(".rg-fs-candidate").forEach(function (lab) {
-            lab.classList.toggle("is-picked", lab === pickedLabel);
-        });
-    }
-
-    var deepLockHint = document.getElementById("fs-deep-lock");
-
-    var deviationNote = document.getElementById("fs-deviation-note");
-
-    /* Deep-selection visibility + required mark + rank > 5 lock + WF-03 deviation */
-    function syncDeepVisibility() {
-        var rank = selectedRank();
-        var lockedByRank = !!(rank && rank > 5);
-
-        // If a rank > 5 candidate is picked, deep selection is mandatory.
-        if (lockedByRank && deepCheckbox && !deepCheckbox.checked) {
-            deepCheckbox.checked = true;
+        function isRanked(radio) { return radio.getAttribute("data-ranked") === "1"; }
+        function placeOnCar(radio) {
+            return isRanked(radio)
+                ? "CAR rank " + radio.getAttribute("data-rank")
+                : "not ranked on the CAR";
         }
-        var on = deepCheckbox && deepCheckbox.checked;
-        // WF-03: picking someone other than the board's recommendation also demands
-        // the justification, even inside the top five.
-        var deviates = selectionDeviates();
-        var needsJustification = on || deviates;
-        if (justGroup) justGroup.hidden = !needsJustification;
-        if (justRequiredMark) justRequiredMark.hidden = !needsJustification;
-        if (deviationNote) deviationNote.hidden = !deviates;
-        if (justField) {
-            if (needsJustification) {
-                justField.setAttribute("aria-required", "true");
-            } else {
-                justField.removeAttribute("aria-required");
+        function reasonKind() {
+            var radio = selectedRadio();
+            return radio ? (radio.getAttribute("data-reason") || "") : "";
+        }
+
+        function clearError() {
+            if (window.RGWizardErrors) { RGWizardErrors.clearFieldErrors(form); }
+            if (errorBox) { errorBox.hidden = true; errorBox.textContent = ""; }
+        }
+        function revealProblems(probs) {
+            if (!probs.length) return;
+            if (!window.RGWizardErrors) {
+                if (errorBox) { errorBox.textContent = probs[0].msg; errorBox.hidden = false; }
+                var f0 = probs[0].field;
+                if (f0 && f0.focus) { try { f0.focus({ preventScroll: false }); } catch (e) { f0.focus(); } }
+                return;
+            }
+            RGWizardErrors.showErrors(probs, { scope: form, summaryBox: errorBox });
+        }
+
+        /* The picked row is highlighted on the sheet and named under it. */
+        function syncPicked() {
+            var picked = selectedRadio();
+            radios.forEach(function (radio) {
+                var row = radio.closest("tr");
+                if (row) row.classList.toggle("is-picked", radio === picked);
+            });
+            if (pickedValue) {
+                pickedValue.textContent = picked
+                    ? picked.getAttribute("data-name") + " (" + placeOnCar(picked) + ")"
+                    : "No applicant selected yet.";
             }
         }
-        if (deepLockHint) deepLockHint.hidden = !lockedByRank;
-        if (deepCheckbox) {
-            deepCheckbox.setAttribute("aria-disabled", lockedByRank ? "true" : "false");
-            deepCheckbox.classList.toggle("rg-fs-deep-checkbox--locked", lockedByRank);
+
+        /* The star and the note show only while the current pick needs a written reason. */
+        function syncReason() {
+            var kind = reasonKind();
+            var needed = !!REASON_NOTES[kind];
+            if (reasonRequiredMark) reasonRequiredMark.hidden = !needed;
+            if (reasonNote) {
+                reasonNote.textContent = needed ? REASON_NOTES[kind] : "";
+                reasonNote.hidden = !needed;
+            }
+            if (reasonField) {
+                if (needed) { reasonField.setAttribute("aria-required", "true"); }
+                else { reasonField.removeAttribute("aria-required"); }
+            }
         }
-        return rank;
-    }
 
-    /* Auto-check deep when rank > 5 (and forbid manual unchecking while it's selected) */
-    radios.forEach(function (r) {
-        r.addEventListener("change", function () {
-            clearError();
-            syncCardSelectedState();
-            syncDeepVisibility();
+        radios.forEach(function (radio) {
+            radio.addEventListener("change", function () {
+                clearError();
+                syncPicked();
+                syncReason();
+            });
         });
-    });
-    if (deepCheckbox) {
-        deepCheckbox.addEventListener("change", function () {
-            clearError();
-            var rank = selectedRank();
-            // Forbid unchecking while a rank > 5 candidate is selected.
-            if (rank && rank > 5 && !deepCheckbox.checked) {
-                deepCheckbox.checked = true;
-            }
-            syncDeepVisibility();
+        /* A click anywhere on a row that can be selected picks it (links keep working). */
+        form.querySelectorAll("tr.is-selectable").forEach(function (row) {
+            row.addEventListener("click", function (event) {
+                if (event.target.closest("a, input, label, button")) return;
+                var radio = row.querySelector("input.pick__radio");
+                if (radio && !radio.checked) {
+                    radio.checked = true;
+                    radio.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            });
         });
-        // Also catch a click that would have toggled to unchecked even before "change".
-        deepCheckbox.addEventListener("click", function (e) {
-            var rank = selectedRank();
-            if (rank && rank > 5 && !deepCheckbox.checked) {
-                // The click had already toggled to false; restore and prevent further default.
-                deepCheckbox.checked = true;
-                e.preventDefault();
-                syncDeepVisibility();
-            }
-        });
-    }
-    if (justField) justField.addEventListener("input", clearError);
-    if (notesField) notesField.addEventListener("input", clearError);
+        if (reasonField) reasonField.addEventListener("input", clearError);
+        if (notesField) notesField.addEventListener("input", clearError);
 
-    /* Validation on the record button */
-    function recordProblems() {
-        var p = [];
-        var picked = selectedRadio();
-        if (!picked) {
-            // Radios live inside candidate cards — focus the first, but show the
-            // message in the summary box rather than splitting the ranked list.
-            p.push({ field: radios[0], summaryOnly: true, msg: "Pick the appointee from the ranked list before recording." });
+        /* Validation on the record button */
+        function recordProblems() {
+            var p = [];
+            var picked = selectedRadio();
+            if (!picked) {
+                // The radios sit on the sheet: focus the first, but show the message in
+                // the summary box instead of splitting the sheet.
+                p.push({ field: radios[0], summaryOnly: true, msg: "Select an applicant on the CAR before recording." });
+                return p;
+            }
+            var kind = reasonKind();
+            if (REASON_PROBLEMS[kind] && (!reasonField || !(reasonField.value || "").trim())) {
+                p.push({ field: reasonField, msg: REASON_PROBLEMS[kind] });
+            }
+            if (!notesField || !(notesField.value || "").trim()) {
+                p.push({ field: notesField, msg: "Add decision notes before recording the selection." });
+            }
             return p;
         }
-        if (deepCheckbox && deepCheckbox.checked) {
-            if (!justField || !(justField.value || "").trim()) {
-                p.push({ field: justField, msg: "Deep selection needs a written reason before recording." });
-            }
-        } else if (selectionDeviates()) {
-            // WF-03: deviation from the board's recommendation needs the justification too.
-            if (!justField || !(justField.value || "").trim()) {
-                p.push({ field: justField, msg: "You are selecting someone other than the board's recommended candidate. Record the reason for the official record." });
-            }
-        }
-        if (!notesField || !(notesField.value || "").trim()) {
-            p.push({ field: notesField, msg: "Add decision notes before recording the selection." });
-        }
-        return p;
-    }
 
-    if (recordBtn) {
-        recordBtn.addEventListener("click", function () {
-            var probs = recordProblems();
-            if (probs.length) { revealProblems(probs); return; }
-            if (modalName) modalName.textContent = selectedName() || "—";
-            if (modalRank) modalRank.textContent = "#" + (selectedRank() || "—");
-            if (modalDeep) modalDeep.textContent = (deepCheckbox && deepCheckbox.checked) ? "Yes" : "No";
-            var deviationLine = document.getElementById("fs-modal-deviation");
-            if (deviationLine) {
-                var deviates = selectionDeviates();
-                deviationLine.hidden = !deviates;
-                var deviationSelected = document.getElementById("fs-modal-deviation-selected");
-                if (deviates && deviationSelected) {
-                    deviationSelected.textContent =
-                        (selectedName() || "—") + " (rank #" + (selectedRank() || "—") + ")";
+        if (recordBtn) {
+            recordBtn.addEventListener("click", function () {
+                var probs = recordProblems();
+                if (probs.length) { revealProblems(probs); return; }
+                var picked = selectedRadio();
+                var name = picked.getAttribute("data-name") || "—";
+                var ranked = isRanked(picked);
+                var remark = picked.getAttribute("data-remark") || "";
+                if (modalName) modalName.textContent = name;
+                if (modalRankedLine) modalRankedLine.hidden = !ranked;
+                if (modalUnrankedLine) modalUnrankedLine.hidden = ranked;
+                if (modalRank) modalRank.textContent = picked.getAttribute("data-rank") || "—";
+                if (modalRemark) modalRemark.textContent = remark ? ": " + remark : "";
+                if (deviationLine) {
+                    var differs = picked.getAttribute("data-differs") === "1";
+                    deviationLine.hidden = !differs;
+                    if (differs && deviationSelected) {
+                        deviationSelected.textContent = name + " (" + placeOnCar(picked) + ")";
+                    }
                 }
-            }
-            if (modalEl && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modalEl).show();
-        });
-    }
-    if (confirmBtn) {
-        confirmBtn.addEventListener("click", function () { form.submit(); });
-    }
+                if (modalEl && window.bootstrap) { bootstrap.Modal.getOrCreateInstance(modalEl).show(); }
+                else if (window.confirm("Record this final selection? Appointee: " + name + " (" + placeOnCar(picked) + ").")) { form.submit(); }
+            });
+        }
+        if (confirmBtn) {
+            confirmBtn.addEventListener("click", function () { form.submit(); });
+        }
 
-    /* Initial sync — restores state on server-validation reload */
-    syncCardSelectedState();
-    syncDeepVisibility();
+        /* Initial sync: restores the state when the server sends the form back. */
+        syncPicked();
+        syncReason();
+    }
 
     /* ── Return-CAR form ────────────────────────────────────── */
     var returnForm = document.getElementById("fs-return-form");
@@ -615,7 +489,8 @@ Standards applied:
                     returnShowError("Add notes for the HRMPSB before sending the CAR back.", returnRemarks);
                     return;
                 }
-                if (returnModalEl && window.bootstrap) bootstrap.Modal.getOrCreateInstance(returnModalEl).show();
+                if (returnModalEl && window.bootstrap) { bootstrap.Modal.getOrCreateInstance(returnModalEl).show(); }
+                else if (window.confirm("Return the CAR for correction?")) { returnForm.submit(); }
             });
         }
         if (returnConfirm) {

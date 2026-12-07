@@ -1,4 +1,8 @@
 """The final selection, no appointment, and rescinding a selection or a COS pick.
+
+December 2026: the Appointing Authority records the final selection and "no appointment" on
+the vacancy's decision page (the CAR with everyone who applied), so a form that fails goes
+back to that page, not to one application's page.
 """
 
 from django.contrib import messages
@@ -31,13 +35,64 @@ from ..services import (
     user_can_record_no_appointment,
     user_can_view_application,
 )
-from .common import _add_validation_errors_to_form, _format_form_errors, logger
-from .case import _render_application_detail_with_overrides
+from .common import _format_form_errors, logger
+from .case import render_vacancy_decision
 
 
 def _results_sender_label(application):
     """Client fix (December 2026): who sends the vacancy's results once the memo is posted."""
     return RecruitmentUser.Role(results_sender_role(application.position)).label
+
+
+def _decision_page_with(request, pk, **forms):
+    """The vacancy's decision page with the form that failed on it. When the vacancy no
+    longer waits for this decision (it was recorded or sent back in the meantime), the page
+    that follows instead; the error message travels with the redirect."""
+    application = get_object_or_404(RecruitmentApplication, pk=pk)
+    if user_can_record_final_selection(request.user, application):
+        return render_vacancy_decision(request, application, **forms)
+    return redirect("vacancy-batch-decision", pk=application.position_id)
+
+
+def _page_after_decision(request, application_pk):
+    """Where the Appointing Authority lands after an action that moved applications: the
+    application's page when it can still be opened, otherwise the list of vacancies."""
+    application = RecruitmentApplication.objects.filter(pk=application_pk).first()
+    if application is not None and user_can_view_application(request.user, application):
+        return redirect("application-detail", pk=application.pk)
+    return redirect("vacancy-batches")
+
+
+# The saved record keeps the written reason in a column with an older name.
+_SELECTION_FORM_FIELD_FOR = {
+    "deep_selection_justification": "selection_reason",
+    "selected_application": "selected_case",
+    "selected_item": "selected_case",
+}
+
+
+def _place_selection_errors(form, exc):
+    """Put a refusal from the service on the field it is about: the written reason on
+    "Reason for this selection", anything that names no field of the form on the pick."""
+
+    def place(field_name, error):
+        target = _SELECTION_FORM_FIELD_FOR.get(field_name, field_name)
+        if target not in form.fields:
+            target = "selected_case" if "selected_case" in form.fields else None
+        form.add_error(target, error)
+
+    error_dict = getattr(exc, "error_dict", None) if isinstance(exc, ValidationError) else None
+    if error_dict:
+        for field_name, errors in error_dict.items():
+            for error in errors:
+                place(field_name, error)
+        return
+    for message in getattr(exc, "messages", None) or [str(exc)]:
+        place("", message)
+
+
+def _refusal_text(exc):
+    return " ".join(str(message) for message in getattr(exc, "messages", None) or [str(exc)])
 
 
 class FinalSelectionRescindView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View):
@@ -57,6 +112,9 @@ class FinalSelectionRescindView(LoginRequiredMixin, WorkflowProcessorRequiredMix
                 request, fallback if "reason" in form.errors else _format_form_errors(form, fallback)
             )
             return redirect("application-detail", pk=pk)
+        # An appointee who was not ranked on the CAR goes back to where that application
+        # stood before the selection, not to the Appointing Authority step.
+        appointee_was_unranked = selection.selected_item_id is None
         try:
             _selection, restored = rescind_final_selection(
                 selection,
@@ -67,13 +125,25 @@ class FinalSelectionRescindView(LoginRequiredMixin, WorkflowProcessorRequiredMix
         except (ValueError, ValidationError) as exc:
             messages.error(request, "; ".join(getattr(exc, "messages", [str(exc)])))
         else:
-            messages.success(
-                request,
-                f"Selection taken back. The original decision stays on file, and "
-                f"{len(restored)} application(s) are back at the Appointing Authority step so a "
-                "replacement decision can be recorded.",
-            )
-        return redirect("application-detail", pk=pk)
+            if appointee_was_unranked:
+                messages.success(
+                    request,
+                    "Selection taken back. The original decision stays on file. The former "
+                    "appointee was not ranked on the CAR, so that application is back where "
+                    f"it stood before the selection, and {max(len(restored) - 1, 0)} "
+                    "application(s) are back at the Appointing Authority step so a "
+                    "replacement decision can be recorded.",
+                )
+            else:
+                messages.success(
+                    request,
+                    f"Selection taken back. The original decision stays on file, and "
+                    f"{len(restored)} application(s) are back at the Appointing Authority step so a "
+                    "replacement decision can be recorded.",
+                )
+        # The application may have left this user's view (an unranked appointee goes back
+        # to another office), so check before sending them to it.
+        return _page_after_decision(request, pk)
 
 
 class CosVacancyDeliberationRescindView(
@@ -126,14 +196,10 @@ class CosVacancyDeliberationRescindView(
 
 class FinalSelectionView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View):
     def _render_with_bound_form(self, request, application, form, message):
-        if not any(form.errors.get(field_name) for field_name in form.fields):
-            form.add_error("selected_item", message)
+        if not form.errors:
+            form.add_error("selected_case" if "selected_case" in form.fields else None, message)
         messages.error(request, message)
-        return _render_application_detail_with_overrides(
-            request,
-            application,
-            final_selection_form=form,
-        )
+        return _decision_page_with(request, application.pk, final_selection_form=form)
 
     def post(self, request, pk):
         application = get_object_or_404(RecruitmentApplication, pk=pk)
@@ -150,12 +216,12 @@ class FinalSelectionView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, Vie
                     cleaned_data=form.cleaned_data,
                 )
             except (ValueError, ValidationError) as exc:
-                _add_validation_errors_to_form(form, exc)
+                _place_selection_errors(form, exc)
                 return self._render_with_bound_form(
                     request,
                     application,
                     form,
-                    str(exc),
+                    _refusal_text(exc),
                 )
             else:
                 messages.success(
@@ -164,7 +230,9 @@ class FinalSelectionView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, Vie
                     f"the {_results_sender_label(application)} sends the results after the "
                     "memo is posted.",
                 )
-                return redirect("application-detail", pk=selection.selected_application_id)
+                # An appointee who was not ranked on the CAR may be with an office whose
+                # work the Appointing Authority does not open.
+                return _page_after_decision(request, selection.selected_application_id)
         else:
             return self._render_with_bound_form(
                 request,
@@ -186,11 +254,7 @@ class NoAppointmentView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View
         form = NoAppointmentForm(request.POST)
         if not form.is_valid():
             messages.error(request, "Record why no appointment will be made.")
-            return _render_application_detail_with_overrides(
-                request,
-                application,
-                no_appointment_form=form,
-            )
+            return _decision_page_with(request, pk, no_appointment_form=form)
         try:
             report = record_no_appointment(
                 application=application,
@@ -198,13 +262,9 @@ class NoAppointmentView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View
                 reason=form.cleaned_data["reason"],
             )
         except (ValueError, ValidationError) as exc:
-            form.add_error("reason", str(exc))
-            messages.error(request, str(exc))
-            return _render_application_detail_with_overrides(
-                request,
-                application,
-                no_appointment_form=form,
-            )
+            form.add_error("reason", _refusal_text(exc))
+            messages.error(request, _refusal_text(exc))
+            return _decision_page_with(request, pk, no_appointment_form=form)
         messages.success(
             request,
             "No appointment recorded. The remaining candidates were closed as not selected. "
@@ -212,7 +272,6 @@ class NoAppointmentView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, View
             "results, after the memo is posted.",
         )
         first_item = report.items.order_by("rank_order", "id").first()
-        return redirect(
-            "application-detail",
-            pk=first_item.application.pk if first_item else application.pk,
+        return _page_after_decision(
+            request, first_item.application.pk if first_item else application.pk
         )

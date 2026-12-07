@@ -129,9 +129,11 @@ This document summarizes the high-level use cases of RecruitGuard-CHD. The use c
 1. Internal handler consolidates finalized evaluation outputs.
 2. System prepares decision-support outputs such as ranking and CAR where applicable.
 3. Internal handler prepares the submission packet.
-4. Appointing Authority reviews final artifacts in read-only form where applicable.
-5. Appointing Authority records final decision.
+4. Appointing Authority reviews final artifacts in read-only form where applicable. For Plantilla, opening a vacancy shows its finalized Comparative Assessment Report, which lists everyone who applied for the vacancy.
+5. Appointing Authority records final decision. For Plantilla, any applicant of the vacancy may be selected; a written reason is required whenever the selection is not the board's recommendation, and always for an applicant who is not ranked on the report.
 6. System preserves pre-decision artifacts as read-only and logs the decision action.
+
+*Note (HRMU, 7 December 2026):* the Plantilla selection rule in steps 4 and 5 replaces the earlier "top five / deep selection" rule. The full rule, including who can no longer be selected, is in `docs/workflow-rules.md`, "Appointing Authority Selection Rules".
 
 ---
 

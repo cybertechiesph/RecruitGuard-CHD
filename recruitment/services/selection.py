@@ -7,7 +7,6 @@ from django.utils import timezone
 
 from ..models import (
     AuditLog,
-    ComparativeAssessmentReportItem,
     CosVacancyDeliberation,
     DeliberationRecord,
     FinalDecision,
@@ -717,6 +716,63 @@ def _recommended_candidate_had_withdrawn(report):
     )
 
 
+# December 2026 (HRMU): "the Director can choose anyone who applied for the vacancy with no
+# exception, but yes with a written reason". These are the ones who are no longer applicants:
+# one who withdrew, one closed because the vacancy was cancelled, a draft that was never
+# submitted, and one already approved.
+FINAL_SELECTION_NOT_AN_APPLICANT_STATUSES = FINAL_SELECTION_OUT_OF_CONTENTION_STATUSES | {
+    RecruitmentApplication.Status.DRAFT,
+    RecruitmentApplication.Status.APPROVED,
+}
+SELECTION_REASON_NOT_RANKED_MESSAGE = (
+    "This applicant is not ranked on the CAR. Write the reason for the selection."
+)
+SELECTION_REASON_DEVIATION_MESSAGE = (
+    "This selection differs from the board's recorded recommendation. Record the "
+    "reason for the official record."
+)
+
+
+def unranked_applicants_open_to_selection(report):
+    """The applicants of the CAR's vacancy who are not ranked on it and may still be selected
+    by the Appointing Authority, by application number.
+
+    Everyone who applied counts, whatever step their application ended at (not qualified at
+    screening, absent from the exam, still being screened), except those who are no longer
+    applicants (``FINAL_SELECTION_NOT_AN_APPLICANT_STATUSES``) and those whose personal
+    details the retention clean-up erased. Each comes with its ``case`` loaded."""
+    if not report:
+        return []
+    return list(
+        RecruitmentApplication.objects.select_related("case", "position", "applicant")
+        .filter(
+            position=report.recruitment_entry,
+            case__isnull=False,
+            personal_data_erased_at__isnull=True,
+        )
+        .exclude(status__in=FINAL_SELECTION_NOT_AN_APPLICANT_STATUSES)
+        .exclude(case__id__in=report.items.values_list("recruitment_case_id", flat=True))
+        .order_by("reference_number", "pk")
+    )
+
+
+def final_selection_needs_reason(report, picked_case_id, *, ranked):
+    """The sentence asking for the written reason this pick needs, or "" when it needs none.
+
+    An applicant who is not ranked on the CAR always needs one. A ranked applicant needs one
+    when the pick is not the board's recommendation (WF-03; SL-08: with no recorded
+    recommendation the fallback is the top computed rank, which a tie can share, and picking
+    any member of that band is not a deviation)."""
+    if not ranked:
+        return SELECTION_REASON_NOT_RANKED_MESSAGE
+    recommended_case_ids = final_selection_recommended_case_ids(report)
+    if report.recommends_none or (
+        recommended_case_ids and picked_case_id not in recommended_case_ids
+    ):
+        return SELECTION_REASON_DEVIATION_MESSAGE
+    return ""
+
+
 def _final_selection_items_are_ready(report):
     items = list(car.get_comparative_assessment_report_items_for_report(report))
     contenders = [
@@ -884,9 +940,11 @@ def _close_car_item_as_non_selected(
         "car_item_id": item.id,
         "decision_outcome": FinalDecision.Outcome.NOT_SELECTED,
         "decision_notes": decision_notes,
-        "is_deep_selection": bool(final_selection and final_selection.is_deep_selection),
-        "deep_selection_justification_recorded": bool(
+        "selection_reason_recorded": bool(
             final_selection and final_selection.deep_selection_justification
+        ),
+        "selected_outside_car": bool(
+            final_selection and final_selection.selected_item_id is None
         ),
         "recommended_candidate_withdrawn": recommended_candidate_withdrawn,
         "from_status": previous_status,
@@ -964,9 +1022,145 @@ def record_no_appointment(application, actor, reason):
     return report
 
 
+def _resolve_final_selection_pick(report, report_items, cleaned_data):
+    """Who the Appointing Authority picked: ``(CAR row, application)`` for a ranked applicant
+    still in the running, ``(None, application)`` for an applicant of the vacancy who is not
+    ranked on the CAR.
+
+    A ranked pick is named by its CAR row (``selected_item``) or by its case
+    (``selected_case``); an applicant who is not ranked can only be named by the case."""
+    selected_item = cleaned_data.get("selected_item")
+    selected_case = cleaned_data.get("selected_case")
+    if selected_item is not None:
+        item = next((row for row in report_items if row.pk == selected_item.pk), None)
+        if item is None:
+            raise ValueError("Select an applicant from the finalized CAR.")
+        if selected_case is not None and selected_case.pk != item.recruitment_case_id:
+            raise ValueError(
+                "The applicant and the CAR row sent with this selection are not the same "
+                "person. Choose one applicant."
+            )
+        return item, item.application
+    if selected_case is None:
+        raise ValueError("Choose the applicant to appoint.")
+    for item in report_items:
+        if item.recruitment_case_id == selected_case.pk:
+            return item, item.application
+    picked_application = selected_case.application
+    if picked_application.position_id != report.recruitment_entry_id:
+        raise ValueError("Choose an applicant of this vacancy.")
+    # Wait for anyone moving this application (a withdrawal recorded at the same instant),
+    # then read where it stands now.
+    common.lock_case_row(picked_application)
+    for candidate in unranked_applicants_open_to_selection(report):
+        if candidate.case.pk == selected_case.pk:
+            return None, candidate
+    picked_application.refresh_from_db()
+    if picked_application.status == RecruitmentApplication.Status.WITHDRAWN:
+        raise ValueError("This applicant withdrew the application and cannot be selected.")
+    raise ValueError(
+        "This applicant is no longer an applicant of this vacancy and cannot be selected."
+    )
+
+
+def _send_selected_applicant_to_completion(
+    target_application,
+    actor,
+    selection,
+    *,
+    recommended_candidate_withdrawn=False,
+):
+    """Send the selected applicant to completion: the same steps for a ranked pick and for an
+    applicant who is not ranked on the CAR (``selection.selected_item`` is then empty)."""
+    selected_item = selection.selected_item
+    outside_car = selected_item is None
+    next_role = routing._completion_handler_role(target_application)
+    next_status = RecruitmentApplication.Status.APPROVED
+    office = RecruitmentUser.Role(next_role).label
+    previous_role = target_application.current_handler_role
+    previous_status = target_application.status
+    case_transition = routing.transition_case(
+        target_application,
+        actor,
+        to_status=next_status,
+        to_role=next_role,
+        route_type=RoutingHistory.RouteType.FORWARD,
+        description=(
+            "Selected by the Appointing Authority; not ranked on the CAR. Sent to the "
+            f"{office} for completion."
+            if outside_car
+            else f"Selected from the CAR. Sent to the {office} for completion."
+        ),
+        notes=selection.decision_notes,
+    )
+    _reset_voided_completion_record_for_reselection(target_application)
+
+    audit.record_audit_event(
+        application=target_application,
+        actor=actor,
+        action=AuditLog.Action.DECISION_RECORDED,
+        description=(
+            "Appointing Authority selected this applicant, who is not ranked on the CAR."
+            if outside_car
+            else "Appointing Authority selected this applicant from the finalized CAR."
+        ),
+        metadata={
+            "final_selection_id": selection.id,
+            "car_report_id": selection.comparative_assessment_report_id,
+            "selected_car_item_id": "" if outside_car else selected_item.id,
+            "car_item_id": "" if outside_car else selected_item.id,
+            "decision_outcome": FinalDecision.Outcome.SELECTED,
+            "decision_notes": selection.decision_notes,
+            "selection_reason_recorded": bool(selection.deep_selection_justification),
+            "selected_outside_car": outside_car,
+            "recommended_candidate_withdrawn": recommended_candidate_withdrawn,
+            "from_status": previous_status,
+            "to_status": next_status,
+            "from_role": previous_role,
+            "to_role": next_role,
+            "from_stage": case_transition["previous_stage"],
+            "to_stage": target_application.case.current_stage,
+            "from_case_status": case_transition["previous_case_status"],
+            "to_case_status": target_application.case.case_status,
+            "case_locked": target_application.case.is_stage_locked,
+        },
+    )
+    audit.record_audit_event(
+        application=target_application,
+        actor=actor,
+        action=AuditLog.Action.ROUTED,
+        description=f"Sent to the {office} for completion.",
+        metadata={
+            "status": next_status,
+            "current_handler_role": next_role,
+            **routing._case_timeline_metadata(target_application.case),
+        },
+    )
+    case_notices._emit_case_assignment_notification(
+        target_application,
+        actor,
+        next_role,
+        title=f"{target_application.reference_label} is now in your queue for completion",
+        body=(
+            "The applicant was selected and is ready for completion tracking. The "
+            "applicants are told once the results are sent, after the memo is posted."
+        ),
+        tab="completion",
+    )
+    # Client fix (December 2026): the result waits for the memo (services/results.py).
+    results.hold_result(target_application)
+    return target_application
+
+
 @transaction.atomic
 @common.locks_workflow_row("vacancy_of_application")
 def record_final_selection(application, actor, cleaned_data):
+    """Record the Appointing Authority's selection for a Plantilla vacancy.
+
+    December 2026 (HRMU): any applicant of the vacancy may be selected, ranked on the CAR or
+    not. ``cleaned_data`` names the pick by ``selected_item`` (a ranked CAR row) or by
+    ``selected_case``, and carries ``selection_reason`` (older callers:
+    ``deep_selection_justification``) and ``decision_notes``."""
     if application.branch != PositionPosting.Branch.PLANTILLA:
         raise ValueError("CAR-based final selection is only available for Plantilla vacancies.")
     if not user_can_record_final_selection(actor, application):
@@ -981,54 +1175,23 @@ def record_final_selection(application, actor, cleaned_data):
         raise ValueError("Final selection has already been recorded for this vacancy.")
 
     report_items = _final_selection_items_are_ready(report)
-    contender_item_ids = {item.id for item in report_items}
-    selected_item = cleaned_data["selected_item"]
-    selected_item = (
-        ComparativeAssessmentReportItem.objects.select_related(
-            "report",
-            "recruitment_case",
-            "recruitment_case__application",
-        )
-        .filter(pk=selected_item.pk, report=report)
-        .first()
+    selected_item, picked_application = _resolve_final_selection_pick(
+        report, report_items, cleaned_data
     )
-    if not selected_item or selected_item.id not in contender_item_ids:
-        raise ValueError("Select an applicant from the finalized CAR.")
-    if not car.car_item_is_within_top_five(selected_item) and not cleaned_data.get(
-        "is_deep_selection"
-    ):
-        raise ValueError(
-            "Selecting outside the top five requires deep selection documentation."
-        )
-    if cleaned_data.get("is_deep_selection") and car.car_item_is_within_top_five(selected_item):
-        # Otherwise the record calls an ordinary appointment a deep selection.
-        raise ValueError("Deep selection is only for a candidate ranked outside the top five. Untick it for this candidate.")
-    if cleaned_data.get("is_deep_selection") and not (
-        cleaned_data.get("deep_selection_justification") or ""
-    ).strip():
-        raise ValueError(
-            "Record the reason for the deep selection before finalizing this selection."
-        )
-    # WF-03: deviating from the board's recommendation (rank #1 fallback when none was
-    # recorded) requires a written justification — HARD rule, mirrored in FinalSelection.clean.
-    # SL-08: with no recorded recommendation the fallback is the top computed rank, which a
-    # tie can share. Picking any member of that band is not a deviation.
-    recommended_case_ids = final_selection_recommended_case_ids(report)
+    picked_case = picked_application.case
+    outside_car = selected_item is None
+    # The written reason: always for an applicant who is not ranked on the CAR, and for a
+    # ranked one whenever the pick is not the board's recommendation (WF-03). HARD rule,
+    # mirrored in FinalSelection.clean.
+    selection_reason = (
+        cleaned_data.get("selection_reason")
+        or cleaned_data.get("deep_selection_justification")
+        or ""
+    ).strip()
+    reason_needed = final_selection_needs_reason(report, picked_case.pk, ranked=not outside_car)
+    if reason_needed and not selection_reason:
+        raise ValueError(reason_needed)
     recommended_candidate_withdrawn = _recommended_candidate_had_withdrawn(report)
-    if (
-        (
-            report.recommends_none
-            or (
-                recommended_case_ids
-                and selected_item.recruitment_case_id not in recommended_case_ids
-            )
-        )
-        and not (cleaned_data.get("deep_selection_justification") or "").strip()
-    ):
-        raise ValueError(
-            "This selection differs from the board's recorded recommendation. Record the "
-            "reason for the official record."
-        )
 
     car_snapshot = build_car_selection_packet(report)
     # SL-14: if this vacancy was decided before and that decision was rescinded, chain the
@@ -1045,121 +1208,61 @@ def record_final_selection(application, actor, cleaned_data):
         comparative_assessment_report=report,
         recruitment_entry=report.recruitment_entry,
         selected_item=selected_item,
-        selected_application=selected_item.application,
-        selected_case=selected_item.recruitment_case,
+        selected_application=picked_application,
+        selected_case=picked_case,
         supersedes=superseded,
         decided_by=actor,
-        is_deep_selection=cleaned_data.get("is_deep_selection", False),
-        deep_selection_justification=cleaned_data.get("deep_selection_justification", ""),
+        # "Deep selection" is gone; the column stays for the records made before.
+        is_deep_selection=False,
+        deep_selection_justification=selection_reason,
         decision_notes=cleaned_data["decision_notes"],
         car_snapshot=car_snapshot,
+        # Where an applicant who is not ranked stood, read before the application moves, so
+        # taking the selection back can put it back there.
+        selected_prior_state=(
+            routing.case_state_snapshot(picked_application) if outside_car else {}
+        ),
     )
     selection.full_clean()
     selection.save()
 
     for item in report_items:
-        target_application = item.application
-        selected = item.pk == selected_item.pk
-        if not selected:
-            _close_car_item_as_non_selected(
-                item,
+        if not outside_car and item.pk == selected_item.pk:
+            _send_selected_applicant_to_completion(
+                item.application,
                 actor,
-                selection.decision_notes,
-                final_selection=selection,
-                selected_item=selected_item,
+                selection,
                 recommended_candidate_withdrawn=recommended_candidate_withdrawn,
-                description=(
-                    "Appointing Authority selected another applicant from the finalized CAR."
-                ),
-                routing_description=(
-                    "Closed as not selected after Appointing Authority selected from CAR."
-                ),
             )
             continue
-        next_role = routing._completion_handler_role(target_application) if selected else ""
-        next_status = (
-            RecruitmentApplication.Status.APPROVED
-            if selected
-            else RecruitmentApplication.Status.REJECTED
-        )
-        previous_role = target_application.current_handler_role
-        previous_status = target_application.status
-        case_transition = routing.transition_case(
-            target_application,
+        _close_car_item_as_non_selected(
+            item,
             actor,
-            to_status=next_status,
-            to_role=next_role,
-            route_type=RoutingHistory.RouteType.FORWARD,
+            selection.decision_notes,
+            final_selection=selection,
+            selected_item=selected_item,
+            recommended_candidate_withdrawn=recommended_candidate_withdrawn,
             description=(
-                f"Selected from the CAR. Sent to the {RecruitmentUser.Role(next_role).label} "
-                "for completion."
-            ),
-            notes=selection.decision_notes,
-        )
-
-        if selected:
-            _reset_voided_completion_record_for_reselection(target_application)
-
-        audit.record_audit_event(
-            application=target_application,
-            actor=actor,
-            action=AuditLog.Action.DECISION_RECORDED,
-            description=(
-                "Appointing Authority selected this applicant from the finalized CAR."
-                if selected
+                "Appointing Authority selected another applicant of the vacancy, who is "
+                "not ranked on the CAR."
+                if outside_car
                 else "Appointing Authority selected another applicant from the finalized CAR."
             ),
-            metadata={
-                "final_selection_id": selection.id,
-                "car_report_id": report.id,
-                "selected_car_item_id": selected_item.id,
-                "car_item_id": item.id,
-                "decision_outcome": (
-                    FinalDecision.Outcome.SELECTED
-                    if selected
-                    else FinalDecision.Outcome.NOT_SELECTED
-                ),
-                "decision_notes": selection.decision_notes,
-                "is_deep_selection": selection.is_deep_selection,
-                "deep_selection_justification_recorded": bool(selection.deep_selection_justification),
-                "recommended_candidate_withdrawn": recommended_candidate_withdrawn,
-                "from_status": previous_status,
-                "to_status": next_status,
-                "from_role": previous_role,
-                "to_role": next_role,
-                "from_stage": case_transition["previous_stage"],
-                "to_stage": target_application.case.current_stage,
-                "from_case_status": case_transition["previous_case_status"],
-                "to_case_status": target_application.case.case_status,
-                "case_locked": target_application.case.is_stage_locked,
-            },
+            routing_description=(
+                "Closed as not selected after the Appointing Authority selected another "
+                "applicant of the vacancy."
+                if outside_car
+                else "Closed as not selected after Appointing Authority selected from CAR."
+            ),
         )
-
-        if selected:
-            audit.record_audit_event(
-                application=target_application,
-                actor=actor,
-                action=AuditLog.Action.ROUTED,
-                description=f"Sent to the {RecruitmentUser.Role(next_role).label} for completion.",
-                metadata={
-                    "status": next_status,
-                    "current_handler_role": next_role,
-                    **routing._case_timeline_metadata(target_application.case),
-                },
-            )
-            case_notices._emit_case_assignment_notification(
-                target_application,
-                actor,
-                next_role,
-                title=f"{target_application.reference_label} is now in your queue for completion",
-                body=(
-                    "The applicant was selected and is ready for completion tracking. The "
-                    "applicants are told once the results are sent, after the memo is posted."
-                ),
-                tab="completion",
-            )
-            # Client fix (December 2026): the result waits for the memo (services/results.py).
-            results.hold_result(target_application)
+    if outside_car:
+        # Not on the CAR, so not among the rows above: every ranked row is now closed.
+        _send_selected_applicant_to_completion(
+            picked_application,
+            actor,
+            selection,
+            recommended_candidate_withdrawn=recommended_candidate_withdrawn,
+        )
     case_notices.emit_vacancy_decided_panel_notifications(
         report.recruitment_entry, selected_application=selection.selected_application
     )
@@ -1190,7 +1293,11 @@ def rescind_final_selection(selection, actor, reason, *, reference=""):
 
     Rescinding also unwinds what the selection did to the pool: the former winner comes back
     out of completion to the Appointing Authority step, and the siblings it closed as not
-    selected are reopened there too, because they are once again in contention."""
+    selected are reopened there too, because they are once again in contention.
+
+    December 2026: a former winner who is not ranked on the CAR was never at the Appointing
+    Authority step, so it returns to where it stood before the selection instead
+    (``selected_prior_state``); the ranked applicants the selection closed reopen as above."""
     reason = (reason or "").strip()
     if not reason:
         raise ValueError("Record why this selection is being taken back.")
@@ -1210,6 +1317,12 @@ def rescind_final_selection(selection, actor, reason, *, reference=""):
     entry = selection.recruitment_entry
     report = selection.comparative_assessment_report
     winner = selection.selected_application
+    winner_outside_car = selection.selected_item_id is None
+    if winner_outside_car and not selection.selected_prior_state:
+        raise ValueError(
+            "This selection has no record of where the applicant stood before it, so it "
+            "cannot be taken back here."
+        )
     # Restore ONLY the candidates this selection actually closed: the CAR's own ranked
     # candidates. A blanket "every rejected case on the posting" sweep resurrects people
     # whose rejection had nothing to do with the selection — an absent examinee closed
@@ -1243,27 +1356,44 @@ def rescind_final_selection(selection, actor, reason, *, reference=""):
             continue
         previous_status = application.status
         previous_case_status = case.case_status
-        routing.transition_case(
-            application,
-            actor,
-            to_status=RecruitmentApplication.Status.APPOINTING_AUTHORITY_REVIEW,
-            to_role=RecruitmentUser.Role.APPOINTING_AUTHORITY,
-            route_type=RoutingHistory.RouteType.REOPEN,
-            description="Returned to the Appointing Authority after the selection was taken back.",
-            notes=reason,
-        )
+        returns_to_prior_state = winner_outside_car and application.pk == winner.pk
+        if returns_to_prior_state:
+            description = (
+                "Returned to where it stood before the selection, after the selection was "
+                "taken back."
+            )
+            common.lock_case_row(application)
+            routing.restore_case_state(
+                application,
+                actor,
+                selection.selected_prior_state,
+                description=description,
+                notes=reason,
+            )
+        else:
+            description = (
+                "Returned to the Appointing Authority after the selection was taken back."
+            )
+            routing.transition_case(
+                application,
+                actor,
+                to_status=RecruitmentApplication.Status.APPOINTING_AUTHORITY_REVIEW,
+                to_role=RecruitmentUser.Role.APPOINTING_AUTHORITY,
+                route_type=RoutingHistory.RouteType.REOPEN,
+                description=description,
+                notes=reason,
+            )
         audit.record_audit_event(
             application=application,
             actor=actor,
             action=AuditLog.Action.FINAL_SELECTION_RESCINDED,
-            description=(
-                "Returned to the Appointing Authority after the selection was taken back."
-            ),
+            description=description,
             metadata={
                 "final_selection_id": selection.id,
                 "reason": reason,
                 "reference": selection.rescind_reference,
                 "was_selected": application.pk == winner.pk,
+                "returned_to_prior_state": returns_to_prior_state,
                 "completion_record_voided": bool(
                     application.pk == winner.pk and voided_completion_record
                 ),
@@ -1297,9 +1427,11 @@ def rescind_final_selection(selection, actor, reason, *, reference=""):
         },
     )
     # Notify only on the winner's restored case. Emitting once per restored sibling would
-    # turn one correction into a vacancy-sized burst of duplicate office alerts.
+    # turn one correction into a vacancy-sized burst of duplicate office alerts. A winner who
+    # is not ranked on the CAR is not back at the Appointing Authority step, so the notice
+    # opens one of the ranked applications that is.
     case_notices._emit_case_assignment_notification(
-        winner,
+        closed_siblings[0] if winner_outside_car and closed_siblings else winner,
         actor,
         RecruitmentUser.Role.APPOINTING_AUTHORITY,
         kind=Notification.Kind.CASE_RETURNED,
@@ -1311,7 +1443,16 @@ def rescind_final_selection(selection, actor, reason, *, reference=""):
     )
     for application in restored:
         # Only applicants who were already told their result hear that it is no longer final.
-        results.tell_applicant_result_taken_back(application, actor)
+        told = results.tell_applicant_result_taken_back(application, actor)
+        if (
+            told is not None
+            and winner_outside_car
+            and application.pk == winner.pk
+            and application.status == RecruitmentApplication.Status.REJECTED
+        ):
+            # Told "selected", and now back at an application that had closed before the
+            # selection: nothing else will send it a result, so hold one for the next send.
+            results.hold_result(application)
     return selection, restored
 
 

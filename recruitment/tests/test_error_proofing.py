@@ -487,7 +487,10 @@ class InterviewFaultTests(InterviewSessionHelpers, BaseRecruitmentTestCase):
 
 
 class DecisionAndResultsTests(BaseRecruitmentTestCase):
-    def test_f12_deep_selection_cannot_be_ticked_for_a_top_five_candidate(self):
+    def test_f12_a_posted_deep_selection_tick_is_ignored_and_never_recorded(self):
+        # F12 was: the tick was accepted for a top-ranked candidate, so the record called an
+        # ordinary appointment a "deep selection". December 2026 (HRMU): the tick and the
+        # top-five rule are gone, so nothing a browser sends can make a record say so.
         applications, report = self.prepare_ranked_level1_car(2)
         top = report.items.order_by("rank_order").first()
         data = {
@@ -497,24 +500,30 @@ class DecisionAndResultsTests(BaseRecruitmentTestCase):
             "decision_notes": "Selected the top-ranked applicant.",
         }
         form = FinalSelectionForm(data, report=report)
-        self.assertFalse(form.is_valid())
-        self.assertIn("outside the top five", " ".join(form.errors["is_deep_selection"]))
+        self.assertNotIn("is_deep_selection", form.fields)
+        self.assertNotIn("deep_selection_justification", form.fields)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertNotIn("is_deep_selection", form.cleaned_data)
 
-        with self.assertRaisesMessage(ValueError, "outside the top five"):
-            record_final_selection(
+        with self.captureOnCommitCallbacks(execute=True):
+            selection = record_final_selection(
                 application=applications[0],
                 actor=self.appointing,
-                cleaned_data={
-                    "selected_item": top,
-                    "is_deep_selection": True,
-                    "deep_selection_justification": "Ticked by mistake.",
-                    "decision_notes": "Selected the top-ranked applicant.",
-                },
+                # A caller that still passes the old flag changes nothing either.
+                cleaned_data={**form.cleaned_data, "is_deep_selection": True},
             )
-
-        data.pop("is_deep_selection")
-        data.pop("deep_selection_justification")
-        self.assertTrue(FinalSelectionForm(data, report=report).is_valid())
+        selection.refresh_from_db()
+        self.assertFalse(selection.is_deep_selection)
+        self.assertEqual(selection.deep_selection_justification, "")
+        self.assertEqual(selection.selected_item_id, top.pk)
+        decision_log = AuditLog.objects.get(
+            application=applications[0],
+            action=AuditLog.Action.DECISION_RECORDED,
+            metadata__final_selection_id=selection.id,
+        )
+        self.assertNotIn("is_deep_selection", decision_log.metadata)
+        self.assertIs(decision_log.metadata["selected_outside_car"], False)
+        self.assertIs(decision_log.metadata["selection_reason_recorded"], False)
 
     def test_f13_the_memo_cannot_be_dated_before_the_decision(self):
         application = self.make_selected_application(self.level1_position, send_results=False)

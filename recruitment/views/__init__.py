@@ -49,6 +49,8 @@ from .lists import (
 )
 from .case import (
     _render_application_detail_with_overrides,
+    render_vacancy_decision,
+    vacancy_decision_anchor,
     ApplicationDetailView,
     WorkflowActionView,
     CaseHandoffView,
@@ -111,4 +113,5 @@ from .selection import (
 )
 from .completion import CompletionTrackingView, CaseClosureView
 from .results import VacancyResultsView
+from .vacancy_decision import VacancyDecisionView
 from .policy import VacancyAssessmentWeightsView, OfficePolicyView

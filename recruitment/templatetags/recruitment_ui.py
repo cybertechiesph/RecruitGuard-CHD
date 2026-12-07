@@ -283,6 +283,9 @@ AUDIT_METADATA_HIDDEN_KEYS = {
     "document_key",
     # Permission changes show the permission's name (permission_label), not its code.
     "permission",
+    # December 2026: the tick this recorded belongs to a rule that ended; the written
+    # reason (deep_selection_justification_recorded, below) is what the record keeps.
+    "is_deep_selection",
 }
 AUDIT_METADATA_LABELS = {
     "filename": "File",
@@ -326,6 +329,12 @@ AUDIT_METADATA_LABELS = {
     "case_id": "Processing record ID",
     "recruitment_case_id": "Processing record ID",
     "source_case_id": "Processing record ID",
+    # December 2026: the Appointing Authority may select any applicant of the vacancy, with
+    # a written reason (services/selection.py). The third key is the older name of the second.
+    "selected_outside_car": "Not ranked on the CAR",
+    "selection_reason_recorded": "Reason for the selection written",
+    "deep_selection_justification_recorded": "Reason for the selection written",
+    "returned_to_prior_state": "Returned to where it stood before the selection",
 }
 # The stored application number begins with CASE- and the stored vacancy number with VAC-;
 # pages print the number without them.

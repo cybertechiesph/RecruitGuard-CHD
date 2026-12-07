@@ -11,12 +11,6 @@ from django.utils import timezone
 from django.utils.translation import gettext_noop
 from django.utils.text import slugify
 
-# The Appointing Authority should select from the top five ranked CAR candidates where
-# practicable; going outside it needs a recorded deep-selection justification. Defined here
-# so the model, the form and the service all enforce the same number (services re-exports it).
-TOP_FIVE_SELECTION_LIMIT = 5
-
-
 REFERENCE_LEVEL_TO_ROUTING_LEVEL = {
     "FIRST_LEVEL": 1,
     "SECOND_LEVEL": 2,
@@ -4281,7 +4275,16 @@ class ComparativeAssessmentReportItem(TimestampedModel):
 
 
 class FinalSelection(TimestampedModel):
-    """The Appointing Authority's recorded selection from a finalized CAR.
+    """The Appointing Authority's recorded selection for a Plantilla vacancy.
+
+    December 2026 (HRMU): the Appointing Authority may select anyone who applied for the
+    vacancy, with no exception, and writes the reason whenever the pick is not the board's
+    recommendation. A ranked pick points at its CAR row (``selected_item``); a pick who is
+    not ranked on the CAR has no row to point at, so ``selected_item`` is empty and
+    ``selected_prior_state`` keeps where that application stood, for taking the selection
+    back. "Deep selection" (a tick box for a pick outside the top five) is gone: the two
+    old columns stay for the records made before, and ``deep_selection_justification`` now
+    holds the written reason for any pick.
 
     SL-14: strongly controlled, but not immutable-with-no-way-back. A clerical mis-click,
     or the selected person withdrawing before appointment, still needs a correction model —
@@ -4303,6 +4306,8 @@ class FinalSelection(TimestampedModel):
         ComparativeAssessmentReportItem,
         on_delete=models.PROTECT,
         related_name="final_selections",
+        blank=True,
+        null=True,
     )
     selected_application = models.ForeignKey(
         RecruitmentApplication,
@@ -4324,6 +4329,8 @@ class FinalSelection(TimestampedModel):
     deep_selection_justification = models.TextField(blank=True)
     decision_notes = models.TextField()
     car_snapshot = models.JSONField(default=dict, blank=True)
+    # Where an applicant who is not ranked on the CAR stood before being selected.
+    selected_prior_state = models.JSONField(default=dict, blank=True)
     decided_at = models.DateTimeField(default=timezone.now)
     # SL-14: rescission. The original values are never touched — only these fields are set,
     # and the replacement decision is a separate row pointing back through ``supersedes``.
@@ -4387,23 +4394,27 @@ class FinalSelection(TimestampedModel):
                 errors["selected_application"] = "Selected application must match the selected CAR item."
             if self.selected_case_id and self.selected_item.recruitment_case_id != self.selected_case_id:
                 errors["selected_case"] = "Selected application must match the selected CAR item."
-            # SL-08: competition ranking already gives a tied band one shared ordinal, so a
-            # tie straddling fifth place leaves every member of it at rank 5 — inside.
-            selected_rank = self.selected_item.rank_order
-            if (
-                (selected_rank is None or selected_rank > TOP_FIVE_SELECTION_LIMIT)
-                and not self.is_deep_selection
-            ):
-                errors["is_deep_selection"] = (
-                    "Selecting outside the top five requires deep selection documentation."
-                )
-        if self.is_deep_selection and not (self.deep_selection_justification or "").strip():
-            errors["deep_selection_justification"] = (
-                "Record the reason for the deep selection before finalizing this selection."
-            )
+        else:
+            # A pick who is not ranked on the CAR: any applicant of this vacancy.
+            if not self.selected_case_id or not self.selected_application_id:
+                errors["selected_case"] = "Choose the applicant to appoint."
+            else:
+                if self.selected_case.application_id != self.selected_application_id:
+                    errors["selected_case"] = "The selected application and its record do not match."
+                if self.selected_application.position_id != self.recruitment_entry_id:
+                    errors["selected_application"] = (
+                        "The selected applicant must have applied for this vacancy."
+                    )
+                if not (self.deep_selection_justification or "").strip():
+                    errors["deep_selection_justification"] = (
+                        "This applicant is not ranked on the CAR. Write the reason for the selection."
+                    )
+        picked_case_id = (
+            self.selected_item.recruitment_case_id if self.selected_item_id else self.selected_case_id
+        )
         # WF-03: selecting against the board's recommendation (falling back to rank #1 when
         # no recommendation was recorded) requires a written justification for the record.
-        if self.selected_item_id and self.comparative_assessment_report_id:
+        if picked_case_id and self.comparative_assessment_report_id:
             report = self.comparative_assessment_report
             recommended_case_id = report.recommended_case_id
             # SL-08: with no recorded recommendation the fallback is the top computed rank,
@@ -4435,14 +4446,15 @@ class FinalSelection(TimestampedModel):
                     report.recommends_none
                     or (
                         recommended_case_ids
-                        and self.selected_item.recruitment_case_id not in recommended_case_ids
+                        and picked_case_id not in recommended_case_ids
                     )
                 )
                 and not (self.deep_selection_justification or "").strip()
             ):
-                errors["deep_selection_justification"] = (
+                errors.setdefault(
+                    "deep_selection_justification",
                     "This selection differs from the board's recorded recommendation. "
-                    "Record the reason for the official record."
+                    "Record the reason for the official record.",
                 )
         if self.decided_by_id and self.decided_by.role != RecruitmentUser.Role.APPOINTING_AUTHORITY:
             errors["decided_by"] = "Only the Appointing Authority may record the final CAR selection."

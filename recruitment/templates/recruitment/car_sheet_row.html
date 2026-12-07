@@ -1,6 +1,7 @@
-<tr>
+<tr{% if row.pick %} class="pick-row{% if row.pick.selectable %} is-selectable{% endif %}{% if row.pick.checked %} is-picked{% endif %}{% if row.pick.recommended %} is-recommended{% endif %}"{% endif %}>
+    {% if row.pick %}{% include "recruitment/car_sheet_pick_cell.html" with pick=row.pick %}{% endif %}
     <td class="rankcol">{{ row.rank }}</td>
-    <td class="name first">{{ row.name }}</td>
+    <td class="name first">{% if row.pick.url %}<a href="{{ row.pick.url }}" target="_blank" rel="noopener" title="Open this application in a new tab">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}{% if row.pick.reference_label %}<span class="ref">{{ row.pick.reference_label }}</span>{% endif %}</td>
     <td>{{ row.ete_rating }}</td>
     <td class="b">{{ row.ete_eps }}</td>
     <td>{{ row.exam_general }}</td>

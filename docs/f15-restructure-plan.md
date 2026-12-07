@@ -318,6 +318,8 @@ landed with the suite green.
   `assertLogs("recruitment.services")` and log filters still match.
 - `forms.py` now imports `TOP_FIVE_SELECTION_LIMIT` from `models` (it came through services
   before, but services never defined it).
+  (Note, 7 December 2026, Round 17: `TOP_FIVE_SELECTION_LIMIT` was deleted with the
+  "top five / deep selection" rule; the current rule is in `docs/workflow-rules.md`.)
 
 **Round 2 as built:**
 

@@ -126,6 +126,9 @@ After the shared screening gate, the qualified batch proceeds:
 
 ### 5.5 Appointing Authority (Director)
 - Sees the **ranked CAR + the board's recommended applicant**, and selects.
+- *Updated 7 December 2026 (Round 17, HRMU):* the Director opens a vacancy straight onto
+  its CAR, which lists everyone who applied, and may select any applicant of the vacancy
+  with a written reason. See `docs/workflow-rules.md`, "Appointing Authority Selection Rules".
 
 ### 5.6 Inform + onboard
 - Memo to the selected applicant; email notice + pre-employment requirements checklist;

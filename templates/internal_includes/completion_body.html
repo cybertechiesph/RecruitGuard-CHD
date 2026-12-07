@@ -31,7 +31,8 @@ Bootstrap Icons CSS).
             </svg>
         </span>
         <div>
-            <strong>Applicant selected from CAR &mdash;</strong>
+            {# December 2026: the appointee may be an applicant who is not ranked on the CAR. #}
+            <strong>{% if latest_final_selection.selected_item %}Applicant selected from CAR{% else %}Applicant selected by the Appointing Authority (not ranked on the CAR){% endif %} &mdash;</strong>
             Final selection recorded
             {% if latest_final_selection.decided_at %} on {{ latest_final_selection.decided_at|date:"N j, Y" }}{% endif %}
             {% if latest_final_selection.decided_by %} by <strong>{{ latest_final_selection.decided_by }}</strong>{% endif %}.

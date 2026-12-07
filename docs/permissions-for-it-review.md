@@ -89,8 +89,10 @@ so no permission can lift them.
 - **Panel rating.** Only the HRMPSB members on a vacancy's panel rate its
   applicants. The office can only type in their paper rating sheets.
 - **Final choice.** Only the Appointing Authority chooses for Plantilla
-  vacancies, and only they can return the CAR or take the choice back. The HRM
-  Chief chooses for COS vacancies.
+  vacancies, and only they can return the CAR or take the choice back. They may
+  choose anyone who applied for the vacancy, with a written reason where the
+  rule asks for one (the HRMU's rule of 7 December 2026, in
+  docs/workflow-rules.md). The HRM Chief chooses for COS vacancies.
 - **Accounts and permissions.** Only the System Administrator manages accounts,
   permissions, maintenance and the audit log archives, and every System
   Administrator always sees the audit log. Nobody can change their own

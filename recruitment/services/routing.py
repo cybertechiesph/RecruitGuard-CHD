@@ -5,6 +5,7 @@ actions and the generic workflow action processor.
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from .. import action_permissions
 from ..models import (
@@ -975,6 +976,88 @@ def transition_case(
         to_stage=case.current_stage,
         notes=notes,
         is_override=is_override,
+    )
+    return {
+        "previous_stage": previous_stage,
+        "previous_case_status": previous_case_status,
+        "previous_role": previous_role,
+        "previous_status": previous_status,
+        "case": case,
+    }
+
+
+def case_state_snapshot(application):
+    """Where an application stands right now, in a form that can be saved and put back with
+    ``restore_case_state``."""
+    case = application.case
+    return {
+        "status": application.status,
+        "handler_role": application.current_handler_role,
+        "current_stage": case.current_stage,
+        "case_status": case.case_status,
+        "case_handler_role": case.current_handler_role,
+        "is_stage_locked": case.is_stage_locked,
+        "locked_stage": case.locked_stage,
+        "closed_at": case.closed_at.isoformat() if case.closed_at else "",
+    }
+
+
+def restore_case_state(application, actor, state, *, description, notes=""):
+    """Put an application back exactly where a saved ``case_state_snapshot`` says it stood,
+    and record the movement like any other.
+
+    December 2026: the Appointing Authority may select an applicant who is not ranked on the
+    CAR, someone whose application had already closed at an earlier step. Taking that
+    selection back must not leave the person at the Appointing Authority step of a ranking
+    they were never in: the application returns to the step, status and closing date it had.
+    """
+    if application.personal_data_erased_at is not None:
+        raise ValueError(ERASED_CASE_MESSAGE)
+    case = application.case
+    previous_stage = case.current_stage
+    previous_case_status = case.case_status
+    previous_role = application.current_handler_role
+    previous_status = application.status
+    closed_at = parse_datetime(state["closed_at"]) if state.get("closed_at") else None
+
+    if case.current_stage != state["current_stage"]:
+        case.stage_entered_at = timezone.now()
+    case.current_stage = state["current_stage"]
+    case.case_status = state["case_status"]
+    case.current_handler_role = state.get("case_handler_role", state["handler_role"])
+    case.is_stage_locked = bool(state["is_stage_locked"])
+    case.locked_stage = state.get("locked_stage", "")
+    case.closed_at = closed_at
+    case.save(
+        update_fields=[
+            "current_stage",
+            "stage_entered_at",
+            "current_handler_role",
+            "case_status",
+            "is_stage_locked",
+            "locked_stage",
+            "closed_at",
+            "updated_at",
+        ]
+    )
+    application.current_handler_role = state["handler_role"]
+    application.status = state["status"]
+    application.closed_at = closed_at if case.current_stage == RecruitmentCase.Stage.CLOSED else None
+    application.save(update_fields=["current_handler_role", "status", "closed_at", "updated_at"])
+
+    record_routing_history_event(
+        application=application,
+        actor=actor,
+        route_type=RoutingHistory.RouteType.REOPEN,
+        description=description,
+        recruitment_case=case,
+        from_handler_role=previous_role,
+        to_handler_role=application.current_handler_role,
+        from_status=previous_status,
+        to_status=application.status,
+        from_stage=previous_stage,
+        to_stage=case.current_stage,
+        notes=notes,
     )
     return {
         "previous_stage": previous_stage,

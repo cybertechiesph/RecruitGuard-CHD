@@ -1,0 +1,25 @@
+{% comment %}
+The "Select" cell of one row of the Comparative Assessment sheet, on the Appointing Authority's
+decision page only (views/case_decision.py builds `pick`). A row that can be selected carries
+the radio; one that cannot says why in a few plain words. The radio carries what the page's
+script reads for the confirmation: the name, the rank and whether a written reason is needed.
+{% endcomment %}
+<td class="pickcol">
+    {% if pick.selectable %}
+    <label class="pick" for="{{ pick.input_id }}">
+        <input type="radio" class="pick__radio" id="{{ pick.input_id }}"
+               name="{{ pick.input_name }}" value="{{ row.case_id }}"{% if pick.checked %} checked{% endif %}
+               data-name="{{ pick.appointee_name }}"
+               data-ranked="{% if pick.ranked %}1{% else %}0{% endif %}"
+               data-rank="{{ pick.rank_label }}"
+               data-remark="{{ row.remarks }}"
+               data-reason="{{ pick.reason_kind }}"
+               data-differs="{% if pick.differs %}1{% else %}0{% endif %}"
+               aria-label="Select {{ pick.appointee_name }} ({% if pick.ranked %}rank {{ pick.rank_label }}{% else %}not ranked{% endif %})">
+        {% if pick.recommended %}<span class="pick__flag">Board's recommendation</span>{% endif %}
+    </label>
+    {% else %}
+    <span class="pick__blocked">{{ pick.blocked_label }}</span>
+    {% if pick.recommended %}<span class="pick__flag">Board's recommendation</span>{% endif %}
+    {% endif %}
+</td>

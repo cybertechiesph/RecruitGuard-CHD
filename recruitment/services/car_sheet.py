@@ -10,8 +10,9 @@ office's template in recruitment/office_templates/, filled in) and the PDF kept 
 
 Rows come in two groups. The candidates are the applicants the CAR ranks: the same rows, scores
 and ranks as before. Every other applicant of the vacancy follows, with the scores they reached
-and a remark saying why they are not ranked. Only candidates can be chosen by the Appointing
-Authority; listing the others changes nothing about the decision.
+and a remark saying why they are not ranked. Since December 2026 the Appointing Authority may
+select any applicant of the vacancy, ranked or not, with a written reason
+(services/selection.py); the sheet itself is the same either way.
 """
 
 from copy import copy

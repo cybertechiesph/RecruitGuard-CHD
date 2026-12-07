@@ -89,3 +89,6 @@ _should_record_audit_review
 _workflow_list_object_list
 logger
 VacancyResultsView
+VacancyDecisionView
+render_vacancy_decision
+vacancy_decision_anchor

@@ -15,7 +15,11 @@
             <div class="rg-cmp-closed-banner rg-cmp-closed-banner--selected">
                 <div class="rg-cmp-closed-banner__body">
                     <p class="rg-cmp-closed-banner__title">
-                        Application closed &mdash; selected from the CAR
+                        {% if latest_final_selection.selected_item %}
+                            Application closed &mdash; selected from the CAR
+                        {% else %}
+                            Application closed &mdash; selected by the Appointing Authority
+                        {% endif %}
                     </p>
                     <p class="rg-cmp-closed-banner__meta">
                         {% if recruitment_case.closed_at %}
@@ -38,13 +42,21 @@
             <div class="rg-cmp-closed-banner rg-cmp-closed-banner--not-selected">
                 <div class="rg-cmp-closed-banner__body">
                     <p class="rg-cmp-closed-banner__title">
-                        Application closed &mdash; not selected from the CAR
+                        {% if latest_final_selection.selected_item %}
+                            Application closed &mdash; not selected from the CAR
+                        {% else %}
+                            Application closed &mdash; not selected
+                        {% endif %}
                     </p>
                     <p class="rg-cmp-closed-banner__meta">
                         {% if recruitment_case.closed_at %}
                             Closed {{ recruitment_case.closed_at|date:"N j, Y" }}.
                         {% endif %}
-                        The Appointing Authority selected another applicant from the finalized CAR.
+                        {% if latest_final_selection.selected_item %}
+                            The Appointing Authority selected another applicant from the finalized CAR.
+                        {% else %}
+                            The Appointing Authority selected another applicant of this vacancy.
+                        {% endif %}
                     </p>
                     <span class="rg-cmp-closed-banner__audit-note">
                                                 Archived and recorded
@@ -168,7 +180,7 @@
             </div>
             <div class="rg-pkt-row">
                 <span class="rg-pkt-row__label">Selected rank</span>
-                <span class="rg-pkt-row__value">#{{ latest_final_selection.selected_item.rank_order }}</span>
+                <span class="rg-pkt-row__value">{% if latest_final_selection.selected_item %}#{{ latest_final_selection.selected_item.rank_order }}{% else %}Not ranked on the CAR{% endif %}</span>
             </div>
             <div class="rg-pkt-row">
                 <span class="rg-pkt-row__label">CAR version</span>
@@ -199,6 +211,18 @@
                     <span class="rg-pkt-row__value"
                           style="white-space:pre-line;color:#374151;">
                         {{ latest_final_selection.decision_notes }}
+                    </span>
+                </div>
+            {% endif %}
+            {% if latest_final_selection.deep_selection_justification %}
+                {# The written reason for the pick; the column keeps an older name. #}
+                <div class="rg-pkt-row" style="align-items:flex-start;">
+                    <span class="rg-pkt-row__label" style="padding-top:0.1rem;">
+                        Reason for this selection
+                    </span>
+                    <span class="rg-pkt-row__value"
+                          style="white-space:pre-line;color:#374151;">
+                        {{ latest_final_selection.deep_selection_justification }}
                     </span>
                 </div>
             {% endif %}

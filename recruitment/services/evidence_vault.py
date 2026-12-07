@@ -1694,12 +1694,21 @@ def _manifest_json(
             {
                 "id": final_selection.id,
                 "comparative_assessment_report_id": final_selection.comparative_assessment_report_id,
+                # An applicant who is not ranked on the CAR has no CAR row and no rank.
                 "selected_item_id": final_selection.selected_item_id,
-                "selected_rank_order": final_selection.selected_item.rank_order,
+                "selected_rank_order": (
+                    final_selection.selected_item.rank_order
+                    if final_selection.selected_item_id
+                    else None
+                ),
+                "ranked_on_car": bool(final_selection.selected_item_id),
                 "selected_application_id": final_selection.selected_application_id,
                 "selected_case_id": final_selection.selected_case_id,
                 "selected_applicant_name": final_selection.selected_application.applicant_display_name,
                 "decision_outcome_for_this_application": final_selection_outcome,
+                "selection_reason": final_selection.deep_selection_justification,
+                # Kept for the records made before December 2026, when "deep selection"
+                # ended: false for every record since, with the reason repeated above.
                 "is_deep_selection": final_selection.is_deep_selection,
                 "deep_selection_justification": final_selection.deep_selection_justification,
                 "decision_notes": final_selection.decision_notes,

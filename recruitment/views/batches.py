@@ -80,6 +80,7 @@ from ..services import (
     user_can_view_application,
 )
 from .. import action_permissions
+from .case import vacancy_decision_anchor
 from .common import _format_form_errors
 
 
@@ -104,9 +105,15 @@ class VacancyBatchConsoleView(LoginRequiredMixin, WorkflowProcessorRequiredMixin
             groups.values(),
             key=lambda g: (g["entry"].get_branch_display(), (g["entry"].title or "").lower()),
         )
+        # December 2026: the Appointing Authority opens a vacancy straight on its CAR.
+        decides_on_car = self.request.user.role == RecruitmentUser.Role.APPOINTING_AUTHORITY
         for group in vacancies:
             group["count"] = len(group["applications"])
             group["following"] = False
+            group["opens_car"] = (
+                decides_on_car
+                and vacancy_decision_anchor(self.request.user, group["entry"].pk) is not None
+            )
             # HRMPSB review P2-3: the panel's cases at the CAR step are the preparer's work.
             group["awaiting"] = sum(
                 1
@@ -152,6 +159,10 @@ class VacancyBatchDetailView(LoginRequiredMixin, WorkflowProcessorRequiredMixin,
 
     def get(self, request, *args, **kwargs):
         pk = self.kwargs["pk"]
+        if vacancy_decision_anchor(request.user, pk) is not None:
+            # December 2026: the Appointing Authority decides on the vacancy's CAR, which
+            # lists everyone who applied; there is no list of applicants to open first.
+            return redirect("vacancy-batch-decision", pk=pk)
         if get_queue_for_user(request.user).filter(position_id=pk).exists():
             return super().get(request, *args, **kwargs)
         if get_followed_applications(request.user).filter(position_id=pk).exists():

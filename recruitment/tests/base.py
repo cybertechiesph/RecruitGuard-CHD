@@ -970,7 +970,7 @@ class BaseRecruitmentTestCase(TestCase):
                     and selected_item.recruitment_case_id != recommended_case_id
                 )
             ):
-                cleaned_data["deep_selection_justification"] = (
+                cleaned_data["selection_reason"] = (
                     "Documented justification for selecting against the board's recommendation."
                 )
             return record_final_selection(

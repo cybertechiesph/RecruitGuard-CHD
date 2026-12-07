@@ -103,6 +103,8 @@ None of the blockers require structural redesign; the top three are largely safe
 - **[minor · Usability/IA] No client gate from Step 1 → Step 2 when the packet is incomplete** (`decision_body.html:744–749`) — the user can write decision notes then hit a server rejection. — *Direction:* block progression (or surface the blocker at the decision step) when the packet is incomplete. — **do after defense.**
 
 ### 2.13 Final selection (`final_selection_body.html`)
+> **Note, 7 December 2026 (Round 17).** Kept as written: the "top five / deep selection" rule was replaced by the HRMU's new rule. The current rule is in `docs/workflow-rules.md`, "Appointing Authority Selection Rules". The deep-selection tick box reviewed here is gone.
+
 **Works:** the **most accessible picker in the suite** — native radios in candidate cards; rank>5 auto-checks deep selection with an inline `role="status"` lock hint; "pick the appointee" error correctly `summaryOnly`.
 
 - **[major · Consistency] "Send CAR back to HRMPSB" form uses a bespoke `returnShowError`** (see 2.7) — two error idioms on one page. — **do after defense.**

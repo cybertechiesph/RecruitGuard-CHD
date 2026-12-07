@@ -249,7 +249,6 @@ build_export_bundle
 build_submission_packet
 cancel_recruitment_entry
 car_is_finalized_for_current_stage
-car_item_is_within_top_five
 car_top_rank_case_ids
 case_is_on_loan
 clear_internal_login_failures
@@ -558,3 +557,5 @@ CleanupResult
 erase_expired_records
 describe_application
 ERASED_CASE_MESSAGE
+unranked_applicants_open_to_selection
+final_selection_needs_reason

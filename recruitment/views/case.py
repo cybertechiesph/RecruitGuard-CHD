@@ -4,6 +4,11 @@ handoff, override, reopen, withdrawal, contact update and resubmission deadline.
 The page shows one workflow step at a time. Its context is the step-independent part from
 `case_shared` plus the current step's keys from that step's `case_<step>` module
 (SECTION_BUILDERS); a step's keys are absent while another step shows.
+
+December 2026: the Appointing Authority decides a Plantilla vacancy on the vacancy's own page,
+on its Comparative Assessment Report. That page is put together here too
+(render_vacancy_decision), from the same builders, because the actions that send it back with
+an error live in this module and in the modules that lean on it.
 """
 
 from django.contrib import messages
@@ -40,6 +45,7 @@ from ..services import (
     reopen_recruitment_case,
     get_loaned_out_applications,
     user_can_process_application,
+    user_can_record_final_selection,
     user_can_view_application,
 )
 from . import (
@@ -65,6 +71,41 @@ SECTION_BUILDERS = {
     "decision": case_decision.build,
     "completion": case_completion.build,
 }
+
+
+VACANCY_DECISION_TEMPLATE = "recruitment/vacancy_decision.html"
+# The application the vacancy's decision is recorded through (None when there is none).
+vacancy_decision_anchor = case_decision.vacancy_decision_anchor
+
+
+def render_vacancy_decision(request, anchor, **overrides):
+    """The Appointing Authority's decision page for the anchor's vacancy: the CAR as the
+    office's sheet with everyone who applied, and the forms that act on it.
+
+    ``anchor`` is an application of the vacancy on which the final selection may be recorded
+    (vacancy_decision_anchor); the forms post to it. ``overrides`` replace context keys, so
+    an action can send the page back with its form and the errors on it. The page lists every
+    applicant of the vacancy with their scores, so each opening is recorded."""
+    context = {"application": anchor, "entry": anchor.position}
+    context.update(case_shared.build(anchor, request.user))
+    context.update(case_decision.build(context, request, anchor))
+    context.update(overrides)
+    # After the overrides: a form sent back with an error keeps its pick on the sheet.
+    context.update(case_decision.build_sheet(context, request.user))
+    record_protected_record_access(
+        application=anchor,
+        actor=request.user,
+        source="vacancy_decision",
+    )
+    return render(request, VACANCY_DECISION_TEMPLATE, context)
+
+
+def posted_from_vacancy_decision(request, application):
+    """True when this POST came from the vacancy's decision page and that page can still be
+    shown for this application (the decision has not been recorded or sent back meanwhile)."""
+    return bool(request.POST.get("from_vacancy")) and user_can_record_final_selection(
+        request.user, application
+    )
 
 
 def _render_application_detail_with_overrides(request, application, **overrides):
@@ -119,6 +160,9 @@ class WorkflowActionView(LoginRequiredMixin, WorkflowProcessorRequiredMixin, Vie
         if not form.errors and "remarks" in form.fields:
             form.add_error("remarks", message)
         messages.error(request, message)
+        if posted_from_vacancy_decision(request, application):
+            # "Return CAR for correction" is on the vacancy's decision page.
+            return render_vacancy_decision(request, application, action_form=form)
         return _render_application_detail_with_overrides(
             request,
             application,

@@ -146,7 +146,7 @@ class Command(BaseCommand):
                 "Interview wizard": self._seed_interview_case(users, applicants[4]),
                 "Deliberation wizard": self._seed_deliberation_case(users, applicants[5]),
                 "COS decision wizard": self._seed_cos_decision_case(users, applicants[1]),
-                "Final selection deep-lock": self._seed_final_selection_case(
+                "Final selection (six ranked)": self._seed_final_selection_case(
                     users,
                     applicants[:6],
                 ),
@@ -571,11 +571,7 @@ class Command(BaseCommand):
                 applicant=applicants[index],
                 scenario_code=scenario_code,
                 first_name="E2E",
-                last_name=(
-                    "Deep Lock"
-                    if index == candidate_count - 1 and candidate_count > 5
-                    else f"CAR {index + 1:02d}"
-                ),
+                last_name=f"CAR {index + 1:02d}",
                 label=scenario_code,
             )
             score = f"{96 - index}.00"
@@ -823,8 +819,6 @@ class Command(BaseCommand):
             actor=users["appointing"],
             cleaned_data={
                 "selected_item": selected_item,
-                "is_deep_selection": False,
-                "deep_selection_justification": "",
                 "decision_notes": "E2E final selection recorded for completion testing.",
             },
         )

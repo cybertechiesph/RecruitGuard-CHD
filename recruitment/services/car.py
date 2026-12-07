@@ -14,7 +14,6 @@ from ..models import (
     AuditLog,
     ComparativeAssessmentReport,
     ComparativeAssessmentReportItem,
-    TOP_FIVE_SELECTION_LIMIT,
     EvidenceVaultItem,
     format_weight_percentage,
     InterviewSession,
@@ -38,17 +37,6 @@ from . import (
 
 
 CAR_REVIEW_STAGE = RecruitmentCase.Stage.HRMPSB_REVIEW
-
-
-def car_item_is_within_top_five(item):
-    """SL-08: whether this candidate is inside the top five for deep-selection purposes.
-
-    Under competition ranking a tied band shares one ordinal, so a tie that straddles fifth
-    place (…4, 5, 5, 7) leaves every member of the band at rank 5 — inside. Comparing the
-    ordinal is therefore the whole rule; no separate band arithmetic is needed. An unranked
-    row (no computed score) is never inside."""
-    rank = getattr(item, "rank_order", None)
-    return rank is not None and rank <= TOP_FIVE_SELECTION_LIMIT
 
 
 def car_top_rank_case_ids(report):
@@ -628,8 +616,8 @@ def _car_draft_candidate_rows(recruitment_entry, review_stage, assessment_weight
     # SL-08: competition ranking (1, 2, 2, 4). Equal totals are a tie, and a tie is what the
     # scores say. Sorting by case reference stabilises the display order, but a case number
     # is not a merit distinction — using it to break ties turned an arbitrary clerical fact
-    # into a ranking the CAR could not defend, and could push one of two equal candidates
-    # outside the top five.
+    # into a ranking the CAR could not defend, and could put one of two equal candidates
+    # below the other.
     previous_score = None
     previous_rank = 0
     for index, row in enumerate(scored_rows, start=1):

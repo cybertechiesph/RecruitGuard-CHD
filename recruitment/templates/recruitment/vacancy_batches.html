@@ -13,7 +13,12 @@
     <div>
         <h1 class="rg-page-title">Vacancy Batches</h1>
         <p class="rg-page-copy">
-            Your applications, grouped by vacancy. Open a vacancy to see its applicants.
+            {% if request.user.role == "appointing_authority" %}
+                The vacancies waiting for your decision. Open a vacancy to decide it on its
+                Comparative Assessment Report.
+            {% else %}
+                Your applications, grouped by vacancy. Open a vacancy to see its applicants.
+            {% endif %}
         </p>
     </div>
     <div class="rg-page-actions">
@@ -159,10 +164,17 @@
                             </td>
                             <td class="col-actions">
                                 <div class="rg-itbl-actions">
+                                    {% if vacancy.opens_car %}
+                                    <a href="{% url 'vacancy-batch-decision' vacancy.entry.pk %}"
+                                       class="btn btn-outline-secondary btn-sm">
+                                        Open CAR
+                                    </a>
+                                    {% else %}
                                     <a href="{% url 'vacancy-batch-detail' vacancy.entry.pk %}"
                                        class="btn btn-outline-secondary btn-sm">
                                         Open batch
                                     </a>
+                                    {% endif %}
                                 </div>
                             </td>
                         </tr>

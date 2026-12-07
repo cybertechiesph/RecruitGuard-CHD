@@ -337,7 +337,7 @@ following UI surfaces still need a real-data live walk:
   - COS final decision at **HRM Chief Review**
   - Plantilla final selection at **Appointing Authority Review**
 - **Completion stage** (track completion → close & archive wizard, plus the requirement-entry rows with the blank-row "add new" behavior)
-- **Final Selection** at Appointing Authority Review (the rank/justification flow with the deep-selection lock for rank > 5)
+- **Final Selection** at Appointing Authority Review (the rank/justification flow with the deep-selection lock for rank > 5) [note, 7 December 2026, Round 17: the deep-selection lock is gone; see `docs/workflow-rules.md`]
 
 **Ask.** Add one realistic test case per missing surface, with the
 prerequisite records already in place so the templates render with real

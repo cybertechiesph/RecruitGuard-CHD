@@ -291,6 +291,11 @@ present"), "Letter of intent" ("the applicant's written request to be reschedule
 "Waived" ("the office excused the exam"), "Finalize" ("lock; needs an authorized reopen to
 change").
 
+> **Note, 7 December 2026 (Round 17).** "Deep selection" is no longer one of the office's
+> words on screen: the "top five / deep selection" rule was replaced by the HRMU's new rule.
+> The current rule is in `docs/workflow-rules.md`, "Appointing Authority Selection Rules".
+> The places in this review that name it are kept as written.
+
 **H-02 (P2) Lawyer and programmer words: replace.** No office in the Philippines says these;
 a developer or a legal template did. Where they appear and what to say instead:
 

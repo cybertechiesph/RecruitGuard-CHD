@@ -532,6 +532,9 @@ class FinalDecisionInline(admin.TabularInline):
 class FinalSelectionInline(admin.TabularInline):
     model = FinalSelection
     extra = 0
+    # December 2026: "deep selection" is gone. The two old columns stay in the database for
+    # the records made before; here the written reason is shown under its present name.
+    exclude = ("is_deep_selection", "deep_selection_justification")
     readonly_fields = (
         "comparative_assessment_report",
         "selected_item",
@@ -539,13 +542,17 @@ class FinalSelectionInline(admin.TabularInline):
         "selected_case",
         "decided_by",
         "decided_by_role",
-        "is_deep_selection",
-        "deep_selection_justification",
+        "selection_reason",
         "decision_notes",
+        "selected_prior_state",
         "decided_at",
         "created_at",
     )
     can_delete = False
+
+    @admin.display(description="Reason for the selection")
+    def selection_reason(self, obj):
+        return obj.deep_selection_justification or "-"
 
 
 PositionPostingAdmin.inlines = [ComparativeAssessmentReportInline, FinalSelectionInline]

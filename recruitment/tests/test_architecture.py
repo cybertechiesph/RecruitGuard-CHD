@@ -80,6 +80,8 @@ class ServicesPackageArchitectureTests(SimpleTestCase):
         allowed = {
             ("routing", "transition_case"),
             ("routing", "_transition_case_stage"),
+            # Puts a case back where a saved snapshot says it stood, and records the movement.
+            ("routing", "restore_case_state"),
             # Birth, not a movement: the application is routed before its case exists.
             ("intake", "submit_application"),
         }

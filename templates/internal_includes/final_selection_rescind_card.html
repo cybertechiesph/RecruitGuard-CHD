@@ -49,7 +49,7 @@ Inputs:
 </details>
 {% comment %} AA review P2-2: a rescission unwinds the decision, so it is confirmed like
        the selection itself. {% endcomment %}
-{% include "internal_includes/modal_confirm.html" with modal_id="confirmRescindSelection" variant="destructive" title="Take back this selection?" body="The selected applicant and every candidate this selection closed return to the Appointing Authority step, and each applicant who was already sent the result is told the selection is under review. Nobody is emailed about a result that was not sent yet. The original decision stays on file, marked as taken back, with your reason." confirm_label="Yes, take it back" cancel_label="Keep the selection" form_id="finalSelectionRescindForm" %}
+{% include "internal_includes/modal_confirm.html" with modal_id="confirmRescindSelection" variant="destructive" title="Take back this selection?" body="The ranked candidates return to the Appointing Authority step. An appointee who was not ranked returns to their previous stage and status. Each applicant who already received the result is told that the decision is under review. Nobody is emailed about a result that was not sent yet. The original decision stays on file, marked as taken back, with your reason." confirm_label="Yes, take it back" cancel_label="Keep the selection" form_id="finalSelectionRescindForm" %}
 {% elif final_selection_rescind_unavailable_message %}
 <div class="rg-icard mb-3" id="final-selection-rescind">
     <h3 class="rg-icard__title">Take back this selection</h3>

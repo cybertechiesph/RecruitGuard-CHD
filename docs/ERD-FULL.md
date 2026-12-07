@@ -463,6 +463,10 @@ Stores final decision outcomes where applicable.
 
 ---
 
+### Plantilla selection record
+
+The implemented `FinalSelection` model links the finalized vacancy CAR, the selected application and its recruitment case. A ranked selection also points to the applicant’s CAR item. For an unranked appointee this foreign key is empty and `selected_prior_state` preserves the state needed to reverse the selection. The written reason is stored in the existing `deep_selection_justification` column so older records remain readable. See migration 0116 and the Appointing Authority selection rules in `docs/workflow-rules.md`.
+
 ## 16. CompletionRecord
 
 ### Purpose

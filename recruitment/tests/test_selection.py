@@ -1,6 +1,5 @@
 """Deliberation, the Comparative Assessment Report and the final decision."""
 
-import re
 from decimal import ROUND_HALF_UP, Decimal
 from datetime import timedelta
 from unittest.mock import patch
@@ -61,6 +60,7 @@ from ..services import (
     get_final_selection_for_entry,
     get_final_selection_history,
     final_selection_recommended_case_ids,
+    final_selection_needs_reason,
     save_cos_vacancy_deliberation,
     rescind_cos_vacancy_deliberation,
     user_can_rescind_cos_vacancy_deliberation,
@@ -69,7 +69,6 @@ from ..services import (
     cos_selection_round_pool,
     get_cos_vacancy_deliberation,
     get_latest_final_decision,
-    car_item_is_within_top_five,
     car_top_rank_case_ids,
     get_comparative_assessment_readiness,
     get_cos_pick_for_case,
@@ -2028,10 +2027,11 @@ class DeliberationDecisionSupportTests(BaseRecruitmentTestCase):
         self.assertIsNotNone(item.assessment_score)
         self.assertEqual(item.rank_order, 1)
 
-    def test_equal_totals_share_a_rank_and_stay_inside_the_top_five(self):
+    def test_equal_totals_share_a_rank_and_either_is_the_boards_ordering(self):
         # SL-08: the audit's probe — two candidates with identical ETE, exam and interview
         # totals were split 1 and 2 by their case reference, which is not a merit
-        # distinction and could push one of them outside the top five.
+        # distinction. (December 2026: the top-five rule this once also protected is gone;
+        # the shared rank still decides who may be picked without a written reason.)
         first = self.make_application(self.level1_position)
         second_applicant = RecruitmentUser.objects.create_user(
             username="tie-candidate",
@@ -2091,13 +2091,17 @@ class DeliberationDecisionSupportTests(BaseRecruitmentTestCase):
         self.assertEqual({item.rank_order for item in items}, {1})
         for item in items:
             self.assertTrue(item.shares_rank)
-            self.assertTrue(car_item_is_within_top_five(item))
         # SL-08 AC#3: either member of a rank-1 tie is the board's ordering, so picking
-        # one is not a deviation needing deep-selection paperwork.
+        # one is not a deviation needing a written reason.
         self.assertEqual(
             car_top_rank_case_ids(report),
             {first.case.id, second.case.id},
         )
+        for item in items:
+            self.assertEqual(
+                final_selection_needs_reason(report, item.recruitment_case_id, ranked=True),
+                "",
+            )
 
     def test_the_ete_grid_shows_the_qs_and_the_candidates_own_credentials(self):
         # SL-08A: ETE is 40% of the CAR and the scorer was being asked for that verdict
@@ -2265,7 +2269,7 @@ class DeliberationDecisionSupportTests(BaseRecruitmentTestCase):
         self.assertFalse(form.is_valid())
         self.assertIn(
             "This selection differs from the board's recorded recommendation.",
-            form.errors["deep_selection_justification"][0],
+            form.errors["selection_reason"][0],
         )
         with self.assertRaisesMessage(
             ValueError,
@@ -2280,11 +2284,14 @@ class DeliberationDecisionSupportTests(BaseRecruitmentTestCase):
                 },
             )
 
+        # December 2026: the decision is made on the vacancy's CAR page. With no
+        # recommendation, no row carries the board's mark and every pick asks for a reason.
         self.force_login_with_mfa(client, self.appointing)
-        detail_response = client.get(
-            reverse("application-detail", kwargs={"pk": application.pk})
+        decision_page = client.get(
+            reverse("vacancy-batch-decision", kwargs={"pk": application.position_id})
         )
-        self.assertContains(detail_response, 'data-recommended="0"')
+        self.assertContains(decision_page, 'data-reason="not_recommended"')
+        self.assertNotContains(decision_page, 'class="pick__flag"')
         print_response = client.get(
             reverse("comparative-assessment-print", kwargs={"pk": application.pk})
         )
@@ -2819,8 +2826,9 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
         applications, report = self.prepare_ranked_level1_car(3)
         client = Client()
         self.force_login_with_mfa(client, self.appointing)
+        # December 2026: the decision, "no appointment" included, is on the vacancy's CAR page.
         detail = client.get(
-            reverse("application-detail", kwargs={"pk": applications[0].pk})
+            reverse("vacancy-batch-decision", kwargs={"pk": self.level1_position.pk})
         )
         self.assertEqual(detail.status_code, 200)
         self.assertContains(detail, "No appointment (failure of search)")
@@ -2840,6 +2848,7 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
             {"reason": ""},
         )
         self.assertEqual(blank_response.status_code, 200)
+        self.assertTemplateUsed(blank_response, "recruitment/vacancy_decision.html")
         self.assertContains(blank_response, "This field is required.")
         self.assertFalse(
             AuditLog.objects.filter(action=AuditLog.Action.NO_APPOINTMENT_RECORDED).exists()
@@ -2974,22 +2983,29 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
                 "Attempted after selection.",
             )
 
-    def test_final_selection_outside_top_five_requires_deep_selection_support(self):
+    def test_a_rank_six_pick_needs_a_written_reason_and_nothing_else(self):
+        # December 2026 (HRMU): the "top five" rule and the deep-selection tick are gone.
+        # A sixth-ranked pick is refused only for the reason every other pick that is not
+        # the board's recommendation is: no written reason.
         applications, report = self.prepare_ranked_level1_car(6)
         selected_item = report.items.get(rank_order=6)
 
         with self.assertRaisesMessage(
             ValueError,
-            "Selecting outside the top five requires deep selection documentation.",
+            "This selection differs from the board's recorded recommendation. Record the "
+            "reason for the official record.",
         ):
             record_final_selection(
                 application=applications[0],
                 actor=self.appointing,
                 cleaned_data={
                     "selected_item": selected_item,
-                    "decision_notes": "Attempted selection below the top five.",
+                    "decision_notes": "Attempted a sixth-ranked selection with no reason.",
                 },
             )
+        self.assertFalse(
+            FinalSelection.objects.filter(recruitment_entry=self.level1_position).exists()
+        )
 
         with self.captureOnCommitCallbacks(execute=True):
             selection = record_final_selection(
@@ -2997,12 +3013,11 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
                 actor=self.appointing,
                 cleaned_data={
                     "selected_item": selected_item,
-                    "is_deep_selection": True,
-                    "deep_selection_justification": (
+                    "selection_reason": (
                         "Appointing Authority documented superior qualifications "
-                        "for the applicant ranked outside the top five."
+                        "for the applicant ranked sixth."
                     ),
-                    "decision_notes": "Selected through documented deep selection.",
+                    "decision_notes": "Selected the sixth-ranked applicant, with the reason written.",
                 },
             )
 
@@ -3012,7 +3027,10 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
         applications[0].refresh_from_db()
         applications[0].case.refresh_from_db()
 
-        self.assertTrue(selection.is_deep_selection)
+        # No tick exists any more: the old column is always False on a new record.
+        self.assertFalse(selection.is_deep_selection)
+        self.assertEqual(selection.selected_item_id, selected_item.id)
+        self.assertEqual(selection.selected_prior_state, {})
         self.assertIn("superior qualifications", selection.deep_selection_justification)
         self.assertEqual(selection.selected_application_id, selected_application.id)
         self.assertEqual(selected_application.status, RecruitmentApplication.Status.APPROVED)
@@ -3034,15 +3052,16 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
             },
         )
 
+        # December 2026: the form lives on the vacancy's CAR page, so that page comes back,
+        # with the reason asked for and the pick still marked on the sheet.
         self.assertEqual(response.status_code, 200)
-        self.assertContains(
-            response,
-            "Selecting outside the top five requires deep selection documentation.",
-        )
-        self.assertContains(response, "Pick the appointee")
+        self.assertTemplateUsed(response, "recruitment/vacancy_decision.html")
+        self.assertContains(response, "Record the reason for the official record.")
+        self.assertNotContains(response, "top five")
+        self.assertContains(response, "Choose the appointee on the CAR")
         self.assertRegex(
             response.content.decode(),
-            rf'name="selected_item"\s+value="{selected_item.pk}"\s+checked',
+            rf'name="selected_case"\s+value="{selected_item.recruitment_case_id}"\s+checked',
         )
         self.assertFalse(
             FinalSelection.objects.filter(recruitment_entry=self.level1_position).exists()
@@ -3061,7 +3080,7 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
         client = Client()
         self.force_login_with_mfa(client, self.appointing)
         detail = client.get(
-            reverse("application-detail", kwargs={"pk": applications[0].pk})
+            reverse("vacancy-batch-decision", kwargs={"pk": self.level1_position.pk})
         )
         self.assertContains(detail, "Return CAR for correction (ETE / recommendation)")
         self.assertContains(
@@ -3166,18 +3185,26 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
 
         client = Client()
         self.force_login_with_mfa(client, self.appointing)
-        detail = client.get(reverse("application-detail", kwargs={"pk": winner.pk}))
+        # December 2026: the CAR page lists the withdrawn candidate without a "Select"
+        # button and says why.
+        detail = client.get(
+            reverse("vacancy-batch-decision", kwargs={"pk": self.level1_position.pk})
+        )
         self.assertEqual(detail.status_code, 200)
-        self.assertContains(detail, "Withdrawn")
+        self.assertContains(detail, '<span class="pick__blocked">Withdrew</span>')
+        self.assertContains(detail, "Ranked, Candidate2")
         self.assertRegex(
             detail.content.decode(),
-            rf'(?s)<div\s+class="rg-del-car-item rg-fs-candidate opacity-50"[^>]*>.*?'
-            rf'{re.escape(withdrawn.applicant_display_name)}',
+            rf'name="selected_case"\s+value="{winner.case.pk}"',
         )
         self.assertNotRegex(
             detail.content.decode(),
-            rf'name="selected_item"\s+value="{withdrawn_item.pk}"',
+            rf'name="selected_case"\s+value="{withdrawn.case.pk}"',
         )
+        # Neither way of naming the pick offers the withdrawn candidate.
+        form = FinalSelectionForm(report=report)
+        self.assertNotIn(withdrawn_item, form.fields["selected_item"].queryset)
+        self.assertNotIn(withdrawn.case, form.fields["selected_case"].queryset)
 
         with self.captureOnCommitCallbacks(execute=True):
             selection = record_final_selection(
@@ -3267,7 +3294,7 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
             report=report,
         )
         self.assertFalse(without_justification.is_valid())
-        self.assertIn("deep_selection_justification", without_justification.errors)
+        self.assertIn("selection_reason", without_justification.errors)
         with self.captureOnCommitCallbacks(execute=True):
             selection = record_final_selection(
                 application=recommended,
@@ -3372,6 +3399,7 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
         form = FinalSelectionForm(report=report)
         self.assertEqual(form.fields["selected_item"].queryset.count(), 0)
         self.assertNotIn('type="radio"', str(form["selected_item"]))
+        self.assertEqual(form.fields["selected_case"].queryset.count(), 0)
 
     def test_vacancy_cancelled_car_item_is_also_out_of_contention(self):
         applications, report = self.prepare_ranked_level1_car(2)
@@ -3412,10 +3440,13 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
             {
                 "action": "return_car_for_reassessment",
                 "remarks": "",
+                # The form is on the vacancy's CAR page, which sends this with it.
+                "from_vacancy": "1",
             },
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "recruitment/vacancy_decision.html")
         self.assertContains(response, "Return CAR for correction (ETE / recommendation)")
         self.assertContains(response, "Add a short reason before you continue.")
         self.assertFalse(FinalSelection.objects.filter(recruitment_entry=self.level1_position).exists())
@@ -3497,7 +3528,13 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
         self.assertNotContains(response, 'data-section="cws-deliberation"')
         self.assertContains(response, 'rg-cws-layout rg-cws-layout--full')
         self.assertNotContains(response, "Workflow Snapshot")
-        self.assertContains(response, "Pick the appointee")
+        # December 2026: the decision is made on the vacancy's CAR; this page points there.
+        self.assertContains(response, 'id="decision-on-vacancy-car"')
+        self.assertContains(
+            response,
+            reverse("vacancy-batch-decision", kwargs={"pk": application.position_id}),
+        )
+        self.assertNotContains(response, "Record this final selection")
         self.assertNotContains(response, "Review the submission packet")
 
         packet = build_submission_packet(application)
@@ -3518,7 +3555,9 @@ class FinalDecisionHandlingTests(BaseRecruitmentTestCase):
         self.assertContains(response, "The pick recorded for this vacancy")
         self.assertContains(response, "This applicant")
         self.assertNotContains(response, "Record your decision")
-        self.assertNotContains(response, "Pick the appointee")
+        # COS is untouched by the December 2026 change: no CAR page to decide on.
+        self.assertNotContains(response, 'id="decision-on-vacancy-car"')
+        self.assertNotContains(response, "Open the CAR for this vacancy")
 
     def test_submission_packet_marks_missing_evaluation_records(self):
         application = self.make_application(self.cos_position)

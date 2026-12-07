@@ -288,8 +288,22 @@
                 {% include "internal_includes/stage_titlebar.html" with title=decision_record_label locked=decision_locked_record %}
 
                 {% if final_selection_form %}
-                    
-                    {% include "internal_includes/final_selection_body.html" %}
+                    {% comment %} December 2026: the Appointing Authority decides on the
+                       vacancy's CAR, which lists everyone who applied. The form lives on that
+                       page only; an application's page points to it. {% endcomment %}
+                    <div class="rg-icard" id="decision-on-vacancy-car">
+                        <div class="rg-icard__header">
+                            <div>
+                                <h3 class="rg-icard__title">The decision is made on the vacancy's CAR</h3>
+                                <p class="rg-icard__subtitle">
+                                    The final selection for this vacancy is recorded on its Comparative
+                                    Assessment Report, which lists everyone who applied. This page shows
+                                    this applicant's record only.
+                                </p>
+                            </div>
+                        </div>
+                        <a href="{{ vacancy_decision_url }}" class="btn btn-rg-primary">Open the CAR for this vacancy</a>
+                    </div>
 
                 {% elif latest_final_selection %}
                     

@@ -135,10 +135,78 @@ approved rule is:
   one-batch COS vacancy, a selection round in which a pick was finalized.
 
 ## Appointing Authority Selection Rules
-- Plantilla Appointing Authority selection is recorded from the finalized vacancy-level CAR.
+
+The selection rule below was given by the HRMU on 7 December 2026 (Round 17). It replaces the
+earlier "top five / deep selection" rule, which is kept at the end of this section for the
+record. It applies to Plantilla only. COS is not changed: the HRM Chief's pick is the COS
+selection.
+
+The HRMU's rule, word for word: "the Director can choose anyone who applied for the vacancy
+with no exception, but yes with a written reason".
+
+- Plantilla Appointing Authority selection is recorded on the finalized vacancy-level CAR.
+- **The Director opens a vacancy straight onto its CAR.** From "Vacancy Batches" the
+  Appointing Authority lands on the Comparative Assessment Report (CAR) of that vacancy
+  (`/internal/vacancies/<id>/decision/`), not on a list of the people in it. The page shows
+  the CAR in the office's own layout, the same sheet as the printable copy.
+- **Everyone who applied is listed.** The ranked candidates come first. Under "Other
+  applicants for this vacancy (not ranked)" come all the others, each with a remark saying
+  why they are not ranked (for example "Did not meet the qualification standards" or
+  "Absent from the examination").
+- **Anyone who applied may be selected,** ranked or not, including an applicant marked "Did
+  not meet the qualification standards". One appointee per vacancy, as before.
+- **Who cannot be selected.** These are no longer applicants of the vacancy:
+  - one who withdrew the application;
+  - one whose application closed because the vacancy was cancelled;
+  - a draft that was never submitted;
+  - one who is already selected (approved);
+  - one whose personal details were erased by the retention clean-up (three years after
+    the application closed).
+- **When a written reason is required.**
+  - Always, when the pick is an applicant who is not ranked on the CAR.
+  - When the pick is a ranked candidate other than the board's recommendation, and for any
+    pick when the board explicitly recommended no one. On a CAR with neither a named
+    recommendation nor an explicit decision to recommend no one, the
+    top-ranked candidate counts as the recommendation (all of them, when tied). A
+    recommended candidate who has since withdrawn no longer counts.
+  - Picking the board's recommendation needs no reason.
+  - Decision notes are required for every selection, as before.
+- **"Deep selection" is gone.** There is no tick box, no "top five" rule and no such wording
+  on any page. The written reason takes its place.
+- **What a selection does.** The appointee goes to completion, ranked or not. The ranked
+  candidates who were not selected close as not selected. The CAR itself is not changed: an
+  appointee who was not ranked is not given a rank.
+- **The server checks all of it again.** A request typed by hand that names someone who
+  cannot be selected, or that leaves out a required reason, is refused.
+- If the Appointing Authority does not agree with the CAR, the CAR may be returned for HRMPSB reassessment. The returned CAR version is preserved, active cases route back to HRMPSB, and a new CAR version must be finalized before selection can continue.
+
+### Taking a selection back (updated 7 December 2026)
+
+Only the Appointing Authority takes a selection back, with a reason, and only until an
+appointment reference is recorded (Office Policy). It undoes exactly what the selection did:
+
+- An appointee who was **ranked** returns to the Appointing Authority step.
+- An appointee who was **not ranked** returns to where that application stood before the
+  selection: the same step, status and closing date. It does not go to the Appointing
+  Authority step of a ranking it was never in.
+- The ranked candidates the selection closed are reopened at the Appointing Authority step,
+  so the vacancy can be decided again.
+- The selection that was taken back is kept unchanged, and the next selection is linked to it.
+
+### At the next server update (Round 17)
+
+- **One new database migration must be applied:** `0116_final_selection_any_applicant`.
+  Run `python manage.py migrate` after updating. It lets a selection be saved for an
+  applicant who has no row on the CAR, and adds the place that keeps where that application
+  stood. No saved record is changed. The two old "deep selection" columns stay, for the
+  selections recorded before.
+
+### The earlier rule (replaced 7 December 2026)
+
+Kept for the record. The portal no longer applies it.
+
 - Selection should be from the top five ranked CAR candidates where practicable.
 - Selecting outside the top five requires a recorded deep-selection justification.
-- If the Appointing Authority does not agree with the CAR, the CAR may be returned for HRMPSB reassessment. The returned CAR version is preserved, active cases route back to HRMPSB, and a new CAR version must be finalized before selection can continue.
 
 ## Routing Principles
 - Level 1 -> Secretariat

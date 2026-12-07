@@ -1,4 +1,11 @@
 {% load recruitment_ui %}
+{% comment %}
+The recorded final selection, read-only. December 2026: the Appointing Authority may select
+any applicant of the vacancy, so the appointee may have no row on the CAR
+(selection.selected_item is empty); the record then says "Not ranked on the CAR". The written
+reason, when one was recorded, is shown as "Reason for this selection" (it is kept in the
+deep_selection_justification column, named for a rule that no longer exists).
+{% endcomment %}
 
 {% with selection=latest_final_selection %}
 <div class="rg-dec-status-bar rg-dec-status-bar--selected">
@@ -26,7 +33,7 @@
             </div>
             <div class="rg-pkt-row">
                 <span class="rg-pkt-row__label">Selected rank</span>
-                <span class="rg-pkt-row__value">#{{ selection.selected_item.rank_order }}</span>
+                <span class="rg-pkt-row__value">{% if selection.selected_item %}#{{ selection.selected_item.rank_order }}{% else %}Not ranked on the CAR{% endif %}</span>
             </div>
             <div class="rg-pkt-row">
                 <span class="rg-pkt-row__label">Vacancy</span>
@@ -39,16 +46,6 @@
             <div class="rg-pkt-row">
                 <span class="rg-pkt-row__label">CAR version</span>
                 <span class="rg-pkt-row__value">v{{ selection.comparative_assessment_report.official_version }}</span>
-            </div>
-            <div class="rg-pkt-row">
-                <span class="rg-pkt-row__label">How selected</span>
-                <span class="rg-pkt-row__value">
-                    {% if selection.is_deep_selection %}
-                        Deep selection
-                    {% else %}
-                        Top-five selection
-                    {% endif %}
-                </span>
             </div>
             <div class="rg-pkt-row">
                 <span class="rg-pkt-row__label">Decided</span>
@@ -79,11 +76,11 @@
             </div>
         {% endif %}
 
-        {% if selection.is_deep_selection and selection.deep_selection_justification %}
+        {% if selection.deep_selection_justification %}
             <div class="mt-3 pt-3" style="border-top:1px solid #e5e7eb;">
                 <div class="text-muted mb-1"
                      style="font-size:0.78rem;font-weight:600;">
-                    Reason for deep selection
+                    Reason for this selection
                 </div>
                 <div style="font-size:0.8125rem;color:#374151;line-height:1.65;white-space:pre-line;">
                     {{ selection.deep_selection_justification }}
@@ -103,6 +100,12 @@
                 </p>
             </div>
         </div>
+        {% if not selection.selected_item %}
+            <p class="rg-note mb-3">
+                The appointee, <strong>{{ selection.selected_application|identity_for:request.user }}</strong>,
+                is not on this list: this applicant was not ranked on the CAR.
+            </p>
+        {% endif %}
         <div class="rg-del-car-list">
             {% for item in selection.car_snapshot.comparative_assessment_report.items %}
                 <div class="rg-del-car-item">
@@ -165,11 +168,19 @@
 <div class="rg-dec-handoff">
     <div>
         {% if application.pk == selection.selected_application_id %}
-            <strong>Selected from CAR.</strong>
+            {% if selection.selected_item %}
+                <strong>Selected from CAR.</strong>
+            {% else %}
+                <strong>Selected by the Appointing Authority.</strong>
+                This applicant was not ranked on the CAR.
+            {% endif %}
             This application proceeds to appointment completion tracking.
-        {% else %}
+        {% elif selection.selected_item %}
             <strong>Not selected from CAR.</strong>
             Another applicant was selected from the finalized CAR, and this application is now closed.
+        {% else %}
+            <strong>Not selected.</strong>
+            The Appointing Authority selected another applicant of this vacancy, and this application is now closed.
         {% endif %}
     </div>
 </div>

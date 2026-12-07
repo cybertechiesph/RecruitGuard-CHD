@@ -53,7 +53,6 @@ from .models import (
     RecruitmentUser,
     ScreeningDocumentReview,
     ScreeningRecord,
-    TOP_FIVE_SELECTION_LIMIT,
     VacancyAssessmentWeights,
 )
 from .requirements import (
@@ -70,7 +69,8 @@ from .services import (
     get_available_actions,
     get_case_handoff_options,
     get_current_applicant_document_map,
-    final_selection_recommended_case_ids,
+    final_selection_needs_reason,
+    unranked_applicants_open_to_selection,
     get_office_policy,
     PANEL_QUORUM,
     check_exam_validity_window,
@@ -3273,13 +3273,38 @@ class CARItemChoiceField(forms.ModelChoiceField):
         return f"#{item.rank_order} - {application.applicant_display_name} ({reference})"
 
 
+class SelectionApplicantChoiceField(forms.ModelChoiceField):
+    """One applicant of the vacancy, ranked on the CAR or not."""
+
+    def label_from_instance(self, recruitment_case):
+        application = recruitment_case.application
+        return f"{application.applicant_display_name} ({application.reference_label})"
+
+
 class FinalSelectionForm(BootstrapFormMixin, forms.Form):
+    """The Appointing Authority's selection for a Plantilla vacancy.
+
+    December 2026 (HRMU): anyone who applied for the vacancy may be selected, with a written
+    reason whenever the pick is not the board's recommendation and always for an applicant
+    who is not ranked on the CAR. The pick is sent as ``selected_case``; ``selected_item``
+    (a ranked CAR row) is the older way to name a ranked pick and still works."""
+
+    selected_case = SelectionApplicantChoiceField(
+        queryset=RecruitmentCase.objects.none(),
+        required=False,
+        empty_label=None,
+        widget=forms.RadioSelect,
+        error_messages={
+            "invalid_choice": "Choose an applicant of this vacancy who can still be selected."
+        },
+    )
     selected_item = CARItemChoiceField(
         queryset=ComparativeAssessmentReportItem.objects.none(),
+        required=False,
+        empty_label=None,
         widget=forms.RadioSelect,
     )
-    is_deep_selection = forms.BooleanField(required=False)
-    deep_selection_justification = forms.CharField(
+    selection_reason = forms.CharField(
         required=False,
         widget=forms.Textarea(attrs={"rows": 3}),
     )
@@ -3288,87 +3313,82 @@ class FinalSelectionForm(BootstrapFormMixin, forms.Form):
     def __init__(self, *args, report=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.report = report
+        # The applicants who may be selected though they are not ranked on the CAR.
+        self.unranked_case_ids = set()
         if report is not None:
-            self.fields["selected_item"].queryset = report.items.select_related(
+            ranked_items = report.items.select_related(
                 "recruitment_case",
                 "recruitment_case__application",
             ).exclude(
                 recruitment_case__application__status__in=FINAL_SELECTION_OUT_OF_CONTENTION_STATUSES
             ).order_by("rank_order", "created_at")
-        self.fields["selected_item"].label = "Selected Appointee"
-        self.fields["is_deep_selection"].label = "Deep selection"
-        self.fields["deep_selection_justification"].label = "Reason for deep selection"
+            self.fields["selected_item"].queryset = ranked_items
+            self.unranked_case_ids = {
+                application.case.pk
+                for application in unranked_applicants_open_to_selection(report)
+            }
+            self.fields["selected_case"].queryset = (
+                RecruitmentCase.objects.select_related("application", "application__position")
+                .filter(
+                    pk__in=set(ranked_items.values_list("recruitment_case_id", flat=True))
+                    | self.unranked_case_ids
+                )
+                .order_by("application__reference_number", "pk")
+            )
+        self.fields["selected_case"].label = "Applicant to appoint"
+        self.fields["selected_item"].label = "Applicant to appoint"
+        self.fields["selection_reason"].label = "Reason for this selection"
         self.fields["decision_notes"].label = "Decision notes"
-        self.fields["is_deep_selection"].help_text = (
-            "Required when selecting an applicant ranked outside the top five."
-        )
-        self.fields["deep_selection_justification"].help_text = (
-            "Explain why this candidate was chosen over those ranked higher."
+        self.fields["selection_reason"].help_text = (
+            "Required when the applicant you select is not the board's recommendation, and "
+            "always for an applicant who is not ranked on the CAR."
         )
         self._apply_bootstrap()
 
     def clean_selected_item(self):
         selected_item = self.cleaned_data["selected_item"]
-        if self.report is not None and selected_item.report_id != self.report.id:
+        if (
+            selected_item is not None
+            and self.report is not None
+            and selected_item.report_id != self.report.id
+        ):
             raise forms.ValidationError("Select an applicant from the finalized CAR.")
         return selected_item
 
-    def _recommended_case_ids(self):
-        """The board's recommended case, falling back to the CAR's top computed rank when
-        no recommendation was recorded (legacy reports). SL-08: a tie can put more than one
-        candidate at rank 1, and picking any of them is not a deviation."""
-        if self.report is None:
-            return set()
-        return final_selection_recommended_case_ids(self.report)
-
     def clean(self):
         cleaned_data = super().clean()
+        if self.errors.get("selected_case") or self.errors.get("selected_item"):
+            return cleaned_data
+        selected_case = cleaned_data.get("selected_case")
         selected_item = cleaned_data.get("selected_item")
-        is_deep_selection = cleaned_data.get("is_deep_selection")
-        justification = (cleaned_data.get("deep_selection_justification") or "").strip()
-        # SL-08: a tied band shares one ordinal, so a tie straddling fifth place leaves
-        # every member of it inside the top five.
-        selected_rank = getattr(selected_item, "rank_order", None) if selected_item else None
+        if selected_case is None and selected_item is None:
+            self.add_error("selected_case", "Choose the applicant to appoint.")
+            return cleaned_data
         if (
-            selected_item
-            and (selected_rank is None or selected_rank > TOP_FIVE_SELECTION_LIMIT)
-            and not is_deep_selection
+            selected_case is not None
+            and selected_item is not None
+            and selected_case.pk != selected_item.recruitment_case_id
         ):
             self.add_error(
-                "is_deep_selection",
-                "Selecting outside the top five requires deep selection documentation.",
+                "selected_case",
+                "The applicant and the CAR row sent with this selection are not the same "
+                "person. Choose one applicant.",
             )
-        if (
-            selected_item
-            and is_deep_selection
-            and selected_rank is not None
-            and selected_rank <= TOP_FIVE_SELECTION_LIMIT
-        ):
-            # Otherwise the record calls an ordinary appointment a deep selection.
-            self.add_error("is_deep_selection", "Deep selection is only for a candidate ranked outside the top five. Untick it for this candidate.")
-        if is_deep_selection and not justification:
-            self.add_error(
-                "deep_selection_justification",
-                "Record the reason for the deep selection before finalizing this selection.",
+            return cleaned_data
+        picked_case_id = (
+            selected_item.recruitment_case_id if selected_item is not None else selected_case.pk
+        )
+        # The written reason: always for an applicant who is not ranked on the CAR, and for
+        # a ranked one whenever the pick is not the board's recommendation (WF-03). The
+        # service and the model enforce the same rule.
+        if self.report is not None and not (cleaned_data.get("selection_reason") or "").strip():
+            reason_needed = final_selection_needs_reason(
+                self.report,
+                picked_case_id,
+                ranked=picked_case_id not in self.unranked_case_ids,
             )
-        # WF-03: a pick that deviates from the board's recommendation needs a justification.
-        recommended_case_ids = self._recommended_case_ids()
-        if (
-            selected_item
-            and (
-                getattr(self.report, "recommends_none", False)
-                or (
-                    recommended_case_ids
-                    and selected_item.recruitment_case_id not in recommended_case_ids
-                )
-            )
-            and not justification
-        ):
-            self.add_error(
-                "deep_selection_justification",
-                "This selection differs from the board's recorded recommendation. Record "
-                "the reason for the official record.",
-            )
+            if reason_needed:
+                self.add_error("selection_reason", reason_needed)
         return cleaned_data
 
 

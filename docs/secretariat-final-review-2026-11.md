@@ -69,6 +69,7 @@ targeted restructuring of the service layer.
   Appointing Authority only, deep selection needs a justification, notes required. Completion:
   Secretariat only, selected case only, deadline not in the past, every requirement resolved
   before close, deadline changes need a reason.
+  *Note, 7 December 2026 (Round 17): where this review says "deep selection", the "top five / deep selection" rule was replaced by the HRMU's new rule. The current rule is in `docs/workflow-rules.md`, "Appointing Authority Selection Rules".*
 - **Session and login hygiene.** 30-minute inactivity timeout, lockout after repeated failures
   with audit rows, CSRF enforced (403 without token), HSTS/nosniff/DENY/referrer headers in
   production settings, uploads type-checked and content-sniffed (an `.exe` and a fake PDF are

@@ -11,6 +11,13 @@ Decisions taken: P2-3 option (b), the Director's page does not record withdrawal
 the panel is told the outcome (candidate code only). P3-2 (the Director's calendar) left for the
 office. See section 9.
 
+> **Note, 7 December 2026 (Round 17).** The selection rule this review describes (the
+> "top five", "deep selection", and the Director opening a list of the people in a
+> vacancy) was replaced by the HRMU's new rule. The Director now opens a vacancy straight
+> onto its CAR and may select anyone who applied, with a written reason. The current
+> rule is in `docs/workflow-rules.md`, "Appointing Authority Selection Rules".
+> The review below is kept as it was written.
+
 ## 0. How this was tested
 
 | | What | How |

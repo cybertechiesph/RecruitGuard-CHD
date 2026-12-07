@@ -13,6 +13,11 @@ same sheet is offered as that Excel file (?format=xlsx).
 
 Every applicant of the vacancy is listed: the ranked candidates first, then everyone else with
 the scores they reached and a remark saying why they are not ranked.
+
+The sheet itself (title, position block, table, notes) is recruitment/car_sheet_table.html,
+which the Appointing Authority's decision page draws too. That page styles it from
+static/css/recruitguard-doh-brand.css (.rg-carsheet); a change to the sheet's look here
+belongs there as well.
 {% endcomment %}
 <style>
     * { box-sizing: border-box; }
@@ -140,84 +145,7 @@ the scores they reached and a remark saying why they are not ranked.
 
     <div class="page">
         {% if not facts.is_finalized %}<div class="draft-stamp">DRAFT — NOT FINAL</div>{% endif %}
-        <p class="car-title">COMPARATIVE ASSESSMENT</p>
-        <p class="car-subtitle">PROMOTION AND SELECTION BOARD</p>
-
-        <table class="head">
-            <colgroup>
-                <col style="width:18%"><col style="width:27%"><col style="width:4%"><col style="width:11%"><col style="width:40%">
-            </colgroup>
-            <tr><td colspan="5">Qualification Standard:</td></tr>
-            {% with standards=sheet.qualification_standards %}
-            <tr>
-                <td>Position</td><td class="fill">{{ sheet.position.title }}</td><td></td>
-                {% if sheet.qualification_text %}
-                    <td class="qs-label">Standards</td><td class="qs-text" rowspan="4">{{ sheet.qualification_text|linebreaksbr }}</td>
-                {% else %}
-                    <td class="qs-label">{{ standards.0.0 }}</td><td class="qs-text">{{ standards.0.1 }}</td>
-                {% endif %}
-            </tr>
-            <tr>
-                <td>Salary Grade</td><td class="fill">{{ sheet.position.salary_grade }}</td><td></td>
-                {% if not sheet.qualification_text %}<td class="qs-label">{{ standards.1.0 }}</td><td class="qs-text">{{ standards.1.1 }}</td>{% else %}<td></td>{% endif %}
-            </tr>
-            <tr>
-                <td>Level</td><td class="fill">{{ sheet.position.level }}</td><td></td>
-                {% if not sheet.qualification_text %}<td class="qs-label">{{ standards.2.0 }}</td><td class="qs-text">{{ standards.2.1 }}</td>{% else %}<td></td>{% endif %}
-            </tr>
-            <tr>
-                <td>Plantilla Item number</td><td>{{ sheet.position.item_number }}</td><td></td>
-                {% if not sheet.qualification_text %}<td class="qs-label">{{ standards.3.0 }}</td><td class="qs-text">{{ standards.3.1 }}</td>{% else %}<td></td>{% endif %}
-            </tr>
-            {% endwith %}
-        </table>
-
-        <table class="car">
-            <colgroup>
-                {% for width in sheet.column_percentages %}<col style="width:{{ width }}">{% endfor %}
-            </colgroup>
-            <thead>
-                <tr class="h1">
-                    <th class="rankcol"></th>
-                    <th class="name-head first">CANDIDATES</th>
-                    <th colspan="2">{{ sheet.headings.ete }}</th>
-                    <th colspan="4">{{ sheet.headings.exam }}</th>
-                    <th colspan="{{ sheet.rater_columns|add:2 }}">{{ sheet.headings.interview }}</th>
-                    <th rowspan="2" class="overall">OVERALL</th>
-                    <th rowspan="2" class="last">Remarks</th>
-                </tr>
-                <tr class="h2">
-                    <th class="rankcol"></th>
-                    <th class="name-sub first">(Surname, First Name MI)</th>
-                    <th>Rating</th>
-                    <th>EPS</th>
-                    <th>{{ sheet.headings.exam_general }}</th>
-                    <th>{{ sheet.headings.exam_technical }}</th>
-                    <th>Rating</th>
-                    <th>EPS</th>
-                    {% for number in sheet.rater_numbers %}<th>{{ number }}</th>{% endfor %}
-                    <th>AVE</th>
-                    <th>EPS</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in sheet.candidates %}{% include "recruitment/car_sheet_row.html" %}{% endfor %}
-                {% if sheet.others %}
-                <tr class="others-heading">
-                    <td class="rankcol"></td>
-                    <td class="first last" colspan="{{ sheet.rater_columns|add:11 }}">{{ sheet.others_heading }}</td>
-                </tr>
-                {% for row in sheet.others %}{% include "recruitment/car_sheet_row.html" %}{% endfor %}
-                {% endif %}
-            </tbody>
-        </table>
-
-        {% if facts.notes or sheet.sheet_notes %}
-        <div class="notes">
-            {% for line in facts.notes %}<p>{{ line|linebreaksbr }}</p>{% endfor %}
-            {% for line in sheet.sheet_notes %}<p>{{ line }}</p>{% endfor %}
-        </div>
-        {% endif %}
+        {% include "recruitment/car_sheet_table.html" %}
 
         <div class="foot">
             <div class="foot-row">

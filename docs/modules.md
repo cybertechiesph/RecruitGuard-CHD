@@ -28,7 +28,7 @@ Handles interview scheduling, rating entry, and finalized interview outputs.
 Handles consolidation, deliberation records, ranking, and CAR where applicable.
 
 ## 10. Decision and Approval Handling
-Handles final decision recording and decision-side actions.
+Handles final decision recording and decision-side actions. For Plantilla, the Appointing Authority decides on the vacancy's finalized CAR, which lists everyone who applied, and may select any applicant of the vacancy with a written reason where the rule asks for one (HRMU rule of 7 December 2026, which replaced the "top five / deep selection" rule; see docs/workflow-rules.md, "Appointing Authority Selection Rules"). COS is decided by the HRM Chief's pick.
 
 ## 11. Notification Management
 Handles submission, selection, non-selection, and checklist/deadline notifications.

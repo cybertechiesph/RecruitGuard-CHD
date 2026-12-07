@@ -332,6 +332,41 @@ Audit entries and notices saved before the change are printed the new way when s
 the full value. A number typed the way the pages print it is still found
 (`common.vacancy_search_term`). The same crawl test fails any page that shows the prefix.
 
+**The Director decides on the vacancy's CAR, and may select anyone who applied.** The HRMU
+gave the rule on 7 December 2026 (Round 17): "the Director can choose anyone who applied for
+the vacancy with no exception, but yes with a written reason". It replaces the earlier "top
+five / deep selection" rule. The full rule is in `docs/workflow-rules.md`, "Appointing
+Authority Selection Rules". Plantilla only; COS is untouched.
+
+- From "Vacancy Batches" the Appointing Authority opens a vacancy straight onto its
+  Comparative Assessment Report (`vacancy-batch-decision`,
+  `/internal/vacancies/<id>/decision/`), not onto a list of the people in it. The page shows
+  the CAR in the office's own layout, the same sheet as the printable copy
+  (`recruitment/templates/recruitment/car_sheet.html`). Everyone who applied is listed: the
+  ranked candidates, then "Other applicants for this vacancy (not ranked)" with a remark
+  saying why each is not ranked.
+- Any applicant of the vacancy can be selected, ranked or not
+  (`unranked_applicants_open_to_selection` gives the ones who are not ranked). Not
+  selectable, because they are no longer applicants: one who withdrew, one closed because
+  the vacancy was cancelled, a draft that was never submitted, one already approved, and one
+  whose personal details were erased by the retention clean-up.
+- A written reason is required whenever the pick is not the board's recommendation, and
+  always for an applicant who is not ranked on the CAR. Picking the board's recommendation
+  needs none. Decision notes stay required. `FinalSelectionForm` takes `selected_case` (or
+  the older `selected_item` for a ranked pick), `selection_reason` and `decision_notes`; the
+  form, `record_final_selection` and `FinalSelection.clean()` each check the rule.
+- "Deep selection" is gone from every page. The columns `is_deep_selection` and
+  `deep_selection_justification` stay for the selections recorded before: a new selection
+  always stores `is_deep_selection=False` and keeps its written reason in
+  `deep_selection_justification`.
+- Taking a selection back returns an appointee who was not ranked to where the application
+  stood (`FinalSelection.selected_prior_state`, `routing.case_state_snapshot`,
+  `routing.restore_case_state`) and reopens the ranked candidates at the Appointing
+  Authority step.
+- **At the next server update, run `python manage.py migrate`.** Round 17 adds migration
+  `0116_final_selection_any_applicant`: a selection can be saved without a CAR row
+  (`selected_item` may be empty), and the `selected_prior_state` column is new.
+
 The tests follow the same layout in `recruitment/tests/`: `base.py` holds the shared setup
 (`BaseRecruitmentTestCase` and the helper mixins), and each `test_<area>.py` covers one area
 (`test_screening.py`, `test_exam.py`, `test_interview.py`, `test_selection.py`,

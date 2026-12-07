@@ -58,17 +58,20 @@ System interpretation:
 
 ### Appointing Authority
 
-The Appointing Authority is the final selector for Plantilla recruitment. The Appointing Authority does not approve applicants one by one as isolated cases; the decision is made from the finalized CAR list for the vacancy.
+The Appointing Authority is the final selector for Plantilla recruitment. The Appointing Authority does not approve applicants one by one as isolated cases; the decision is made on the finalized CAR for the vacancy.
 
-System interpretation:
+System interpretation (the selection rule was given by the HRMU on 7 December 2026, Round 17, and replaces the earlier "top five / deep selection" rule; the full rule is in `docs/workflow-rules.md`, "Appointing Authority Selection Rules"):
 
-- Reviews the finalized CAR for a Plantilla vacancy.
-- Selects one appointee from the listed CAR applicants, guided by the top five where practicable.
-- Records deep-selection justification when selecting outside the top five.
+- Opens a Plantilla vacancy from "Vacancy Batches" straight onto its finalized CAR, shown in the office's own layout, not onto a list of the people in it.
+- Sees everyone who applied for the vacancy: the ranked candidates, then "Other applicants for this vacancy (not ranked)" with a remark saying why each is not ranked.
+- Selects one appointee from anyone who applied for the vacancy, ranked or not. The HRMU's words: "the Director can choose anyone who applied for the vacancy with no exception, but yes with a written reason".
+- Cannot select someone who is no longer an applicant: one who withdrew, one whose application closed because the vacancy was cancelled, a draft that was never submitted, one already selected, or one whose personal details were erased by the retention clean-up.
+- Writes a reason whenever the pick is not the board's recommendation, and always for an applicant who is not ranked on the CAR. Picking the board's recommendation needs no reason.
 - May return the finalized CAR to HRMPSB for reassessment instead of selecting when the CAR does not conform to final assessment.
-- Records decision notes or remarks.
+- Records decision notes or remarks (required for every selection).
 - The selected applicant proceeds to appointment completion.
-- Other CAR applicants are closed as not selected.
+- The other ranked CAR applicants are closed as not selected.
+- May take a selection back, with a reason, until an appointment reference is recorded: an appointee who was not ranked returns to where the application stood, and the ranked candidates are reopened at the Appointing Authority step.
 - Appointing Authority selection is not part of the COS path under the current scope.
 
 ## Plantilla / Permanent Target Flow
@@ -91,7 +94,7 @@ System interpretation:
 14. HRMPSB finalizes or endorses the recommendation against the CAR draft.
 15. Secretariat/HRMS finalizes the CAR after HRMPSB endorsement.
 16. The finalized CAR is submitted/routed to the Appointing Authority.
-17. Appointing Authority either selects one applicant from the finalized CAR or returns the CAR to HRMPSB for reassessment.
+17. Appointing Authority either selects one applicant of the vacancy on the finalized CAR (anyone who applied, with a written reason where the rule of 7 December 2026 asks for one) or returns the CAR to HRMPSB for reassessment.
 18. Selected applicant is routed to appointment completion:
    - Level 1 completion routes to Secretariat.
    - Level 2 completion routes to HRM Chief.
@@ -139,8 +142,8 @@ Target interpretation:
   `docs/system-logic-audit-findings.md` §1A and `docs/batch-workflow-redesign-spec.md` §8.
 - Preliminary rank is advisory only. HRMPSB ranking remains the official recommendation rank and may include notes or justification when the panel's ranking differs from the system order.
 - Finalized CAR artifacts are locked against ordinary editing.
-- Appointing Authority selects the appointee from the finalized CAR list.
-- Appointing Authority selection should be from the top five where practicable; selecting outside the top five requires deep-selection justification.
+- Appointing Authority selects the appointee on the finalized CAR. The page lists everyone who applied for the vacancy: the ranked candidates first, then the other applicants (not ranked) with a remark saying why each is not ranked.
+- **Replaced 7 December 2026 (HRMU, Round 17):** the rule that stood here (selection from the top five where practicable; deep-selection justification outside the top five) no longer applies. The Appointing Authority may select anyone who applied for the vacancy, with a written reason whenever the pick is not the board's recommendation and always for an applicant who is not ranked. Plantilla only. See `docs/workflow-rules.md`, "Appointing Authority Selection Rules".
 - If the Appointing Authority returns the CAR for reassessment, the returned CAR is preserved as a returned version, applicant cases route back to HRMPSB review, and HRMPSB re-finalizes deliberation before HRMS finalizes a new CAR version.
 
 ## Implementation Implications
@@ -155,5 +158,5 @@ Highest-priority implementation alignment items:
 - Support paper-based rating encoding by Secretariat while preserving actual HRMPSB rater attribution.
 - Require justification for extreme HRMPSB ratings where policy requires it.
 - Keep Appointing Authority selection CAR-based for Plantilla.
-- Support Appointing Authority top-five/deep-selection documentation and CAR return for HRMPSB reassessment.
+- Support Appointing Authority selection of any applicant of the vacancy, with a written reason where required (rule of 7 December 2026, which replaced the top-five/deep-selection documentation), and CAR return for HRMPSB reassessment.
 - Keep COS lighter and skip Appointing Authority selection.

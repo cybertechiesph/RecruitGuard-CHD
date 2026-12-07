@@ -54,6 +54,9 @@ Secretariat account the System Administrator has given it to).
    that the decision is under review). After the appointment papers exist, a
    revocation is a separation matter, outside recruitment. Rescinding also
    voids the appointee's completion checklist so nothing stale carries over.
+   If the Director had selected an applicant who was not ranked on the CAR,
+   that applicant returns to where their application stood, and the ranked
+   candidates come back to the Director for a new decision.
 
 6. **COS postings filling several positions — OFF.**
    A single-batch COS posting fills one position. *Turn ON to let a posting
@@ -97,6 +100,18 @@ day-to-day settings:
   again; a rejected applicant may not.
 - The office can **correct an applicant's email or phone** (with a reason);
   both the old and new address are notified.
+- For a Plantilla vacancy the **Director may select anyone who applied**,
+  ranked on the CAR or not. This is the HRMU's rule of 7 December 2026: "the
+  Director can choose anyone who applied for the vacancy with no exception,
+  but yes with a written reason". It replaces the earlier "top five / deep
+  selection" rule. The Director opens a vacancy straight onto its CAR, which
+  lists everyone who applied: the ranked candidates, then the other
+  applicants with the reason each is not ranked. A written reason is asked
+  for whenever the pick is not the board's recommendation, and always for an
+  applicant who is not ranked. Only people who are no longer applicants
+  cannot be selected: one who withdrew, one whose vacancy was cancelled, one
+  whose application was never sent in, one already selected, and one whose
+  details were erased after three years. COS vacancies are not changed.
 - The Appointing Authority can **select past a withdrawal**, or record
   **"No appointment — failure of search"**, closing the remaining candidates
   properly instead of leaving the vacancy stuck.
@@ -124,5 +139,7 @@ day-to-day settings:
   hands application work to another role: the level rule always decides who handles
   an application (docs/permissions-for-it-review.md).
 
-*Document version: 2026-12-06 (client acceptance fixes). Prepared as part of the system turnover; the
-technical record behind every rule here is docs/system-logic-audit-2-findings.md §9.*
+*Document version: 2026-12-07 (client acceptance fixes; the Director's selection rule of
+7 December 2026). Prepared as part of the system turnover; the technical record behind every
+rule here is docs/system-logic-audit-2-findings.md §9, and the Director's selection rule is in
+docs/workflow-rules.md.*

@@ -1,0 +1,49 @@
+{% extends "internal_base.html" %}
+{% load recruitment_ui %}
+
+{% comment %}
+The Appointing Authority's decision page for a Plantilla vacancy (December 2026): the vacancy's
+Comparative Assessment Report as the office's own sheet, with everyone who applied, and the
+final selection recorded on it. Opened from "Vacancy Batches" (views/vacancy_decision.py);
+put together by views.case.render_vacancy_decision, which the actions also call to send the
+page back with an error. "application" is the application the forms post through.
+{% endcomment %}
+
+{% block internal_title %}{{ entry.title }} &mdash; Comparative Assessment Report{% endblock %}
+
+{% block breadcrumb %}
+<span class="rg-breadcrumb-sep">&rsaquo;</span>
+<a class="rg-breadcrumb-link" href="{% url 'vacancy-batches' %}">Vacancy Batches</a>
+<span class="rg-breadcrumb-sep">&rsaquo;</span>
+<span class="rg-breadcrumb-current">{{ entry.vacancy_label }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="rg-page-header">
+    <div>
+        <h1 class="rg-page-title">Comparative Assessment Report &mdash; {{ entry.title }}</h1>
+        <div class="rg-imeta mt-1">
+            {{ entry.vacancy_label }}
+            {% if entry.item_number %}<span class="rg-imeta__sep"></span>Item {{ entry.item_number }}{% endif %}
+        </div>
+        <div class="d-flex flex-wrap gap-1 mt-2">
+            <span class="rg-pill rg-pill--{{ entry.branch|branch_theme }} rg-pill--sm">{{ entry.get_branch_display }}</span>
+            <span class="rg-pill rg-pill--{{ entry.level|level_theme }} rg-pill--sm">{{ entry.get_level_display }}</span>
+        </div>
+    </div>
+    <div class="rg-page-actions">
+        <a href="{% url 'vacancy-batches' %}" class="btn btn-outline-secondary btn-sm">Back to batches</a>
+    </div>
+</div>
+
+{% if final_selection_form and decision_sheet %}
+    {% include "internal_includes/final_selection_body.html" %}
+{% else %}
+    <div class="rg-icard">
+        {% include "internal_includes/state_empty.html" with title="Decision not yet available" copy="This vacancy is not waiting for the Appointing Authority's decision right now." %}
+    </div>
+{% endif %}
+
+{# A selection that was taken back earlier stays on show, as on an application's page. #}
+{% include "internal_includes/final_selection_rescind_card.html" %}
+{% endblock %}

@@ -450,6 +450,8 @@ i. Appointing Authority shall be able to record final decision actions for Plant
 ii. System shall support recording of selected and not-selected outcomes.  
 iii. Decision history shall be preserved as part of the case record.  
 
+*Clarification from the HRMU, 7 December 2026 (Plantilla only):* the Appointing Authority records the decision on the vacancy's finalized Comparative Assessment Report, which lists everyone who applied for the vacancy. Any applicant of the vacancy may be selected, with a written reason whenever the selection is not the board's recommendation and always for an applicant who is not ranked on the report. An applicant who withdrew, whose vacancy was cancelled, who is already selected, or whose personal details were erased cannot be selected. This replaces the earlier "top five / deep selection" rule. The full rule is in `docs/workflow-rules.md`, "Appointing Authority Selection Rules".
+
 ### c. Pre-Decision Artifact Preservation
 i. System shall preserve pre-decision artifacts as read-only once a final decision is recorded.  
 ii. Decision actions and related timestamps shall be audit-logged.  
