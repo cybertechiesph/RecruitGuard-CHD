@@ -1,0 +1,50 @@
+DOH-CHD CALABARZON Recruitment Portal
+Database layout, prepared on 7 December 2026
+================================================
+
+WHAT IS HERE
+
+  database-layout.sql    The layout of the database: every table,
+                         column, index and rule. It holds NO data.
+
+
+YOU DO NOT LOAD THIS FILE TO INSTALL THE SYSTEM
+
+The program builds its own database. During installation, the command
+
+      python manage.py migrate
+
+creates every table and fills the list of official positions. See
+"Installation and Setup Guide", step 6.
+
+This file is for reference: for an IT review, for a data inventory, or
+for a database administrator who wants to read the structure. The
+diagrams are in docs/ERD.md and docs/ERD-FULL.md inside the source code.
+
+
+HOW IT WAS MADE
+
+On 7 December 2026 the developers created an empty PostgreSQL database,
+let the turned-over source code build its tables, and exported the
+layout with:
+
+      pg_dump --schema-only --no-owner --no-privileges
+
+It was made with PostgreSQL 18. The layout includes the Round 17 selection migration (0116).
+
+
+WHAT THE DATABASE HOLDS ONCE THE SYSTEM IS IN USE
+
+  - Vacancies, applications, screening results, exam scores, interview
+    ratings, assessment reports, decisions and completion records.
+  - Staff accounts. Passwords are stored only as one-way hashes.
+  - The audit log.
+  - Every uploaded and generated file, encrypted (AES-256-GCM) with the
+    setting EVIDENCE_ENCRYPTION_SECRET, with a SHA-256 fingerprint of
+    each file.
+
+Because the files are inside the database, one database backup holds
+everything. See "Operations and Maintenance Guide", sections 1 to 3.
+
+The database contains personal information of applicants. Treat it, and
+every backup of it, under the Data Privacy Act of 2012.

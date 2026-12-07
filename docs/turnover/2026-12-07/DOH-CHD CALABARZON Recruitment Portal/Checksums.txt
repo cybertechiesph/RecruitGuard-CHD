@@ -1,0 +1,29 @@
+fabee667708a21c055631666dd31aae00dfe579b3eee2fceb6e5cd308efe6f80  1 - Guides/1 User Manual.pdf
+5f160cc8a6d9805c8eb972bb5497d0afa4adafd8bc31bbc12bef590e804489f4  1 - Guides/2 Quick Guide - Secretariat.pdf
+68ab501826da5761da63543c8d5beedd788894c6e68316d48843dc7ef6b0a924  1 - Guides/3 Quick Guide - HRM Chief.pdf
+48ab4e38fa5fa093784651b958b84c149096248f581fd533a2e2c397486e2327  1 - Guides/4 Quick Guide - HRMPSB Member.pdf
+5048d26681b0e146eddf49dd6a114225e57462bb00b4e8b4e4bc7377100b2670  1 - Guides/5 Quick Guide - Appointing Authority.pdf
+eea025759bbe9ae95e7802b7a3333afb17704276d8259692443f7e2e4ae99d1a  1 - Guides/6 Quick Guide - System Administrator.pdf
+098afe14da517f57c907b6d0485c30c9adb9d0db3f8b38dc7d15d6e29f4cf7d6  2 - Installation and Operations/1 Installation and Setup Guide.pdf
+f25fd837c86bd79607f4411f51e7632bfec4a178932f594dac827435bb8cb1f2  2 - Installation and Operations/2 Operations and Maintenance Guide.pdf
+ecf12d0b4b5a51988d5bc7aa1a995692183a12dbf86d92915a3b91e67e1d7469  2 - Installation and Operations/3 First-Week Checklist.pdf
+f50afab38762a1325adedc3869150c223af915b8d37d14eb032ca735adf34b73  2 - Installation and Operations/4 Office Policy Guide.pdf
+f1a63d74093345d704db7bbd8f51808e9a6689b51d33db2d184fb4aab981ea82  2 - Installation and Operations/5 Permissions per Account.pdf
+406ef0a8de5dac0c31ff60638b893374d422261e17ced59826acf5ec277f192e  3 - Source Code/READ ME FIRST.txt
+f9e08d51205248268b44d1292abea27d4792f995567bbc1c369371667f4e732d  3 - Source Code/recruitment-portal-source.zip
+586485f292dcf174d90a7150a507c1f5e538b733768b2df577d862854d7cbc1b  4 - Database/database-layout.sql
+f2c72eb348898e5bce933e76c8a2e7c3f3efee8f059edea112d54095b61eea26  4 - Database/READ ME FIRST.txt
+ee7959ffac7ad0eca7f9c1f13d614e2dd7db0493e7502873e1659344a536c4ae  5 - Editable Copies/First-Week Checklist.docx
+04aa5b0ff311c2b39e9f4924603af84ff5422a0e749e2461e53e6001e721672e  5 - Editable Copies/Installation and Setup Guide.docx
+c6abb08fef88ca9c86a87305a5bbdbb3c99770789315e38d2d6a6cbdfd961a68  5 - Editable Copies/Office Policy Guide.docx
+6b9f05b561fc166adbc6eef96b82c948de0f24a75d158d92c24d50cf9d644529  5 - Editable Copies/Operations and Maintenance Guide.docx
+6dbd4509a6f55f6bd0908b5977e9d98320838e05ed7b5d200c6cbaea4ab4b3be  5 - Editable Copies/Permissions per Account.docx
+aa7f254f12e7ddee4d3df8116648ccf6e0a2a12b7a30f2e00a470fab2a5d7683  5 - Editable Copies/Quick Guide - Appointing Authority.docx
+799ac59bf074d72c97b990727cd386fa6bafb339bd55ba8049cea0bbb05c92bb  5 - Editable Copies/Quick Guide - HRM Chief.docx
+142d5f63fd142f87f64d6b5fb953d3c032574d59fe49bb691ef4298dcd28b288  5 - Editable Copies/Quick Guide - HRMPSB Member.docx
+0d882052df568a5f220edc943ab7df7aa013bb15c60d412ec7dea349d3f6e3ab  5 - Editable Copies/Quick Guide - Secretariat.docx
+b0a3e4185fd341de6f181cb3a346185dd9f98ca5e91d8a92e0b385e866cdd7a8  5 - Editable Copies/Quick Guide - System Administrator.docx
+3ea5293c130c9399f808d4463a5a12ced97283dc1bca0385479499a9123ac964  5 - Editable Copies/Start Here.docx
+6f3169bc4fdf580095bfa90476661ed9761ad39eb8f24e50657c36159fcad9ad  5 - Editable Copies/User Manual.docx
+e173f531e4003ae0c10741c5c2b80ad843e2e8244cd847c8e3b29af1b5fb107d  LIST OF FILES.pdf
+9e6abc5e0a172bcf6a7b42d9d63b18a3d37a4943347719529dbc2276d4f6bdb7  START HERE.pdf
